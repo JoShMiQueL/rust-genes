@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rust Genes — breeding planner</title>
+<style>
+  :root {
+    --bg: #0a100c; --panel: #141d16; --panel2: #101711; --line: #2a3a2c; --text: #dce8d7;
+    --muted: #8ea38e; --green: #78d26b; --red: #e05a4f; --accent: #f0b84a; --blue: #4b8df0;
+    --shadow: 0 10px 28px rgba(0, 0, 0, .28);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--text);
+    background: radial-gradient(circle at 20% 0%, #162318 0%, #0a100c 45%, #070b08 100%);
+    min-height: 100vh;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 40px; }
+  h1 { font-size: 24px; letter-spacing: -.3px; color: var(--accent); margin: 0 0 18px; }
+  .panel { background: linear-gradient(180deg, rgba(24, 34, 25, .96), rgba(15, 22, 16, .96)); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  input[type=text] { background: #0a120b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: inherit; text-transform: uppercase; width: 128px; letter-spacing: 2px; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); }
+  button { background: var(--green); border: 0; color: #071008; font: inherit; font-weight: bold; padding: 9px 15px; border-radius: 6px; cursor: pointer; box-shadow: 0 3px 10px rgba(0, 0, 0, .2); transition: transform .08s, filter .12s, border-color .12s; }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: default; filter: none; transform: none; }
+  button.ghost { background: rgba(255, 255, 255, .025); border: 1px solid var(--line); color: var(--text); padding: 5px 9px; box-shadow: none; }
+  button.ghost:hover { border-color: #4b624d; }
+  button.scanning { background: var(--red); color: #fff; }
+  .gene-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .gene-badge { display: inline-block; letter-spacing: 2px; }
+  .G, .Y, .H { color: var(--green); } .W, .X { color: var(--red); }
+  #planter { display: grid; grid-template-columns: repeat(3, 140px); gap: 8px; justify-content: center; margin: 12px 0; }
+  .cell { width: 140px; height: 140px; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; position: relative; background: var(--bg); padding: 8px 6px; overflow: hidden; }
+  .cell.centre { border-color: var(--accent); }
+  .cell .genes { font-size: 15px; letter-spacing: 1px; margin-top: 4px; }
+  .cell .order { position: absolute; top: 3px; left: 6px; font-size: 10px; color: var(--accent); font-weight: bold; }
+  .cell .role { font-size: 9px; opacity: .7; margin-top: 2px; text-transform: uppercase; letter-spacing: .4px; }
+  .cell .source { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 7px; min-height: 18px; font-size: 9px; color: var(--blue); text-align: center; line-height: 1.15; }
+  .cell .source .grown { color: var(--accent); }
+  .cell .source .junk { color: #8a9a8a; }
+  .plant-list { margin-top: 8px; font-size: 12px; line-height: 1.5; }
+  .plant-list b { letter-spacing: 1px; }
+  .feasibility { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; line-height: 1.5; }
+  .feasibility.ok { border-color: var(--green); }
+  .feasibility.warn { border-color: var(--accent); }
+  .feasibility.bad { border-color: var(--red); }
+  .feasibility .ftitle { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+  .feasibility.ok .ftitle { color: var(--green); }
+  .feasibility.warn .ftitle { color: var(--accent); }
+  .feasibility.bad .ftitle { color: var(--red); }
+  .gen-timeline { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 8px; }
+  .gen-card { flex: 0 0 auto; min-width: 156px; border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--bg); cursor: pointer; }
+  .gen-card:hover { border-color: #4b5d4b; }
+  .gen-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .gen-card.best { border-color: var(--green); }
+  .gen-card .gen-head { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: .4px; opacity: .7; }
+  .gen-card .gen-result { font-size: 15px; letter-spacing: 1px; margin: 5px 0 2px; }
+  .gen-card .gen-meta { font-size: 10px; opacity: .7; }
+  .gen-card .gen-progress { height: 5px; border-radius: 3px; background: #263126; overflow: hidden; margin-top: 6px; }
+  .gen-card .gen-progress span { display: block; height: 100%; background: var(--green); }
+  .gen-card .gen-flag { font-size: 9px; color: var(--accent); margin-top: 4px; min-height: 12px; }
+  .gen-card.best .gen-flag { color: var(--green); }
+  .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .option-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: linear-gradient(180deg, #111a13, #0c120d); cursor: pointer; transition: transform .08s, border-color .12s, box-shadow .12s; }
+  .option-card:hover { border-color: #4b624d; transform: translateY(-1px); }
+  .option-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+  .option-card.best { border-color: var(--green); }
+  .option-card .option-head { display: flex; justify-content: space-between; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .option-card .option-best { font-size: 18px; letter-spacing: 2px; margin: 6px 0 2px; }
+  .option-card .option-meta { font-size: 10px; color: var(--muted); }
+  .option-card .option-progress { height: 5px; border-radius: 3px; background: #223023; overflow: hidden; margin-top: 8px; }
+  .option-card .option-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--green), #a8e878); }
+  .option-card .option-flag { font-size: 10px; color: var(--accent); margin-top: 6px; }
+  .option-card.best .option-flag { color: var(--green); }
+  .option-card.note { cursor: default; border-style: dashed; opacity: .82; }
+  .option-card.note:hover { transform: none; border-color: var(--line); }
+  .option-card.note .option-flag { color: var(--muted); }
+  .option-card.note small { display: block; font-size: 10px; color: var(--muted); line-height: 1.4; margin-top: 4px; }
+  .tabs { gap: 8px; margin-bottom: 18px; }
+  .tab { background: rgba(20, 29, 22, .82); border: 1px solid var(--line); border-radius: 8px; padding: 9px 16px; transition: border-color .12s, color .12s, background .12s; }
+  .tab:hover { border-color: #4b624d; }
+  .tab.active { background: linear-gradient(180deg, #1a261b, #121a13); border-color: var(--accent); color: var(--accent); font-weight: bold; }
+  .scan-item { background: rgba(255, 255, 255, .02); border: 1px solid transparent; border-bottom: 1px solid #222b22; border-radius: 8px; padding: 8px 10px; margin-bottom: 4px; }
+  .scan-item:hover { border-color: var(--line); background: rgba(255, 255, 255, .035); }
+  .panel h3 { font-size: 15px; color: var(--accent); margin: 18px 0 8px; }
+  select, input[type=number] { background: #0a120b; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; outline: none; }
+  select { color-scheme: dark; cursor: pointer; }
+  select option { background: #101711; color: var(--text); }
+  .cs { position: relative; display: inline-block; min-width: 160px; }
+  .cs-btn { width: 100%; text-align: left; background: #0a120b; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 28px 7px 10px; font: inherit; font-weight: normal; cursor: pointer; position: relative; box-shadow: none; }
+  .cs-btn::after { content: "▾"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); opacity: .7; }
+  .cs-btn:hover { border-color: #4b624d; filter: none; }
+  .cs-btn.open { border-color: var(--accent); }
+  .cs-menu { display: none; position: absolute; z-index: 80; left: 0; right: 0; top: calc(100% + 4px); max-height: 260px; overflow: auto; background: #101711; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); padding: 4px; min-width: 100%; }
+  .cs-menu.open { display: block; }
+  .cs-opt { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); border: 0; border-radius: 6px; padding: 7px 9px; font: inherit; font-weight: normal; cursor: pointer; box-shadow: none; }
+  .cs-opt:hover { background: rgba(120, 210, 107, .12); color: var(--accent); filter: none; transform: none; }
+  select:focus, input[type=number]:focus { border-color: var(--accent); }
+  input[type=number] { width: 108px; }
+  .genes, .gene-badge, .option-best, .gen-result, .dev-letter, .proc-best, .proc-cell b, .mini-box, input[type=text], .mono { font-family: ui-monospace, Consolas, monospace; }
+  .process-summary { margin-bottom: 12px; }
+  .proc-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: linear-gradient(160deg, rgba(19, 32, 22, .95), rgba(10, 17, 11, .95)); }
+  .proc-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+  .proc-kicker { font-size: 10px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .proc-best { font-size: 24px; letter-spacing: 2px; margin-top: 4px; }
+  .proc-best span { font-size: 12px; letter-spacing: 0; color: var(--muted); margin-left: 6px; }
+  .proc-total { text-align: right; }
+  .proc-total span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .proc-total strong { font-size: 16px; color: var(--accent); }
+  .proc-sub { font-size: 11px; color: var(--muted); margin: 8px 0 12px; }
+  .proc-table { display: flex; flex-direction: column; gap: 6px; }
+  .proc-row { display: grid; grid-template-columns: 54px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+  .proc-headrow { font-size: 9px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); padding: 0 4px; }
+  .proc-gen { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; color: var(--accent); background: rgba(0, 0, 0, .15); }
+  .proc-cell { border: 1px solid rgba(255, 255, 255, .07); border-radius: 8px; padding: 7px 8px; background: rgba(255, 255, 255, .02); min-width: 0; }
+  .proc-cell > span { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .proc-cell b { display: block; font-size: 11px; margin: 2px 0; letter-spacing: 1px; }
+  .proc-cell small { display: block; font-size: 9px; color: var(--muted); }
+  .proc-empty { font-size: 12px; color: var(--muted); padding: 8px 0; }
+  .proc-stages { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .proc-stages span { font-size: 9px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+  .proc-stages b { color: var(--text); }
+  .proc-notes { margin-top: 10px; font-size: 10px; line-height: 1.5; color: var(--muted); border-top: 1px solid rgba(255, 255, 255, .06); padding-top: 8px; }
+  .sim-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .sim-status { margin: 12px 0; font-size: 12px; color: var(--accent); }
+  .sim-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .sim-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(255, 255, 255, .02); }
+  .sim-card span { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .sim-card strong { display: block; font-size: 24px; margin: 3px 0; }
+  .sim-card small { font-size: 10px; color: var(--muted); }
+  .sim-card.ok { border-color: rgba(120, 210, 107, .45); } .sim-card.ok strong { color: var(--green); }
+  .sim-card.warn { border-color: rgba(240, 184, 74, .45); } .sim-card.warn strong { color: var(--accent); }
+  .sim-card.bad { border-color: rgba(224, 90, 79, .45); } .sim-card.bad strong { color: var(--red); }
+  .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 800px) { .sim-grid { grid-template-columns: 1fr; } .proc-row { grid-template-columns: 1fr 1fr; } .proc-headrow { display: none; } }
+  .sim-panel { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(255, 255, 255, .02); }
+  .sim-panel h4 { margin: 0 0 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .bar-row { display: grid; grid-template-columns: 52px 1fr 44px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 10px; }
+  .bar-track { height: 8px; border-radius: 999px; background: #1d2a1f; overflow: hidden; }
+  .bar-track span { display: block; height: 100%; background: linear-gradient(90deg, var(--green), #a8e878); }
+  .bar-track.bad span { background: linear-gradient(90deg, var(--red), #ff8c7d); }
+  .bar-label { color: var(--muted); }
+  .sim-table-wrap { overflow: auto; }
+  .sim-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .sim-table th { text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--line); }
+  .sim-table td { padding: 6px; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+  .steps { margin-top: 10px; }
+  .step { border-top: 1px solid var(--line); padding: 10px 0; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
+  .err { color: var(--red); font-size: 12px; min-height: 16px; }
+  input[type=range] { width: 200px; }
+  input[type=range].vol { width: 90px; }
+  .hidden { display: none; }
+  #stepnav { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .scan-item { display: flex; gap: 10px; align-items: center; padding: 4px 0; border-bottom: 1px solid #222b22; }
+  .scan-item .pos { color: var(--blue); font-size: 11px; min-width: 64px; }
+  .scan-item .qty { color: var(--accent); font-size: 11px; min-width: 32px; }
+  .scan-item.dup { opacity: .45; }
+  .mini-box { display: grid; gap: 1px; padding: 1px; background: #1b241b; border: 1px solid var(--line); border-radius: 2px; flex: 0 0 auto; }
+  .mini-box span { width: 6px; height: 6px; background: #536354; }
+  .mini-box span.sel { background: var(--red); box-shadow: 0 0 3px rgba(201, 79, 66, .9); }
+  .mini-box.compact span { width: 5px; height: 5px; }
+  .mini-box.compact span.sel { box-shadow: 0 0 2px rgba(201, 79, 66, .9); }
+  #scanstatus { font-size: 12px; min-height: 18px; color: var(--accent); }
+  .scan-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .ocr-pill { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-left: auto; }
+  #ocrbar { width: 110px; height: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; display: inline-block; }
+  #ocrfill { display: block; height: 100%; width: 0%; background: var(--green); transition: width .15s; }
+  .ocr-ready #ocrlabel { color: var(--green); font-weight: bold; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab { background: var(--panel); border: 1px solid var(--line); color: var(--text); padding: 8px 16px; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: normal; }
+  .tab.active { background: var(--line); font-weight: bold; }
+  .dev-verdict { font-size: 12px; margin-left: 8px; }
+
+  /* Dev gallery / processing debug */
+  .dev-head { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px; }
+  .dev-muted { font-size:11px; opacity:.65; }
+  .dev-filters { display:flex; gap:4px; flex-wrap:wrap; }
+  .dev-filter { background:transparent; border:1px solid var(--line); color:var(--text); font-weight:normal; padding:4px 8px; font-size:11px; border-radius:4px; }
+  .dev-filter.active { background:var(--line); border-color:var(--accent); color:var(--accent); }
+  .dev-gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px; max-height:300px; overflow:auto; padding:6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
+  .dev-thumb { position:relative; cursor:pointer; border:2px solid transparent; border-radius:4px; overflow:hidden; background:#090c09; aspect-ratio:16/9; }
+  .dev-thumb:hover { border-color:var(--line); }
+  .dev-thumb.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .dev-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .dev-thumb .name { position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,.68); color:#fff; font-size:9px; padding:2px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dev-thumb .tag { position:absolute; top:2px; left:2px; font-size:8px; padding:1px 4px; border-radius:3px; background:rgba(0,0,0,.72); color:var(--accent); letter-spacing:.4px; }
+  .dev-thumb .tag.grid { color:#3ad5c9; }
+  .dev-thumb .tag.failed { color:var(--red); }
+  .dev-thumb .status { position:absolute; top:2px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 1px rgba(0,0,0,.6); }
+  .dev-thumb .status.unlabeled { background:var(--accent); }
+  .dev-thumb .status.failed { background:var(--red); }
+  .dev-proc-head { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px; }
+  .dev-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .dev-images { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:760px) { .dev-images { grid-template-columns:1fr; } }
+  .dev-imgbox { min-width:0; }
+  .dev-imgtitle { font-size:10px; text-transform:uppercase; letter-spacing:.6px; opacity:.65; margin-bottom:4px; }
+  .dev-reserved { position:relative; width:100%; aspect-ratio:16/9; background:#090c09; border:1px solid var(--line); border-radius:4px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .dev-reserved canvas { width:100%; height:100%; display:block; object-fit:contain; }
+  .dev-placeholder { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; font-size:11px; opacity:.5; padding:12px; pointer-events:none; }
+  .dev-placeholder.small { position:static; min-height:56px; }
+  .dev-reserved.has-image .dev-placeholder { display:none; }
+  .dev-genes-section { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+  .dev-subtitle { font-size:10px; text-transform:uppercase; letter-spacing:.6px; opacity:.65; margin-bottom:5px; }
+  .dev-genestrip { min-height:72px; display:flex; align-items:center; justify-content:center; background:#090c09; border:1px solid var(--line); border-radius:4px; padding:6px; overflow:hidden; }
+  .dev-genestrip canvas { max-width:100%; max-height:150px; display:block; image-rendering:auto; }
+  .dev-letters { display:flex; gap:6px; flex-wrap:wrap; min-height:42px; align-items:center; }
+  .dev-letter { position:relative; width:34px; height:40px; border:1px solid var(--line); border-radius:5px; display:flex; align-items:center; justify-content:center; background:var(--bg); font-size:22px; font-weight:bold; }
+  .dev-letter .idx { position:absolute; top:1px; left:3px; font-size:8px; font-weight:normal; opacity:.45; color:var(--text); }
+  .dev-letter.mismatch { border-color:var(--red); box-shadow:0 0 0 1px rgba(201,79,66,.45); }
+  .dev-raw { margin-top:6px; font-size:11px; opacity:.7; word-break:break-word; }
+  .dev-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:8px; margin-top:12px; }
+  .dev-metric { background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:6px 8px; min-width:0; }
+  .dev-metric .k { display:block; font-size:9px; text-transform:uppercase; letter-spacing:.5px; opacity:.55; margin-bottom:2px; }
+  .dev-metric .v { font-size:12px; overflow-wrap:anywhere; }
+  .dev-metric .v.time { color:var(--accent); }
+  .dev-verdict.ok { color:var(--green); font-weight:bold; }
+  .dev-verdict.fail { color:var(--red); font-weight:bold; }
+  .dev-feedback { font-size:11px; color:var(--green); margin-left:4px; }
+  .dev-queue { font-size:11px; color:var(--accent); }
+  .dev-thumb .done { position:absolute; bottom:2px; right:3px; font-size:10px; font-weight:bold; color:var(--green); text-shadow:0 0 3px #000; }
+  .dev-thumb .done.queued { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🌱 Rust Genes — breeding planner</h1>
+
+  <div class="tabs">
+    <button class="tab active" id="tabscan" onclick="showTab('scan')">Escáner</button>
+    <button class="tab" id="tabdev" onclick="showTab('dev')">🛠 Dev training</button>
+    <button class="tab" id="tabsim" onclick="showTab('sim')">🧪 Simulador</button>
+  </div>
+
+  <div id="pagetab-scan">
+  <div class="panel">
+    <label>Escáner de inventario (captura la ventana de Rust, pasa el ratón sobre cada planta)</label>
+    <div class="scan-controls">
+      <button id="scanbtn" onclick="toggleScan()">▶ Escanear</button>
+      <button class="ghost" id="simbtn" onclick="toggleSim()">🎮 simulacro</button>
+      <span>🔊 <input class="vol" id="vol" type="range" min="0" max="100" value="50" oninput="setVol(this.value)"></span>
+      <span id="scanstatus">inactivo</span>
+      <span id="ocrstatus" class="ocr-pill">
+        <span id="ocrbar" class="hidden"><span id="ocrfill"></span></span>
+        <span id="ocrlabel">ocr…</span>
+      </span>
+    </div>
+    <div id="scanpreview" class="hidden" style="margin-top:12px">
+      <label>Lo que ve el escáner</label>
+      <canvas id="preview" style="width:100%;border:1px solid var(--line);border-radius:4px"></canvas>
+      <div class="row" style="margin-top:8px;align-items:start">
+        <div>
+          <label>Lectura OCR</label>
+          <div id="scanreadout" style="font-size:13px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <label>Tus genes (clones que tienes)</label>
+    <div id="pool"></div>
+    <div class="gene-row">
+      <input id="newgene" type="text" maxlength="6" placeholder="GYYXWX">
+      <button class="ghost" onclick="addGene()">+ añadir manual</button>
+    </div>
+    <div class="err" id="poolerr"></div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div>
+        <label>Gen objetivo</label>
+        <input id="target" type="text" maxlength="6" value="GGGYYY">
+      </div>
+      <div>
+        <label>Generaciones máx: <span id="genn">4</span></label>
+        <input id="gens" type="range" min="1" max="12" value="4" oninput="genn.textContent=this.value">
+      </div>
+      <div>
+        <label>Tipo de planta</label>
+        <select id="plantType" onchange="onPlantTypeChange()">
+          <option value="Hemp">Hemp / Cloth</option>
+          <option value="RedBerry">Red Berry</option>
+          <option value="BlueBerry">Blue Berry</option>
+          <option value="GreenBerry">Green Berry</option>
+          <option value="YellowBerry">Yellow Berry</option>
+          <option value="WhiteBerry">White Berry</option>
+          <option value="Corn">Corn</option>
+          <option value="Pumpkin">Pumpkin</option>
+          <option value="Wheat">Wheat</option>
+          <option value="Potato">Potato</option>
+          <option value="Rose">Rose</option>
+          <option value="Sunflower">Sunflower</option>
+          <option value="Orchid">Orchid</option>
+        </select>
+      </div>
+      <div>
+        <button onclick="solve()">Calcular breeding</button>
+      </div>
+    </div>
+    <div class="err" id="solveerr"></div>
+  </div>
+
+  <div class="panel hidden" id="result">
+    <div id="options" class="options-grid"></div>
+    <div id="feasibility"></div>
+    <div id="processSummary" class="process-summary"></div>
+    <div id="gentimeline" class="gen-timeline"></div>
+    <label>Parterre 3×3 — paso <span id="stepno">1</span>/<span id="steptotal">1</span> (★ = planta central; nº = orden de plantado de donantes)</label>
+    <div id="planter"></div>
+    <div id="stepinfo"></div>
+    <div id="stepnav">
+      <button class="ghost" onclick="nav(-1)">← anterior</button>
+      <button class="ghost" onclick="nav(1)">siguiente →</button>
+      <button class="ghost" id="saveStepBtn" onclick="saveCurrentStepResult(false)">💾 Guardar como planta</button>
+      <button class="ghost" id="saveStepRecalcBtn" onclick="saveCurrentStepResult(true)">💾 Guardar y recalcular</button>
+      <span id="saveStepMsg" class="dev-feedback"></span>
+    </div>
+    <div class="steps" id="summary"></div>
+  </div>
+  </div><!-- /pagetab-scan -->
+
+  <div id="pagetab-dev" class="hidden">
+    <div class="panel">
+      <div class="dev-head">
+        <div>
+          <label>Galería de imágenes — selecciona una para simular el escáner</label>
+          <div id="devgalstatus" class="dev-muted">cargando imágenes…</div>
+        </div>
+        <div class="dev-filters" id="devfilters"></div>
+      </div>
+      <div id="devgallery" class="dev-gallery"></div>
+    </div>
+
+    <div class="panel" id="devprocpanel">
+      <div class="dev-proc-head">
+        <div>
+          <label>Área de procesamiento</label>
+          <div id="devfilename" class="dev-muted">Selecciona una imagen de la galería</div>
+        </div>
+        <div class="dev-actions">
+          <button class="ghost" id="devreprocess" onclick="devReprocess()" disabled>🔄 Reprocesar</button>
+          <button class="ghost" id="devsimulate" onclick="devSimulateScan()" disabled>➕ Simular escaneo</button>
+          <button class="ghost" id="devsimulateall" onclick="devSimulateAll()">➕ Simular todos</button>
+          <button class="ghost" id="devprocessall" onclick="devProcessVisible()">⚡ Procesar visibles</button>
+          <span id="devfeedback" class="dev-feedback"></span>
+          <span id="devqueue" class="dev-queue"></span>
+        </div>
+      </div>
+
+      <div class="dev-images">
+        <div class="dev-imgbox">
+          <div class="dev-imgtitle">Imagen original</div>
+          <div class="dev-reserved" id="devorigwrap">
+            <canvas id="devorig"></canvas>
+            <span class="dev-placeholder" id="devorigph">Selecciona una imagen de la galería</span>
+          </div>
+        </div>
+        <div class="dev-imgbox">
+          <div class="dev-imgtitle">Preprocesada · cajas de debug</div>
+          <div class="dev-reserved" id="devprocwrap">
+            <canvas id="devproc"></canvas>
+            <span class="dev-placeholder" id="devprocph">Esperando procesamiento…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dev-genes-section">
+        <div class="dev-subtitle">Letras de genes · imagen del crop OCR</div>
+        <div class="dev-genestrip" id="devgenestrip">
+          <canvas id="devgenestripcanvas"></canvas>
+          <span id="devgenestripph" class="dev-placeholder small">Sin texto de genes en esta imagen</span>
+        </div>
+        <div class="dev-subtitle" style="margin-top:10px">Letras reconocidas</div>
+        <div id="devletters" class="dev-letters"></div>
+        <div id="devraw" class="dev-raw"></div>
+      </div>
+
+      <div class="dev-metrics" id="devmetrics">
+        <div class="dev-metric"><span class="k">Estado</span><span class="v dev-muted">sin procesar</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pagetab-sim" class="hidden">
+    <div class="panel">
+      <label>Simulación masiva — cientos de pools aleatorios con genes extra para comprobar si se llega al objetivo o no</label>
+      <div class="sim-controls">
+        <div><label>Casos</label><input id="simCases" type="number" min="1" max="1000" value="300"></div>
+        <div><label>Genes por pool</label><input id="simPool" type="number" min="1" max="200" value="30"></div>
+        <div><label>Generaciones</label><input id="simGens" type="number" min="1" max="12" value="6"></div>
+        <div><label>Semilla</label><input id="simSeed" type="number" min="0" value="123456789"></div>
+        <div>
+          <label>Objetivo</label>
+          <select id="simTargetMode" onchange="simTargetModeChanged()">
+            <option value="fixed">Fijo</option>
+            <option value="random">Aleatorio</option>
+          </select>
+        </div>
+        <div><label>Gen objetivo</label><input id="simTarget" type="text" maxlength="6" value="GGGYYY"></div>
+        <div>
+          <label>Orden</label>
+          <select id="simOrder">
+            <option value="exact">Exacto por posición</option>
+            <option value="any_order">Sin importar orden</option>
+          </select>
+        </div>
+        <div><button id="simrun" onclick="runSimulation()">▶ Ejecutar simulación</button></div>
+      </div>
+      <div id="simStatus" class="sim-status">Listo para lanzar una simulación.</div>
+      <div id="simResults" class="sim-results"></div>
+    </div>
+  </div>
+</main>
+<script src="grid.js?v=1"></script>
+<script src="scanner.js?v=5"></script>
+<script type="module" src="ocr-scan.js?v=4"></script>
+<script type="module">
+import { ocrEngine } from "./ocr.js";
+
+// Kick off model download+compile in the background as soon as the page loads.
+ocrEngine.onProgress = (p) => {
+  const pill = document.getElementById("ocrstatus");
+  const bar = document.getElementById("ocrbar");
+  const fill = document.getElementById("ocrfill");
+  const label = document.getElementById("ocrlabel");
+  if (p.state === "ready") {
+    pill.classList.add("ocr-ready");
+    bar.classList.add("hidden");
+    label.textContent = `✓ OCR listo (${p.backend || "gpu"})`;
+  } else if (p.state === "error") {
+    bar.classList.add("hidden");
+    label.textContent = "⚠ OCR error: " + (p.error || "");
+    label.style.color = "var(--red)";
+  } else {
+    bar.classList.remove("hidden");
+    const pct = Math.round((p.bytesLoaded / p.totalBytes) * 100);
+    fill.style.width = pct + "%";
+    label.textContent = p.state === "compiling"
+      ? "compilando motor…"
+      : `${pct}% ${p.fileName}`;
+  }
+};
+ocrEngine.start();
+window.ocrEngine = ocrEngine;
+</script>
+<script>
+let pool = [];          // genes for the solver: array of strings
+let inventory = [];     // scanned entries: { genes, row, col, quantity }
+let solution = null;
+let solutionTarget = null;
+let solutionOptions = [];
+let selectedOption = 0;
+let cur = 0;
+let scanner = null;
+let scanning = false;
+
+// Rust growth-stage timings at full light/water/temperature, in minutes.
+// Seed 1 + Seedling 10 + Sapling 10 = 21 min to reach Crossbreed.
+const PLANT_TIMINGS = {
+  Hemp: { label: "Hemp / Cloth", crossbreed: 1, mature: 60, fruiting: 30, ripeHours: 24 },
+  RedBerry: { label: "Red Berry", crossbreed: 5, mature: 45, fruiting: 30, ripeHours: 24 },
+  BlueBerry: { label: "Blue Berry", crossbreed: 5, mature: 45, fruiting: 30, ripeHours: 24 },
+  GreenBerry: { label: "Green Berry", crossbreed: 5, mature: 45, fruiting: 30, ripeHours: 24 },
+  YellowBerry: { label: "Yellow Berry", crossbreed: 5, mature: 45, fruiting: 30, ripeHours: 24 },
+  WhiteBerry: { label: "White Berry", crossbreed: 5, mature: 45, fruiting: 30, ripeHours: 24 },
+  Corn: { label: "Corn", crossbreed: 1, mature: 30, fruiting: 30, ripeHours: 24 },
+  Pumpkin: { label: "Pumpkin", crossbreed: 1, mature: 30, fruiting: 30, ripeHours: 24 },
+  Wheat: { label: "Wheat", crossbreed: 1, mature: 30, fruiting: 30, ripeHours: 24 },
+  Potato: { label: "Potato", crossbreed: 1, mature: 45, fruiting: 30, ripeHours: 24 },
+  Rose: { label: "Rose", crossbreed: 1, mature: 60, fruiting: 30, ripeHours: 28 },
+  Sunflower: { label: "Sunflower", crossbreed: 1, mature: 60, fruiting: 30, ripeHours: 28 },
+  Orchid: { label: "Orchid", crossbreed: 1, mature: 60, fruiting: 30, ripeHours: 28 },
+};
+const STAGE_BASE = { seed: 1, seedling: 10, sapling: 10 };
+
+function paint(s) {
+  return [...s].map(c => `<span class="${c}">${c}</span>`).join("");
+}
+
+// ---------------------------------------------------------------- dev mode
+
+function showTab(name) {
+  document.getElementById("pagetab-scan").classList.toggle("hidden", name !== "scan");
+  document.getElementById("pagetab-dev").classList.toggle("hidden", name !== "dev");
+  document.getElementById("pagetab-sim").classList.toggle("hidden", name !== "sim");
+  document.getElementById("tabscan").classList.toggle("active", name === "scan");
+  document.getElementById("tabdev").classList.toggle("active", name === "dev");
+  document.getElementById("tabsim").classList.toggle("active", name === "sim");
+  if (name === "dev" && !devLoaded) { devLoaded = true; loadDevGallery(); }
+}
+
+// ---------------------------------------------------------------- dev gallery
+
+let devLoaded = false;
+let devEntries = [];
+let devFilter = "all";
+let devSelected = null;
+let devLast = null;
+let devViewToken = 0;
+let devCache = new Map();
+let devQueue = [];
+let devInFlight = new Set();
+let devWorkerRunning = false;
+let devActiveEntry = null;
+
+function devEsc(v) {
+  return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function parseGeneFilename(name) {
+  const m = name.match(/^([GYHWX]{6})-x(\d+)-r(\d+)c(\d+)/);
+  return m ? { genes: m[1], qty: parseInt(m[2], 10), row: parseInt(m[3], 10), col: parseInt(m[4], 10) } : null;
+}
+
+async function devFetchList(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.images || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function loadDevGallery() {
+  document.getElementById("devgalstatus").textContent = "cargando imágenes…";
+  const [gv, gu, gf, rv, ru, rf] = await Promise.all([
+    devFetchList("/api/verified"),
+    devFetchList("/api/unlabeled"),
+    devFetchList("/api/failed"),
+    devFetchList("/api/grids/verified"),
+    devFetchList("/api/grids/unlabeled"),
+    devFetchList("/api/grids/failed"),
+  ]);
+  const entries = [];
+  const add = (names, opts) => {
+    for (const name of names) {
+      entries.push({
+        id: `${opts.group}-${opts.status}-${name}`,
+        name, group: opts.group, status: opts.status,
+        tag: opts.tag, url: opts.base + encodeURIComponent(name),
+        truth: opts.group === "genes" ? parseGeneFilename(name) : null,
+      });
+    }
+  };
+  add(gv, { group: "genes", status: "verified", tag: "GEN", base: "/api/image/verified/" });
+  add(gu, { group: "genes", status: "unlabeled", tag: "GEN", base: "/api/image/unlabeled/" });
+  add(gf, { group: "genes", status: "failed", tag: "GEN", base: "/api/image/failed/" });
+  add(rv, { group: "grids", status: "verified", tag: "GRID", base: "/api/grid-image/verified/" });
+  add(ru, { group: "grids", status: "unlabeled", tag: "GRID", base: "/api/grid-image/unlabeled/" });
+  add(rf, { group: "grids", status: "failed", tag: "GRID", base: "/api/grid-image/failed/" });
+
+  const rank = { verified: 0, unlabeled: 1, failed: 2 };
+  entries.sort((a, b) =>
+    (rank[a.status] - rank[b.status]) ||
+    ((a.group === b.group) ? 0 : (a.group === "genes" ? -1 : 1)) ||
+    a.name.localeCompare(b.name));
+  devEntries = entries;
+  renderDevFilters();
+  renderDevGallery();
+  document.getElementById("devgalstatus").textContent = `${entries.length} imágenes disponibles · elige una para procesarla como en el escáner real`;
+}
+
+function devFilterDefs() {
+  return [
+    { id: "all", label: "Todas", test: () => true },
+    { id: "verified", label: "Verificadas", test: e => e.status === "verified" },
+    { id: "genes", label: "Genes", test: e => e.group === "genes" },
+    { id: "grids", label: "Grids", test: e => e.group === "grids" },
+    { id: "failed", label: "Fallidas", test: e => e.status === "failed" },
+  ];
+}
+
+function renderDevFilters() {
+  const defs = devFilterDefs();
+  document.getElementById("devfilters").innerHTML = defs.map(f => {
+    const count = devEntries.filter(f.test).length;
+    return `<button class="dev-filter ${devFilter === f.id ? "active" : ""}" onclick="devSetFilter('${f.id}')">${f.label} ${count}</button>`;
+  }).join("");
+}
+
+function devSetFilter(id) {
+  devFilter = id;
+  renderDevFilters();
+  renderDevGallery();
+}
+
+function renderDevGallery() {
+  const def = devFilterDefs().find(f => f.id === devFilter) || devFilterDefs()[0];
+  const list = devEntries.map((e, i) => ({ e, i })).filter(({ e }) => def.test(e));
+  const box = document.getElementById("devgallery");
+  if (list.length === 0) {
+    box.innerHTML = `<div class="dev-muted" style="padding:8px">Sin imágenes en este filtro</div>`;
+    return;
+  }
+  box.innerHTML = list.map(({ e, i }) => {
+    const done = devCache.has(e.id);
+    const queued = devInFlight.has(e.id);
+    const mark = done ? `<span class="done">✓</span>` : (queued ? `<span class="done queued">…</span>` : "");
+    return `
+    <div class="dev-thumb ${devSelected && devSelected.id === e.id ? "active" : ""}" onclick="devSelectIndex(${i})" title="${devEsc(e.name)}">
+      <img loading="lazy" src="${e.url}" alt="">
+      <span class="tag ${e.group === "grids" ? "grid" : ""} ${e.status === "failed" ? "failed" : ""}">${e.tag}</span>
+      <span class="status ${e.status}"></span>
+      <span class="name">${devEsc(e.name)}</span>
+      ${mark}
+    </div>`;
+  }).join("");
+}
+
+function devLoadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("no se pudo cargar la imagen"));
+    img.src = url;
+  });
+}
+
+function devUpdateQueueStatus() {
+  const el = document.getElementById("devqueue");
+  if (!el) return;
+  const pending = devQueue.length;
+  const active = devWorkerRunning ? 1 : 0;
+  const done = devCache.size;
+  if (pending || active) el.textContent = `cola: ${pending}${active ? " + procesando" : ""} · cacheadas ${done}`;
+  else if (done) el.textContent = `${done} en caché`;
+  else el.textContent = "";
+}
+
+function devSelectIndex(i) {
+  const entry = devEntries[i];
+  if (!entry) return;
+  devSelected = entry;
+  devLast = null;
+  document.getElementById("devfilename").textContent = entry.name;
+  document.getElementById("devfeedback").textContent = "";
+  renderDevGallery();
+  devShowEntry(entry);
+  if (!devCache.has(entry.id)) devEnqueue(entry);
+}
+
+function devReprocess() {
+  if (!devSelected) return;
+  const entry = devSelected;
+  if (devInFlight.has(entry.id)) {
+    document.getElementById("devfeedback").textContent = "ya está en cola";
+    return;
+  }
+  devCache.delete(entry.id);
+  renderDevGallery();
+  document.getElementById("devfeedback").textContent = "reprocesando…";
+  devShowEntry(entry);
+  devEnqueue(entry);
+}
+
+function devEnqueue(entry) {
+  if (devCache.has(entry.id) || devInFlight.has(entry.id)) return false;
+  devQueue.push(entry);
+  devInFlight.add(entry.id);
+  renderDevGallery();
+  devUpdateQueueStatus();
+  devProcessQueue();
+  return true;
+}
+
+function devProcessVisible() {
+  const def = devFilterDefs().find(f => f.id === devFilter) || devFilterDefs()[0];
+  const list = devEntries.filter(e => def.test(e));
+  let added = 0;
+  for (const e of list) {
+    if (!devCache.has(e.id) && !devInFlight.has(e.id)) {
+      devQueue.push(e);
+      devInFlight.add(e.id);
+      added++;
+    }
+  }
+  if (added) {
+    renderDevGallery();
+    devUpdateQueueStatus();
+    document.getElementById("devfeedback").textContent = `${added} en cola`;
+    devProcessQueue();
+  } else {
+    document.getElementById("devfeedback").textContent = "nada nuevo que procesar";
+  }
+}
+
+async function devProcessQueue() {
+  if (devWorkerRunning) return;
+  devWorkerRunning = true;
+  while (devQueue.length) {
+    const entry = devQueue.shift();
+    devActiveEntry = entry;
+    devUpdateQueueStatus();
+    if (devSelected && devSelected.id === entry.id) {
+      document.getElementById("devfeedback").textContent = "procesando…";
+      document.getElementById("devprocph").textContent = "procesando…";
+    }
+    try {
+      const processed = await devProcessEntryNow(entry);
+      const cacheable = { ...processed };
+      delete cacheable.img;
+      devCache.set(entry.id, cacheable);
+      devInFlight.delete(entry.id);
+      devActiveEntry = null;
+      renderDevGallery();
+      if (devSelected && devSelected.id === entry.id) {
+        devRenderResult(entry, processed, false);
+      }
+    } catch (e) {
+      devInFlight.delete(entry.id);
+      devActiveEntry = null;
+      renderDevGallery();
+      if (devSelected && devSelected.id === entry.id) {
+        document.getElementById("devmetrics").innerHTML = devMetric("Error", devEsc(e.message || String(e)), "dev-verdict fail");
+        document.getElementById("devfeedback").textContent = "error";
+      }
+    }
+    devUpdateQueueStatus();
+  }
+  devWorkerRunning = false;
+  devActiveEntry = null;
+  devUpdateQueueStatus();
+}
+
+async function devShowEntry(entry) {
+  const token = ++devViewToken;
+  const cached = devCache.get(entry.id);
+  if (cached) {
+    try {
+      const img = await devLoadImage(entry.url);
+      if (token !== devViewToken) return;
+      devRenderResult(entry, { ...cached, img }, true);
+    } catch (e) {
+      if (token !== devViewToken) return;
+      document.getElementById("devmetrics").innerHTML = devMetric("Error", devEsc(e.message || String(e)), "dev-verdict fail");
+    }
+    return;
+  }
+
+  try {
+    const img = await devLoadImage(entry.url);
+    if (token !== devViewToken) return;
+    const cachedNow = devCache.get(entry.id);
+    if (cachedNow) {
+      devRenderResult(entry, { ...cachedNow, img }, true);
+      return;
+    }
+    devShowOriginalOnly(entry, img);
+  } catch (e) {
+    if (token !== devViewToken) return;
+    document.getElementById("devmetrics").innerHTML = devMetric("Error", devEsc(e.message || String(e)), "dev-verdict fail");
+  }
+  if (token !== devViewToken) return;
+  document.getElementById("devfeedback").textContent =
+    (devActiveEntry && devActiveEntry.id === entry.id) ? "procesando…" : (devInFlight.has(entry.id) ? "en cola…" : "");
+  devUpdateQueueStatus();
+}
+
+function devSimulateScan() {
+  if (!devLast || !devLast.result || !devLast.result.genes) return;
+  const added = onScanResult(devLast.result);
+  document.getElementById("devfeedback").textContent = added ? "añadido al pool ✓" : "duplicado actualizado ✓";
+}
+
+function devSimulateAll() {
+  let added = 0, updated = 0, skipped = 0;
+  for (const res of devCache.values()) {
+    const genes = res.geneOcr && res.geneOcr.genes;
+    if (!genes) { skipped++; continue; }
+    const cell = res.structure && res.structure.cell;
+    const dims = (res.structure && res.structure.dims) || {};
+    const result = {
+      genes,
+      row: cell ? cell.row : null,
+      col: cell ? cell.col : null,
+      quantity: res.qtyOcr ? res.qtyOcr.quantity : null,
+      boxRows: dims.rows ?? null,
+      boxCols: dims.cols ?? null,
+      boxType: dims.type ?? null,
+      boxFormat: dims.format ?? null,
+    };
+    if (onScanResult(result) === true) added++;
+    else updated++;
+  }
+  document.getElementById("devfeedback").textContent =
+    `${added} añadidos · ${updated} actualizados${skipped ? ` · ${skipped} sin genes` : ""}`;
+}
+
+function devLabel(ctx, text, x, y, color, scale) {
+  const font = Math.max(14, Math.round(20 * scale));
+  ctx.font = `${font}px ui-monospace, Consolas, monospace`;
+  const w = ctx.measureText(text).width;
+  const h = font + 6;
+  const bx = Math.max(0, Math.min(ctx.canvas.width - w - 10, x));
+  const by = Math.max(0, Math.min(ctx.canvas.height - h, y));
+  ctx.fillStyle = "rgba(0,0,0,.72)";
+  ctx.fillRect(bx, by, w + 8, h);
+  ctx.fillStyle = color;
+  ctx.fillText(text, bx + 4, by + font);
+}
+
+function devDrawDebug(ctx, W, H, structure, geneOcr, qtyOcr) {
+  const scale = Math.max(1, W / 1920);
+  ctx.save();
+  ctx.lineWidth = Math.max(2, 3 * scale);
+  const debug = structure.debug || {};
+
+  if (debug.geneBand && geneOcr && geneOcr.present) {
+    const b = debug.geneBand;
+    ctx.strokeStyle = "#e0b34c";
+    ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+    devLabel(ctx, geneOcr.genes ? "genes detectados" : "Genetics detectado", b.x0, Math.max(0, b.y0 - 6 * scale), "#e0b34c", scale);
+  }
+
+  if (debug.grid && debug.grid.bbox) {
+    const gb = debug.grid.bbox;
+    ctx.strokeStyle = "rgba(58,213,201,.75)";
+    ctx.strokeRect(gb.x0, gb.y0, gb.x1 - gb.x0, gb.y1 - gb.y0);
+    devLabel(ctx, `${debug.grid.type || "caja"} · ${debug.grid.format || (debug.grid.cols + "x" + debug.grid.rows)}`, gb.x0, Math.max(0, gb.y0 - 8 * scale), "#3ad5c9", scale);
+  }
+
+  if (debug.grid && debug.grid.vlines) {
+    ctx.strokeStyle = "rgba(58,213,201,.45)";
+    ctx.lineWidth = Math.max(1, 2 * scale);
+    const gb = debug.grid.bbox;
+    for (const x of debug.grid.vlines) {
+      ctx.beginPath();
+      ctx.moveTo(x, gb ? gb.y0 : 0);
+      ctx.lineTo(x, gb ? gb.y1 : H);
+      ctx.stroke();
+    }
+  }
+  if (debug.grid && debug.grid.hlines) {
+    ctx.strokeStyle = "rgba(58,213,201,.45)";
+    ctx.lineWidth = Math.max(1, 2 * scale);
+    const gb = debug.grid.bbox;
+    for (const y of debug.grid.hlines) {
+      ctx.beginPath();
+      ctx.moveTo(gb ? gb.x0 : 0, y);
+      ctx.lineTo(gb ? gb.x1 : W, y);
+      ctx.stroke();
+    }
+  }
+
+  if (debug.slot) {
+    const sl = debug.slot;
+    ctx.lineWidth = Math.max(2, 3 * scale);
+    ctx.strokeStyle = "#3ad5c9";
+    ctx.strokeRect(sl.x, sl.y, sl.w, sl.h);
+    devLabel(ctx, `selección r${sl.row} c${sl.col}`, sl.x, sl.y + sl.h + 6 * scale, "#3ad5c9", scale);
+    ctx.strokeStyle = "#d53ab8";
+    ctx.lineWidth = Math.max(2, 2 * scale);
+    const qx = sl.x + sl.w * 0.42, qy = sl.y + sl.h * 0.56;
+    ctx.strokeRect(qx, qy, sl.w * 0.56, sl.h * 0.40);
+    devLabel(ctx, "qty", qx, qy - 6 * scale, "#d53ab8", scale);
+  }
+
+  if (structure.grid && structure.grid.selected && structure.grid.selected.blue) {
+    const b = structure.grid.selected.blue;
+    ctx.strokeStyle = "rgba(58,123,213,.9)";
+    ctx.setLineDash([Math.max(4, 8 * scale), Math.max(3, 6 * scale)]);
+    ctx.lineWidth = Math.max(2, 2 * scale);
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.setLineDash([]);
+    devLabel(ctx, "azul", b.x + 4 * scale, b.y + 4 * scale, "#3a7bd5", scale);
+  }
+  ctx.restore();
+}
+
+function devShowGeneStrip(geneOcr) {
+  const canvas = document.getElementById("devgenestripcanvas");
+  const ph = document.getElementById("devgenestripph");
+  if (geneOcr && geneOcr.crop) {
+    canvas.width = geneOcr.crop.width;
+    canvas.height = geneOcr.crop.height;
+    canvas.getContext("2d").drawImage(geneOcr.crop, 0, 0);
+    canvas.style.display = "block";
+    ph.style.display = "none";
+  } else {
+    canvas.style.display = "none";
+    ph.style.display = "flex";
+  }
+}
+
+function devShowLetters(genes, raw, truth) {
+  const box = document.getElementById("devletters");
+  if (!genes) {
+    box.innerHTML = `<span class="dev-muted">Sin letras de genes reconocidas</span>`;
+  } else {
+    box.innerHTML = [...genes].map((ch, i) => {
+      const mismatch = truth && truth.genes && truth.genes[i] && truth.genes[i] !== ch;
+      return `<div class="dev-letter ${ch} ${mismatch ? "mismatch" : ""}"><span class="idx">${i + 1}</span>${ch}</div>`;
+    }).join("");
+  }
+  const rawEl = document.getElementById("devraw");
+  let line = raw ? `OCR raw: ${raw}` : "";
+  if (truth && truth.genes) line += `${line ? " · " : ""}esperado: ${truth.genes} x${truth.qty} r${truth.row}c${truth.col}`;
+  rawEl.textContent = line;
+}
+
+function devMetric(k, v, cls = "") {
+  return `<div class="dev-metric"><span class="k">${k}</span><span class="v ${cls}">${v}</span></div>`;
+}
+
+async function devProcessEntryNow(entry) {
+  const img = await devLoadImage(entry.url);
+  const W = img.naturalWidth, H = img.naturalHeight;
+
+  const rawCanvas = document.createElement("canvas");
+  rawCanvas.width = W; rawCanvas.height = H;
+  const rawCtx = rawCanvas.getContext("2d", { willReadFrequently: true });
+  rawCtx.drawImage(img, 0, 0);
+  const normCanvas = document.createElement("canvas");
+  normCanvas.width = 1920; normCanvas.height = 1080;
+  normCanvas.getContext("2d").drawImage(img, 0, 0, 1920, 1080);
+
+  const tProc0 = performance.now();
+  const rawFrame = rawCtx.getImageData(0, 0, W, H);
+  const tStruct0 = performance.now();
+  const structure = window.scanFrameStructure(rawFrame.data, W, H);
+  const tStruct = performance.now() - tStruct0;
+
+  let geneOcr = null, tGene = 0;
+  const ocrReady = window.ocrEngine && window.ocrEngine.state === "ready";
+  if (ocrReady && window.ocrScan) {
+    const g0 = performance.now();
+    try { geneOcr = await window.ocrScan.ocrGenes(normCanvas); } catch (e) { geneOcr = null; }
+    tGene = performance.now() - g0;
+  }
+
+  let qtyOcr = null, tQty = 0;
+  if (ocrReady && window.ocrScan && structure.cell) {
+    const q0 = performance.now();
+    try { qtyOcr = await window.ocrScan.ocrQuantity(rawCanvas, structure.cell); } catch (e) { qtyOcr = null; }
+    tQty = performance.now() - q0;
+  }
+  const total = performance.now() - tProc0;
+  return { entry, img, W, H, structure, geneOcr, qtyOcr, tStruct, tGene, tQty, total, ocrReady };
+}
+
+function devShowOriginalOnly(entry, img) {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const orig = document.getElementById("devorig");
+  orig.width = W; orig.height = H;
+  orig.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0);
+  const proc = document.getElementById("devproc");
+  proc.width = W; proc.height = H;
+  proc.getContext("2d").clearRect(0, 0, W, H);
+  const origWrap = document.getElementById("devorigwrap");
+  origWrap.style.aspectRatio = `${W} / ${H}`;
+  origWrap.classList.add("has-image");
+  const procWrap = document.getElementById("devprocwrap");
+  procWrap.style.aspectRatio = `${W} / ${H}`;
+  procWrap.classList.remove("has-image");
+  const waiting = (devActiveEntry && devActiveEntry.id === entry.id) ? "procesando…" : "en cola…";
+  document.getElementById("devprocph").textContent = waiting;
+  devShowGeneStrip(null);
+  document.getElementById("devletters").innerHTML = `<span class="dev-muted">${waiting}</span>`;
+  document.getElementById("devraw").textContent = "";
+  document.getElementById("devmetrics").innerHTML = devMetric("Estado", waiting);
+  document.getElementById("devreprocess").disabled = true;
+  document.getElementById("devsimulate").disabled = true;
+  devLast = null;
+}
+
+function devRenderResult(entry, res, fromCache) {
+  const { img, W, H, structure, geneOcr, qtyOcr, tStruct, tGene, tQty, total, ocrReady } = res;
+  const orig = document.getElementById("devorig");
+  orig.width = W; orig.height = H;
+  orig.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0);
+  const proc = document.getElementById("devproc");
+  proc.width = W; proc.height = H;
+  const pctx = proc.getContext("2d", { willReadFrequently: true });
+  pctx.drawImage(img, 0, 0);
+  for (const wrapId of ["devorigwrap", "devprocwrap"]) {
+    const wrap = document.getElementById(wrapId);
+    wrap.style.aspectRatio = `${W} / ${H}`;
+    wrap.classList.add("has-image");
+  }
+
+  devDrawDebug(pctx, W, H, structure, geneOcr, qtyOcr);
+  const genes = geneOcr ? geneOcr.genes : null;
+  const raw = geneOcr ? geneOcr.raw : "";
+  const hasGeneVisual = geneOcr && (geneOcr.genes || (geneOcr.raw && geneOcr.raw.trim()));
+  devShowGeneStrip(hasGeneVisual ? geneOcr : null);
+  const truth = entry.truth;
+  devShowLetters(genes, raw, truth);
+
+  const qty = qtyOcr ? qtyOcr.quantity : null;
+  const row = structure.cell ? structure.cell.row : null;
+  const col = structure.cell ? structure.cell.col : null;
+  const dims = structure.dims || {};
+  let verdict = "—", verdictCls = "dev-muted";
+  if (truth) {
+    const ok = genes === truth.genes && qty === truth.qty && row === truth.row && col === truth.col;
+    verdict = ok ? "✓ coincide" : "✗ diferencias";
+    verdictCls = "dev-verdict " + (ok ? "ok" : "fail");
+  }
+
+  devLast = {
+    entry,
+    result: {
+      genes, row, col, quantity: qty,
+      boxRows: dims.rows ?? null,
+      boxCols: dims.cols ?? null,
+      boxType: dims.type ?? null,
+      boxFormat: dims.format ?? null,
+    },
+  };
+
+  const ocrState = window.ocrEngine ? `${window.ocrEngine.state}${window.ocrEngine.backend ? " · " + window.ocrEngine.backend : ""}` : "—";
+  document.getElementById("devmetrics").innerHTML =
+    devMetric("Tiempo total", `${total.toFixed(1)} ms`, "time") +
+    devMetric("Estructura", `${tStruct.toFixed(1)} ms`, "time") +
+    devMetric("OCR genes", ocrReady ? `${tGene.toFixed(1)} ms` : "ocr no listo", "time") +
+    devMetric("OCR cantidad", (ocrReady && structure.cell) ? `${tQty.toFixed(1)} ms` : "—", "time") +
+    devMetric("Resolución", `${W}×${H}`) +
+    devMetric("Cofre", dims.type ? `${dims.type} ${dims.format || ""}` : "—") +
+    devMetric("Posición", row != null ? `r${row} c${col}` : "—") +
+    devMetric("Cantidad", qty != null ? `x${qty}${qtyOcr && qtyOcr.assumedSingle ? " (x1 oculta)" : ""}` : "—") +
+    devMetric("Genes", genes ? paint(genes) : (geneOcr && geneOcr.present ? "Genetics sin letras" : "—")) +
+    devMetric("Veredicto", verdict, verdictCls) +
+    devMetric("OCR raw", raw ? devEsc(raw) : "—") +
+    devMetric("Motor OCR", devEsc(ocrState)) +
+    devMetric("Origen", `${entry.group} · ${entry.status}`);
+
+  document.getElementById("devreprocess").disabled = false;
+  document.getElementById("devsimulate").disabled = !genes;
+  document.getElementById("devfeedback").textContent = `listo · ${total.toFixed(0)} ms${fromCache ? " (caché)" : ""}`;
+}
+
+function valid(s) { return /^[GYHWX]{6}$/.test(s); }
+
+function addGene() {
+  const inp = document.getElementById("newgene");
+  const v = inp.value.toUpperCase();
+  const err = document.getElementById("poolerr");
+  if (!valid(v)) { err.textContent = "6 letras de G,Y,H,W,X"; return; }
+  if (pool.includes(v)) { err.textContent = "ya está en el pool"; return; }
+  err.textContent = "";
+  pool.push(v);
+  inventory.push({ genes: v, row: null, col: null, quantity: null, manual: true });
+  inp.value = "";
+  saveInventory();
+  renderPool();
+}
+
+function removeGene(i) {
+  const g = pool[i];
+  pool.splice(i, 1);
+  const ii = inventory.findIndex(e => e.genes === g);
+  if (ii >= 0) inventory.splice(ii, 1);
+  saveInventory();
+  renderPool();
+}
+
+function saveInventory() {
+  try {
+    localStorage.setItem("rustGenesInventoryV1", JSON.stringify({ pool, inventory }));
+  } catch (e) {}
+}
+
+function loadInventory() {
+  try {
+    const raw = localStorage.getItem("rustGenesInventoryV1");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data.inventory)) return;
+    inventory = data.inventory.filter(e => e && typeof e.genes === "string");
+    pool = inventory.map(e => e.genes);
+    renderPool();
+  } catch (e) {}
+}
+
+function miniBoxHtml(e, compact = false) {
+  if (!(e.boxRows && e.boxCols && e.row && e.col)) return "";
+  const cells = [];
+  for (let r = 1; r <= e.boxRows; r++) {
+    for (let c = 1; c <= e.boxCols; c++) {
+      const sel = r === e.row && c === e.col;
+      cells.push(`<span class="${sel ? "sel" : ""}"></span>`);
+    }
+  }
+  const px = compact ? 5 : 6;
+  return `<div class="mini-box ${compact ? "compact" : ""}" style="grid-template-columns:repeat(${e.boxCols},${px}px)" title="${devEsc(e.boxType || "caja")} ${e.boxRows}×${e.boxCols} · r${e.row}c${e.col}">${cells.join("")}</div>`;
+}
+
+function renderPool() {
+  document.getElementById("pool").innerHTML = inventory.map((e, i) => {
+    const pos = e.row != null
+      ? `r${e.row}c${e.col}`
+      : (e.manual ? "manual" : (e.origin ? (e.sourceStep ? `${e.origin} p${e.sourceStep}` : e.origin) : "pool"));
+    const qty = e.quantity != null ? `x${e.quantity}` : "";
+    const box = e.boxCols != null ? `${e.boxType ? e.boxType + " " : ""}${e.boxRows}×${e.boxCols}` : "";
+    return `<div class="scan-item">
+      <span class="gene-badge">${paint(e.genes)}</span>
+      ${miniBoxHtml(e)}
+      <span class="pos">${pos}</span>
+      <span class="qty">${qty}</span>
+      <span class="qty" style="color:var(--blue)">${box}</span>
+      <button class="ghost" onclick="removeGene(${pool.indexOf(e.genes)})">✕</button>
+    </div>`;
+  }).join("");
+}
+
+loadInventory();
+
+// ---------------------------------------------------------------- scanner
+
+function setVol(v) {
+  if (scanner) scanner.volume = v / 100;
+}
+
+async function toggleScan() {
+  const btn = document.getElementById("scanbtn");
+  const status = document.getElementById("scanstatus");
+  if (scanning) {
+    scanning = false;
+    if (scanner) scanner.stop();
+    btn.textContent = "▶ Escanear";
+    btn.classList.remove("scanning");
+    status.textContent = "inactivo";
+    return;
+  }
+  try {
+    scanner = new RustScanner(onScanResult, onScanStatus, onDebugFrame);
+    scanner.volume = document.getElementById("vol").value / 100;
+    await scanner.start();
+    scanning = true;
+    btn.textContent = "■ Escaneando…";
+    btn.classList.add("scanning");
+    status.textContent = "capturando — pasa el ratón sobre cada planta";
+    document.getElementById("scanpreview").classList.remove("hidden");
+  } catch (e) {
+    status.textContent = "error de captura: " + e.message;
+  }
+}
+
+function onDebugFrame(canvas, debug) {
+  const pv = document.getElementById("preview");
+  pv.width = canvas.width;
+  pv.height = canvas.height;
+  const ctx = pv.getContext("2d");
+  ctx.drawImage(canvas, 0, 0);
+
+  // Overlay: OCR gene band (yellow), detected slot (cyan), grid lines and
+  // OCR quantity crop (magenta).
+  ctx.lineWidth = Math.max(2, pv.width / 640);
+  if (debug.geneBand && debug.genePresent) {
+    const b = debug.geneBand;
+    ctx.strokeStyle = "#e0b34c";
+    ctx.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  }
+  if (debug.slot) {
+    const sl = debug.slot;
+    ctx.strokeStyle = "#3ad5c9";
+    ctx.strokeRect(sl.x, sl.y, sl.w, sl.h);
+    ctx.strokeStyle = "#d53ab8";
+    ctx.strokeRect(sl.x + sl.w * 0.42, sl.y + sl.h * 0.56, sl.w * 0.56, sl.h * 0.40);
+  }
+  // Grid separator lines detected.
+  const gb = debug.grid && debug.grid.bbox;
+  if (debug.grid && debug.grid.vlines) {
+    ctx.strokeStyle = "rgba(58,213,201,.35)";
+    for (const x of debug.grid.vlines) {
+      ctx.beginPath();
+      ctx.moveTo(x, gb ? gb.y0 : 0);
+      ctx.lineTo(x, gb ? gb.y1 : pv.height);
+      ctx.stroke();
+    }
+  }
+  if (debug.grid && debug.grid.hlines) {
+    ctx.strokeStyle = "rgba(58,213,201,.35)";
+    for (const y of debug.grid.hlines) {
+      ctx.beginPath();
+      ctx.moveTo(gb ? gb.x0 : 0, y);
+      ctx.lineTo(gb ? gb.x1 : pv.width, y);
+      ctx.stroke();
+    }
+  }
+  document.getElementById("scanreadout").innerHTML =
+    `resolución captura: ${debug.width}x${debug.height}<br>` +
+    `slot: ${debug.slot ? "r" + debug.slot.row + " c" + debug.slot.col : "—"}<br>` +
+    `caja: ${debug.gridDims ? (debug.gridDims.type || "?") + " " + (debug.gridDims.format || (debug.gridDims.cols + "×" + debug.gridDims.rows)) : "—"}<br>` +
+    `cantidad: ${debug.ocrQty ?? "—"}<br>` +
+    (debug.genePresent
+      ? (debug.ocrGenes
+          ? `<span style="color:var(--green)">ocr: ${debug.ocrGenes}</span> <span style="opacity:.6">(${debug.ocrRaw || ""})</span>`
+          : `<span style="color:var(--accent)">Genetics detectado</span> <span style="opacity:.6">(${debug.ocrRaw || ""})</span>`)
+      : `<span style="opacity:.5">ocr: —</span>`);
+}
+
+// Simulation mode: replay verified corpus images as the game feed.
+let simulating = false;
+async function toggleSim() {
+  const btn = document.getElementById("simbtn");
+  const status = document.getElementById("scanstatus");
+  if (simulating || scanning) {
+    if (scanner) scanner.stop();
+    scanning = false;
+    simulating = false;
+    document.getElementById("scanbtn").textContent = "▶ Escanear";
+    document.getElementById("scanbtn").classList.remove("scanning");
+    btn.textContent = "🎮 simulacro";
+    status.textContent = "inactivo";
+    return;
+  }
+  try {
+    const res = await fetch("/api/verified");
+    const data = await res.json();
+    const urls = (data.images || []).map(n => "/api/image/verified/" + encodeURIComponent(n));
+    if (urls.length === 0) { status.textContent = "sin imágenes verified para simular"; return; }
+    scanner = new RustScanner(onScanResult, onScanStatus, onDebugFrame);
+    scanner.volume = document.getElementById("vol").value / 100;
+    await scanner.startSimulated(urls, 3600);
+    simulating = true;
+    btn.textContent = "■ simulacro…";
+    btn.classList.add("scanning");
+    status.textContent = "simulacro: rejuego del corpus como si fuera el juego";
+    document.getElementById("scanpreview").classList.remove("hidden");
+  } catch (e) {
+    status.textContent = "error simulacro: " + e.message;
+  }
+}
+
+function onScanStatus(result) {
+  const status = document.getElementById("scanstatus");
+  if (!result) { status.textContent = "capturando — sin tooltip visible"; return; }
+  status.textContent = `leyendo: ${result.genes} r${result.row} c${result.col}${result.boxType ? " · " + result.boxType + " " + result.boxFormat : ""}`;
+}
+
+function onScanResult(result) {
+  // Returns true when new (ok sound), false when duplicate (dup sound).
+  const existing = inventory.find(e => e.genes === result.genes);
+  if (existing) {
+    // update position in case it moved, but don't re-add
+    existing.row = result.row;
+    existing.col = result.col;
+    if (result.quantity != null) existing.quantity = result.quantity;
+    if (result.boxRows != null) { existing.boxRows = result.boxRows; existing.boxCols = result.boxCols; existing.boxType = result.boxType; }
+    saveInventory();
+    renderPool();
+    return false;
+  }
+  pool.push(result.genes);
+  inventory.push({
+    genes: result.genes,
+    row: result.row,
+    col: result.col,
+    quantity: result.quantity,
+    boxRows: result.boxRows,
+    boxCols: result.boxCols,
+    boxType: result.boxType,
+    manual: false,
+  });
+  saveInventory();
+  renderPool();
+  return true;
+}
+
+// ---------------------------------------------------------------- solver
+
+async function solve() {
+  const err = document.getElementById("solveerr");
+  err.textContent = "";
+  const target = document.getElementById("target").value.toUpperCase();
+  if (!valid(target)) { err.textContent = "objetivo inválido"; return; }
+  if (pool.length === 0) { err.textContent = "añade al menos un gen"; return; }
+  const generations = parseInt(document.getElementById("gens").value);
+  const res = await fetch("/api/solve", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ genes: pool, target, generations })
+  });
+  if (!res.ok) { err.textContent = "error del servidor: " + res.status; return; }
+  const data = await res.json();
+  solutionTarget = target;
+  solutionOptions = (data.alternatives && data.alternatives.length)
+    ? data.alternatives
+    : [{ best: data.best, matched: data.matched, generations: data.generations, steps: data.steps }];
+  selectedOption = 0;
+  document.getElementById("result").classList.remove("hidden");
+  applyOption(0);
+}
+
+function missingForBest(bestGenes) {
+  const target = solutionTarget || "";
+  const out = [];
+  for (let slot = 0; slot < 6; slot++) {
+    if (!bestGenes || bestGenes[slot] === target[slot]) continue;
+    const want = target[slot];
+    let donors = 0;
+    for (const g of pool) if (g[slot] === want) donors++;
+    out.push({ slot, want, donors });
+  }
+  return out;
+}
+
+function applyOption(index) {
+  if (!solutionOptions[index]) return;
+  selectedOption = index;
+  const opt = solutionOptions[index];
+  solution = {
+    best: opt.best,
+    matched: opt.matched,
+    generations: opt.generations,
+    steps: opt.steps || [],
+    missing: missingForBest(opt.best),
+  };
+  cur = 0;
+  renderOptions();
+  renderStep();
+  renderSummary();
+}
+
+function selectOption(index) {
+  if (!solutionOptions[index]) return;
+  applyOption(index);
+}
+
+function renderOptions() {
+  const el = document.getElementById("options");
+  if (!el) return;
+  if (!solutionOptions.length) { el.innerHTML = ""; return; }
+  const cards = solutionOptions.map((o, i) => {
+    const isBest = i === 0;
+    const active = i === selectedOption;
+    const pct = Math.round((o.matched / 6) * 100);
+    const inPool = pool.includes(o.best);
+    const meta = o.generations === 0 ? "ya en el pool · 0 generaciones" : `${o.generations} generación(es) · resultado esperado${o.extra ? " · ruta extendida" : ""}`;
+    const flag = isBest
+      ? (o.extra ? "★ mejor con intermedias" : "★ mejor resultado")
+      : (o.extra ? "🧬 ruta con intermedias" : (inPool ? "✓ ya la tienes" : "ruta alternativa"));
+    return `<div class="option-card ${active ? "active" : ""} ${isBest ? "best" : ""}" onclick="selectOption(${i})">
+      <div class="option-head"><span>Opción ${i + 1}</span><span>${o.matched}/6</span></div>
+      <div class="option-best">${paint(o.best)}</div>
+      <div class="option-meta">${meta}</div>
+      <div class="option-progress"><span style="width:${pct}%"></span></div>
+      <div class="option-flag">${flag}</div>
+    </div>`;
+  }).join("");
+
+  let extraNote = "";
+  if (!solutionOptions.some(o => o.extra)) {
+    const noDonor = (solution.missing || []).filter(m => m.donors === 0);
+    if (solution.matched === 6) {
+      extraNote = `<div class="option-card note">
+        <div class="option-head"><span>Ruta con intermedias</span><span>🧬</span></div>
+        <div class="option-flag">No hace falta</div>
+        <small>El objetivo ya se alcanza con el presupuesto actual de generaciones.</small>
+      </div>`;
+    } else if (noDonor.length) {
+      const missingTxt = noDonor.map(m => `slot ${m.slot + 1}: ${m.want}`).join(" · ");
+      extraNote = `<div class="option-card note">
+        <div class="option-head"><span>Ruta con intermedias</span><span>🧬</span></div>
+        <div class="option-flag">No disponible</div>
+        <small>No se puede crear la letra que falta con este pool: ${missingTxt} sin ningún donante.</small>
+      </div>`;
+    } else {
+      extraNote = `<div class="option-card note">
+        <div class="option-head"><span>Ruta con intermedias</span><span>🧬</span></div>
+        <div class="option-flag">Probada sin mejora</div>
+        <small>Se buscó una ruta extendida con más generaciones y no mejora el resultado actual. Prueba a bajar las generaciones o cambiar el objetivo.</small>
+      </div>`;
+    }
+  }
+  el.innerHTML = cards + extraNote;
+}
+
+function nav(d) {
+  if (!solution || solution.steps.length === 0) return;
+  cur = Math.min(Math.max(cur + d, 0), solution.steps.length - 1);
+  renderStep();
+}
+
+async function saveStepResult(index, recalc = false) {
+  if (!solution || !solution.steps[index]) return;
+  const g = solution.steps[index].result;
+  const existing = inventory.some(e => e.genes === g);
+  if (!existing) {
+    pool.push(g);
+    inventory.push({
+      genes: g,
+      row: null,
+      col: null,
+      quantity: 1,
+      manual: false,
+      origin: "cultivada",
+      sourceStep: index + 1,
+    });
+    saveInventory();
+    renderPool();
+  }
+  const msg = document.getElementById("saveStepMsg");
+  if (msg) msg.textContent = existing ? `${g} ya estaba en el pool` : `${g} guardada en el pool ✓`;
+  renderStep();
+  renderSummary();
+  if (recalc) {
+    if (msg) msg.textContent = `${g} guardada — recalculando…`;
+    await solve();
+    const msg2 = document.getElementById("saveStepMsg");
+    if (msg2) msg2.textContent = `${g} guardada en el pool ✓`;
+  }
+}
+
+function saveCurrentStepResult(recalc = false) {
+  saveStepResult(cur, recalc);
+}
+
+function bestAchievementStep() {
+  if (!solution || !solution.steps.length) return null;
+  if (solutionTarget && solution.matched === 6) {
+    const exact = solution.steps.findIndex(s => s.result === solutionTarget);
+    if (exact >= 0) return exact;
+  }
+  const byBest = solution.steps.findIndex(s => s.result === solution.best);
+  if (byBest >= 0) return byBest;
+  if (pool.includes(solution.best)) return null;
+  const byMatched = solution.steps.findIndex(s => s.matched === solution.matched);
+  return byMatched >= 0 ? byMatched : null;
+}
+
+function navToStep(i) {
+  if (!solution || !solution.steps.length) return;
+  cur = Math.min(Math.max(i, 0), solution.steps.length - 1);
+  renderStep();
+}
+
+function renderFeasibility() {
+  const el = document.getElementById("feasibility");
+  if (!el) return;
+  if (!solution) { el.innerHTML = ""; return; }
+  const missing = solution.missing || [];
+  const noDonor = missing.filter(m => m.donors === 0);
+  const exact = solution.matched === 6;
+  const alreadyBest = !!(solution.best && pool.includes(solution.best));
+  const bestStep = bestAchievementStep();
+  const cost = alreadyBest ? 0 : (solution.steps.length === 0 ? 0 : (bestStep != null ? bestStep + 1 : solution.steps.length));
+  const bestPainted = solution.best ? paint(solution.best) : "—";
+  const bestWhen = alreadyBest ? " (ya está en el pool)" : (solution.steps.length ? ` en generación ${cost}` : "");
+  let cls = "warn", title = "", body = "";
+
+  if (noDonor.length) {
+    cls = "bad";
+    title = "❌ No se puede llegar al objetivo con este pool";
+    const slots = noDonor.map(m => `slot ${m.slot + 1}: falta <b class="${m.want}">${m.want}</b>`).join(" · ");
+    body = `<div>${slots}. Ninguna planta del pool tiene esa letra en esa posición, y el cruce no puede inventarla.</div>
+      <div style="margin-top:4px">Mejor resultado esperado: <b>${bestPainted}</b> (${solution.matched}/6)${bestWhen}.</div>`;
+  } else if (exact) {
+    cls = "ok";
+    if (alreadyBest || solution.steps.length === 0) {
+      title = "✅ Ya tienes el objetivo exacto en el pool";
+      body = `<div><b>${bestPainted}</b> (6/6). No hace falta cruzar.</div>`;
+    } else {
+      title = `✅ Objetivo alcanzable — coste estimado: ${cost} generación(es)`;
+      body = `<div>Resultado esperado: <b>${bestPainted}</b> (6/6) en generación ${cost}.</div>`;
+    }
+  } else {
+    cls = "warn";
+    title = `⚠️ Alcanzable en teoría, pero no con ${solution.generations} generación(es)`;
+    const covered = missing.filter(m => m.donors >= 1).map(m =>
+      `slot ${m.slot + 1} <b class="${m.want}">${m.want}</b> (${m.donors} donante${m.donors === 1 ? "" : "s"})`
+    ).join(" · ");
+    body = `<div>Mejor resultado esperado: <b>${bestPainted}</b> (${solution.matched}/6)${bestWhen}.</div>
+      ${covered ? `<div style="margin-top:4px">Letras objetivo cubiertas: ${covered}. Prueba más generaciones o añade plantas.</div>` : ""}`;
+  }
+  el.className = "feasibility " + cls;
+  el.innerHTML = `<span class="ftitle">${title}</span>${body}`;
+}
+
+function renderGenerationTimeline() {
+  const el = document.getElementById("gentimeline");
+  if (!el) return;
+  if (!solution || !solution.steps.length) { el.innerHTML = ""; return; }
+  const bestStep = bestAchievementStep();
+  const exactTarget = solutionTarget && solution.matched === 6;
+  let bestSoFar = 0;
+  el.innerHTML = solution.steps.map((s, i) => {
+    bestSoFar = Math.max(bestSoFar, s.matched);
+    const isBest = i === bestStep;
+    const isTarget = exactTarget && s.result === solutionTarget;
+    const pct = Math.round((s.matched / 6) * 100);
+    const flag = isTarget ? "🎯 objetivo" : (isBest ? "★ mejor esperado" : `mejor del plan ${bestSoFar}/6`);
+    return `<div class="gen-card ${i === cur ? "active" : ""} ${isBest ? "best" : ""}" onclick="navToStep(${i})" title="Ir a la generación ${i + 1}">
+      <div class="gen-head"><span>Generación ${i + 1}</span><span>${s.matched}/6</span></div>
+      <div class="gen-result">${paint(s.result)}</div>
+      <div class="gen-meta">resultado esperado</div>
+      <div class="gen-progress"><span style="width:${pct}%"></span></div>
+      <div class="gen-flag">${flag}</div>
+    </div>`;
+  }).join("");
+}
+
+function countG(genes) {
+  let n = 0;
+  for (const ch of (genes || "")) if (ch === "G") n++;
+  return n;
+}
+
+function fmtMin(mins) {
+  if (!mins || mins <= 0) return "0 min";
+  if (mins < 60) return `${Math.round(mins)} min`;
+  const h = Math.floor(mins / 60);
+  const m = Math.round(mins - h * 60);
+  return `${h}h ${m}m`;
+}
+
+function computeSchedule(steps, plantKey) {
+  const p = PLANT_TIMINGS[plantKey] || PLANT_TIMINGS.Hemp;
+  const rows = [];
+  let t = 0;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    const centre = s.centre_is_junk ? "" : s.centre;
+    const g = countG(centre);
+    const factor = 1 + 0.25 * g;
+    const toCross = 21 / factor;
+    const donorOffset = 16 / factor;
+    const crossDur = p.crossbreed / factor;
+    const crossAt = t + toCross;
+    const matureAt = crossAt + crossDur;
+    rows.push({
+      gen: i + 1, start: t, donorPlant: t + donorOffset,
+      crossAt, matureAt, centre, result: s.result, centreG: g,
+      factor, crossDur, toCross,
+    });
+    t = matureAt;
+  }
+  const finalGenes = steps.length ? steps[steps.length - 1].result : solution.best;
+  const finalFactor = 1 + 0.25 * countG(finalGenes);
+  const matureDur = p.mature / finalFactor;
+  const fruitingDur = p.fruiting / finalFactor;
+  const totalToGene = steps.length ? t : 0;
+  const ripeAt = steps.length
+    ? t + matureDur + fruitingDur
+    : (21 + p.crossbreed + p.mature + p.fruiting) / finalFactor;
+  return { plant: p, rows, totalToGene, matureDur, fruitingDur, ripeAt, finalFactor };
+}
+
+function renderProcessSummary() {
+  const el = document.getElementById("processSummary");
+  if (!el) return;
+  if (!solution) { el.innerHTML = ""; return; }
+  const plantKey = document.getElementById("plantType")?.value || "Hemp";
+  const sched = computeSchedule(solution.steps, plantKey);
+  const p = sched.plant;
+  const totalLabel = sched.totalToGene === 0
+    ? "0 min · ya en el pool"
+    : `${fmtMin(sched.totalToGene)} · ${solution.steps.length} generación(es)`;
+  const rowsHtml = sched.rows.map((r, i) => {
+    const step = solution.steps[i];
+    return `<div class="proc-row">
+      <div class="proc-gen">Gen ${r.gen}</div>
+      <div class="proc-cell"><span>Centro</span><b>${r.centre ? paint(r.centre) : "junk"}</b><small>plantar ${fmtMin(r.start)} · ${r.centreG}G</small></div>
+      <div class="proc-cell"><span>Donantes</span><b>${step.neighbours.length} plantas</b><small>plantar ${fmtMin(r.donorPlant)} (Sapling medio)</small></div>
+      <div class="proc-cell"><span>Cruce</span><b>Crossbreed</b><small>${fmtMin(r.crossAt)} · mantener hasta ${fmtMin(r.matureAt)}</small></div>
+      <div class="proc-cell"><span>Resultado</span><b>${paint(r.result)}</b><small>Mature/clonar ${fmtMin(r.matureAt)}</small></div>
+    </div>`;
+  }).join("");
+  const tableHtml = rowsHtml
+    ? `<div class="proc-table">
+        <div class="proc-row proc-headrow"><div>Gen</div><div>Centro</div><div>Donantes</div><div>Cruce</div><div>Resultado</div></div>
+        ${rowsHtml}
+      </div>`
+    : `<div class="proc-empty">Ya tienes el mejor gen en el pool; no hace falta cruzar. Para cosecharlo, planta un clon y espera a Ripe (~${fmtMin(sched.ripeAt)}).</div>`;
+  el.innerHTML = `<div class="proc-card">
+    <div class="proc-top">
+      <div>
+        <span class="proc-kicker">Resumen temporal · ${p.label}</span>
+        <div class="proc-best">${paint(solution.best)} <span>${solution.matched}/6</span></div>
+      </div>
+      <div class="proc-total"><span>Tiempo hasta tener el gen</span><strong>${totalLabel}</strong></div>
+    </div>
+    <div class="proc-sub">Cosecha madura (Ripe) estimada: <b>${fmtMin(sched.ripeAt)}</b> desde el inicio · condiciones óptimas · ${countG(solution.best)}G en el resultado · Mature ${fmtMin(sched.matureDur)}, Fruiting ${fmtMin(sched.fruitingDur)}</div>
+    ${tableHtml}
+    <div class="proc-stages">
+      <span><b>Seed</b> 1m</span><span><b>Seedling</b> 10m</span><span><b>Sapling</b> 10m</span><span><b>Crossbreed</b> ${p.crossbreed}m</span><span><b>Mature</b> ${p.mature}m</span><span><b>Fruiting</b> ${p.fruiting}m</span>
+    </div>
+    <div class="proc-notes">Plantar el centro primero; donantes a mitad de Sapling (~76% del tiempo hasta Crossbreed). El centro cruza al entrar en Crossbreed; mantener donantes vivos hasta pasado Crossbreed. Clonar en Sapling para conservar genes previos, o en Mature para conservar el resultado. Usa plantas Mature como donantes si no quieres que cambien antes del cruce.</div>
+  </div>`;
+}
+
+function onPlantTypeChange() {
+  if (solution) renderProcessSummary();
+}
+
+function simTargetModeChanged() {
+  const fixed = document.getElementById("simTargetMode").value === "fixed";
+  document.getElementById("simTarget").disabled = !fixed;
+}
+
+async function runSimulation() {
+  const btn = document.getElementById("simrun");
+  const status = document.getElementById("simStatus");
+  const results = document.getElementById("simResults");
+  const cases = Math.max(1, Math.min(1000, parseInt(document.getElementById("simCases").value) || 300));
+  const poolSize = Math.max(1, Math.min(200, parseInt(document.getElementById("simPool").value) || 30));
+  const gens = Math.max(1, Math.min(12, parseInt(document.getElementById("simGens").value) || 6));
+  const seed = Math.max(0, parseInt(document.getElementById("simSeed").value) || 123456789);
+  const targetMode = document.getElementById("simTargetMode").value;
+  const targetRaw = (document.getElementById("simTarget").value || "").trim().toUpperCase();
+  const target = targetMode === "fixed" ? targetRaw : "";
+  if (targetMode === "fixed" && !valid(target)) {
+    status.textContent = "Objetivo inválido: usa 6 letras G/Y/H/W/X, por ejemplo GGGYYY.";
+    return;
+  }
+  const matchMode = document.getElementById("simOrder").value;
+  const targetLabel = targetMode === "fixed" ? target : "aleatorio";
+  const orderLabel = matchMode === "any_order" ? "sin importar orden" : "orden exacto";
+  btn.disabled = true;
+  status.textContent = `Ejecutando ${cases} casos · objetivo ${targetLabel} · ${orderLabel}…`;
+  results.innerHTML = "";
+  const t0 = performance.now();
+  try {
+    const res = await fetch("/api/simulate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ cases, pool_size: poolSize, generations: gens, seed, target, match_mode: matchMode }),
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const ms = Math.round(performance.now() - t0);
+    status.textContent = `${data.cases} casos en ${ms} ms · objetivo ${targetLabel} · ${orderLabel} · pool ${poolSize} · ${gens} gen · semilla ${seed}`;
+    renderSimulationResults(data, { cases, poolSize, gens, seed, ms, target: targetLabel, matchMode });
+  } catch (e) {
+    status.textContent = "Error en la simulación: " + (e.message || String(e));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function simPct(n, total) {
+  return total ? (Math.round((n / total) * 1000) / 10).toFixed(1) : "0.0";
+}
+
+function renderSimulationResults(data, cfg) {
+  const el = document.getElementById("simResults");
+  const total = data.cases || 0;
+  const dist = data.distribution || [];
+  const maxDist = Math.max(1, ...dist);
+  const distHtml = dist.map((n, i) =>
+    `<div class="bar-row"><span class="bar-label">${i}/6</span><div class="bar-track"><span style="width:${Math.round((n / maxDist) * 100)}%"></span></div><b>${n}</b></div>`
+  ).join("");
+  const slots = data.impossible_slots || [];
+  const maxSlot = Math.max(1, ...slots);
+  const slotHtml = slots.map((n, i) =>
+    `<div class="bar-row"><span class="bar-label">slot ${i + 1}</span><div class="bar-track bad"><span style="width:${Math.round((n / maxSlot) * 100)}%"></span></div><b>${n}</b></div>`
+  ).join("");
+  const samples = (data.samples || []).map(s => {
+    const status = s.matched === 6 ? "✅ exacto" : (s.reachable ? "🟡 cercano" : "❌ imposible");
+    return `<tr><td class="mono">${paint(s.target)}</td><td class="mono">${paint(s.best)}</td><td>${s.matched}/6</td><td>${s.generations}</td><td>${status}</td></tr>`;
+  }).join("");
+  el.innerHTML = `<div class="sim-cards">
+    <div class="sim-card"><span>Casos</span><strong>${total}</strong><small>${cfg.ms} ms</small></div>
+    <div class="sim-card"><span>Objetivo</span><strong>${devEsc(cfg.target || "aleatorio")}</strong><small>${cfg.matchMode === "any_order" ? "sin importar orden" : "orden exacto"}</small></div>
+    <div class="sim-card ok"><span>Objetivo exacto</span><strong>${data.exact}</strong><small>${simPct(data.exact, total)}%</small></div>
+    <div class="sim-card warn"><span>Solo lo más cercano</span><strong>${data.closest_only}</strong><small>${simPct(data.closest_only, total)}%</small></div>
+    <div class="sim-card bad"><span>Imposible</span><strong>${data.impossible}</strong><small>${simPct(data.impossible, total)}%</small></div>
+    <div class="sim-card"><span>Media generaciones</span><strong>${(data.avg_generations_x10 / 10).toFixed(1)}</strong><small>hasta el mejor resultado</small></div>
+  </div>
+  <div class="sim-grid">
+    <div class="sim-panel"><h4>Distribución de aciertos</h4>${distHtml}</div>
+    <div class="sim-panel"><h4>Slots imposibles (sin letra en el pool)</h4>${slotHtml}</div>
+  </div>
+  <div class="sim-panel"><h4>Casos de ejemplo</h4><div class="sim-table-wrap"><table class="sim-table"><thead><tr><th>Objetivo</th><th>Mejor</th><th>Aciertos</th><th>Gen</th><th>Estado</th></tr></thead><tbody>${samples}</tbody></table></div></div>`;
+}
+
+function findGrownStep(genes, beforeStep) {
+  if (!solution) return null;
+  for (let i = 0; i < beforeStep && i < solution.steps.length; i++) {
+    if (solution.steps[i].result === genes) return i + 1;
+  }
+  return null;
+}
+
+function sourceInfo(genes, stepIndex) {
+  if (!genes) return { label: "junk / cualquiera", html: `<span class="junk">junk / cualquiera</span>` };
+  const e = inventory.find(x => x.genes === genes);
+  if (e) {
+    const pos = e.row != null
+      ? `r${e.row}c${e.col}`
+      : (e.manual ? "manual" : (e.origin ? (e.sourceStep ? `${e.origin} paso ${e.sourceStep}` : e.origin) : "pool"));
+    const qty = e.quantity != null ? ` · x${e.quantity}` : "";
+    return { label: `${pos}${qty}`, html: `${miniBoxHtml(e, true)}<span>${pos}${qty}</span>` };
+  }
+  const grown = findGrownStep(genes, stepIndex);
+  if (grown) return { label: `cultivada paso ${grown}`, html: `<span class="grown">cultivada paso ${grown}</span>` };
+  return { label: "pool", html: `<span>pool</span>` };
+}
+
+function sourceText(genes, stepIndex) {
+  if (!genes) return "junk / cualquiera";
+  const e = inventory.find(x => x.genes === genes);
+  if (e) {
+    if (e.row != null) {
+      const box = e.boxType ? ` · ${e.boxType} ${e.boxRows}×${e.boxCols}` : "";
+      const qty = e.quantity != null ? ` · x${e.quantity}` : "";
+      return `[caja r${e.row}c${e.col}${box}${qty}]`;
+    }
+    if (e.manual) return "[manual]";
+    if (e.origin) return e.sourceStep ? `[${e.origin} en paso ${e.sourceStep}]` : `[${e.origin}]`;
+    return "[pool]";
+  }
+  const grown = findGrownStep(genes, stepIndex);
+  return grown ? `[cultivada en paso ${grown}]` : "[pool]";
+}
+
+function renderStep() {
+  const total = solution.steps.length;
+  document.getElementById("steptotal").textContent = total;
+  document.getElementById("stepno").textContent = total ? cur + 1 : 0;
+  renderFeasibility();
+  renderProcessSummary();
+  renderGenerationTimeline();
+  const planter = document.getElementById("planter");
+  const info = document.getElementById("stepinfo");
+  if (total === 0) {
+    planter.innerHTML = "";
+    info.innerHTML = solution.best
+      ? `<p>Ya tienes el mejor gen posible en tu pool: <b>${paint(solution.best)}</b> — no hace falta ningún cruce.</p>`
+      : `<p>No se encontró mejora. Prueba con más generaciones o más donantes.</p>`;
+    document.getElementById("saveStepBtn").disabled = true;
+    document.getElementById("saveStepRecalcBtn").disabled = true;
+    return;
+  }
+  const step = solution.steps[cur];
+  const cells = [];
+  const n = step.neighbours.length;
+  const orderPos = [0, 1, 2, 3, 5, 6, 7, 8];
+  const dirs = ["↖", "↑", "↗", "←", "→", "↙", "↓", "↘"];
+  for (let pos = 0; pos < 9; pos++) {
+    if (pos === 4) {
+      const src = step.centre_is_junk ? sourceInfo(null, cur) : sourceInfo(step.centre, cur);
+      cells.push(`<div class="cell centre" title="Centro · ${step.centre_is_junk ? "junk" : step.centre} · ${devEsc(src.label)}">
+        <span class="order">★</span>
+        <span class="genes">${step.centre_is_junk ? `<span class="junk" style="color:#8a9a8a">junk</span>` : paint(step.centre)}</span>
+        <span class="role">centro</span>
+        <div class="source">${src.html}</div>
+      </div>`);
+    } else {
+      const ni = orderPos.indexOf(pos);
+      if (ni >= 0 && ni < n) {
+        const ord = ni + 1;
+        const g = step.neighbours[ni];
+        const src = sourceInfo(g, cur);
+        cells.push(`<div class="cell" title="Donante ${ord}º ${dirs[ni]} · ${g} · ${devEsc(src.label)}">
+          <span class="order">${ord}º</span>
+          <span class="genes">${paint(g)}</span>
+          <span class="role">donante ${dirs[ni]}</span>
+          <div class="source">${src.html}</div>
+        </div>`);
+      } else {
+        cells.push(`<div class="cell" style="opacity:.25"><span class="genes">······</span><span class="role">vacío</span></div>`);
+      }
+    }
+  }
+  planter.innerHTML = cells.join("");
+
+  const groups = new Map();
+  for (const g of step.neighbours) groups.set(g, (groups.get(g) || 0) + 1);
+  const donorLines = [...groups.entries()].map(([g, count]) =>
+    `${count}× <b>${paint(g)}</b> ${sourceText(g, cur)}`
+  ).join("<br>");
+  const centreLine = step.centre_is_junk
+    ? "junk / cualquiera"
+    : `<b>${paint(step.centre)}</b> ${sourceText(step.centre, cur)}`;
+  info.innerHTML = `<p>Resultado del cruce: <b>${paint(step.result)}</b> — ${step.matched}/6 slots del objetivo.
+    ${step.centre_is_junk ? "<br>💡 El centro puede ser cualquier semilla junk: los donantes cubren todo." : "<br>⚠️ El centro importa: sus genes defienden slots."}</p>
+    <div class="plant-list">
+      <div><b>Centro (★):</b> ${centreLine}</div>
+      <div style="margin-top:4px"><b>Donantes (orden de plantado):</b><br>${donorLines || "—"}</div>
+    </div>`;
+  const saveBtn = document.getElementById("saveStepBtn");
+  const recalcBtn = document.getElementById("saveStepRecalcBtn");
+  const owned = inventory.some(e => e.genes === step.result);
+  saveBtn.disabled = owned;
+  saveBtn.textContent = owned ? "✓ Ya en el pool" : "💾 Guardar como planta";
+  recalcBtn.disabled = false;
+  recalcBtn.textContent = owned ? "🔁 Recalcular" : "💾 Guardar y recalcular";
+}
+
+function renderMissing() {
+  if (!solution.missing || solution.missing.length === 0) return "";
+  const rows = solution.missing.map(m => {
+    const slot = m.slot + 1;
+    if (m.donors === 0) {
+      return `<div>Slot ${slot}: <b class="${m.want}">${m.want}</b> — <span style="color:var(--red)">ningún gen de tu pool la tiene. Imposible ganar este slot: busca un clon con ${m.want} en la posición ${slot}.</span></div>`;
+    }
+    return `<div>Slot ${slot}: <b class="${m.want}">${m.want}</b> — <span style="color:var(--accent)">solo 1 donante. Hacen falta 2 votos verdes para ganarla: consigue otro clon con ${m.want} en la posición ${slot}, o cría un intermedio.</span></div>`;
+  }).join("");
+  return `<div class="panel" style="border-color:var(--red)"><label>⚠️ Cobertura insuficiente por slot</label>${rows}
+    <div style="margin-top:8px;font-size:11px;opacity:.75">Regla del juego: una letra verde necesita 2 vecinos que la lleven en el mismo slot (0.6 + 0.6 = 1.2 supera cualquier defensa). Con 1 solo donante el slot depende del centro; con 0 es inalcanzable.</div></div>`;
+}
+
+function renderSummary() {
+  const el = document.getElementById("summary");
+  const missingHtml = renderMissing();
+  if (!solution.steps.length) {
+    el.innerHTML = missingHtml;
+    return;
+  }
+  el.innerHTML = missingHtml + `<h3>Plan completo — mejor gen: <b>${paint(solution.best)}</b> (${solution.matched}/6) en ${solution.generations} generación(es)</h3>` +
+    solution.steps.map((s, i) => {
+      const centreTxt = s.centre_is_junk
+        ? "junk / cualquiera"
+        : `<b>${paint(s.centre)}</b> ${sourceText(s.centre, i)}`;
+      const groups = new Map();
+      for (const g of s.neighbours) groups.set(g, (groups.get(g) || 0) + 1);
+      const donorTxt = [...groups.entries()].map(([g, count]) =>
+        `${count}× ${paint(g)} ${sourceText(g, i)}`
+      ).join(" · ");
+      const owned = inventory.some(e => e.genes === s.result);
+      const saveAction = owned
+        ? `<span style="font-size:10px;color:var(--green);margin-left:8px">✓ guardada</span>`
+        : `<button class="ghost" style="padding:2px 6px;font-size:10px;margin-left:8px" onclick="saveStepResult(${i})">💾 guardar</button>`;
+      return `<div class="step">Paso ${i + 1}: centro ${centreTxt} → <b>${paint(s.result)}</b> (${s.matched}/6)${saveAction}<br><span style="font-size:11px;opacity:.85">donantes: ${donorTxt || "—"}</span></div>`;
+    }).join("");
+}
+
+function closeAllCustomSelects() {
+  document.querySelectorAll(".cs-menu.open").forEach(m => m.classList.remove("open"));
+  document.querySelectorAll(".cs-btn.open").forEach(b => b.classList.remove("open"));
+}
+
+function enhanceSelects() {
+  document.querySelectorAll("select").forEach(sel => {
+    const wrap = document.createElement("div");
+    wrap.className = "cs";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cs-btn";
+    btn.textContent = sel.options[sel.selectedIndex]?.textContent || "";
+    const menu = document.createElement("div");
+    menu.className = "cs-menu";
+    for (const opt of sel.options) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "cs-opt";
+      item.textContent = opt.textContent;
+      item.addEventListener("click", ev => {
+        ev.stopPropagation();
+        sel.value = opt.value;
+        btn.textContent = opt.textContent;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        closeAllCustomSelects();
+      });
+      menu.appendChild(item);
+    }
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const isOpen = menu.classList.contains("open");
+      closeAllCustomSelects();
+      if (!isOpen) {
+        menu.classList.add("open");
+        btn.classList.add("open");
+      }
+    });
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    sel.style.display = "none";
+    sel.parentNode.insertBefore(wrap, sel.nextSibling);
+  });
+  document.addEventListener("click", closeAllCustomSelects);
+}
+
+enhanceSelects();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+/rust_genes
+
+# Build artifacts (regenerate: blood build / blood build rust_genes.bw_call ...)
+/target/
+www/webui.wasm
+
+# Heavy binaries — ONNX runtime + models (served from www/, ~62 MB)
+/www/ort/
+/www/models/
+
+# Training corpus captures (~103 MB); keep the grids README
+/training/*
+!/training/grids/
+/training/grids/*
+!/training/grids/README.md
+
+# Misc
+server.log
+node_modules/

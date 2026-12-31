@@ -1,0 +1,162 @@
+namespace rust_genes
+
+// Rust (game) plant genetics: genes are 6 slots of G, Y, H, W, X.
+// Green genes (G, Y, H) weigh 0.6 at crossbreed; red genes (W, X) weigh 1.0.
+// A neighbour letter replaces the centre's letter only when its total strictly
+// beats the weight of the letter already in place. Ties are settled by walking
+// neighbours in planting order: a letter takes the lead only when its running
+// total strictly passes the current leader's total.
+
+pub const GENE_COUNT: u64 = 5
+pub const SLOTS: u64 = 6
+
+pub struct BadGene {
+    c: u64
+}
+
+pub struct BadLength {
+    len: u64
+}
+
+pub fn letter_index(c: u8) -> u64 fails { BadGene } {
+    if c == 'G' { return 0 }
+    if c == 'Y' { return 1 }
+    if c == 'H' { return 2 }
+    if c == 'W' { return 3 }
+    if c == 'X' { return 4 }
+    fail BadGene { c: c.to_u64() }
+}
+
+pub fn letter_char(idx: u64) -> u8 {
+    if idx == 0 { return 'G' }
+    if idx == 1 { return 'Y' }
+    if idx == 2 { return 'H' }
+    if idx == 3 { return 'W' }
+    'X'
+}
+
+pub fn char_str(c: u8) -> str {
+    if c == 'G' { return "G" }
+    if c == 'Y' { return "Y" }
+    if c == 'H' { return "H" }
+    if c == 'W' { return "W" }
+    "X"
+}
+
+pub fn is_green(idx: u64) -> bool { idx <= 2 }
+
+// Weight in tenths: green 6, red 10.
+pub fn weight10(idx: u64) -> u64 {
+    if is_green(idx) { 6 } else { 10 }
+}
+
+// A genome is exactly 6 gene indexes (G 0, Y 1, H 2, W 3, X 4).
+@derive(Copy, Eq, Show, std.Json)
+pub struct Genome {
+    g0: u64
+    g1: u64
+    g2: u64
+    g3: u64
+    g4: u64
+    g5: u64
+}
+
+pub fn Genome.at(g: Genome, i: u64) -> u64 {
+    if i == 0 { return g.g0 }
+    if i == 1 { return g.g1 }
+    if i == 2 { return g.g2 }
+    if i == 3 { return g.g3 }
+    if i == 4 { return g.g4 }
+    g.g5
+}
+
+pub fn Genome.with(g: Genome, i: u64, v: u64) -> Genome {
+    let out = g
+    if i == 0 { out.g0 = v }
+    if i == 1 { out.g1 = v }
+    if i == 2 { out.g2 = v }
+    if i == 3 { out.g3 = v }
+    if i == 4 { out.g4 = v }
+    if i == 5 { out.g5 = v }
+    out
+}
+
+pub fn Genome.parse(s: str) -> Genome fails { BadGene, BadLength } {
+    if s.len() != 6 { fail BadLength { len: s.len() } }
+    let g = Genome { g0: 4, g1: 4, g2: 4, g3: 4, g4: 4, g5: 4 }
+    for i in 0..6u64 {
+        g = g.with(i, letter_index(s.byte(i))?)
+    }
+    g
+}
+
+pub fn Genome.to_str(g: Genome) -> str {
+    let out = ""
+    for i in 0..6u64 {
+        let c: u8 = letter_char(g.at(i))
+        out.push(char_str(c))
+    }
+    out
+}
+
+pub fn Genome.matches(g: Genome, target: Genome) -> u64 {
+    let n: u64 = 0
+    for i in 0..6u64 {
+        if g.at(i) == target.at(i) { n += 1 }
+    }
+    n
+}
+
+pub fn Genome.count_letter(g: Genome, letter: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0..6u64 {
+        if g.at(i) == letter { n += 1 }
+    }
+    n
+}
+
+// How many letters can be matched ignoring slot order (multiset overlap).
+pub fn Genome.multiset_overlap(g: Genome, target: Genome) -> u64 {
+    let n: u64 = 0
+    for l in 0..GENE_COUNT {
+        let a = g.count_letter(l)
+        let b = target.count_letter(l)
+        n += if a < b { a } else { b }
+    }
+    n
+}
+
+// Resolve one slot by walking neighbours in planting order. A letter takes
+// the lead only when its running total strictly passes the leader's total,
+// so among tied letters the one that reached the top total first wins.
+// The winner replaces the centre gene only when its final total is strictly
+// above the centre gene's own weight.
+pub fn crossbreed_slot(centre: Genome, neighbours: [Genome], slot: u64) -> u64 {
+    let totals: Vec<u64> = Vec.filled(GENE_COUNT, 0)
+    let lead: u64 = 0
+    let lead_total: u64 = 0
+    let any = false
+    for i in 0..neighbours.len() {
+        let l = neighbours[i].at(slot)
+        totals[l] += weight10(l)
+        if totals[l] > lead_total {
+            lead = l
+            lead_total = totals[l]
+            any = true
+        }
+    }
+    if any && lead_total > weight10(centre.at(slot)) {
+        lead
+    } else {
+        centre.at(slot)
+    }
+}
+
+// Full crossbreed of the centre plant, slot by slot.
+pub fn crossbreed(centre: Genome, neighbours: [Genome]) -> Genome {
+    let out = centre
+    for slot in 0..SLOTS {
+        out = out.with(slot, crossbreed_slot(centre, neighbours, slot))
+    }
+    out
+}

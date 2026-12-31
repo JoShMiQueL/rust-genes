@@ -1,0 +1,15 @@
+Package {
+    name: "rust_genes"
+    version: "0.1.0"
+    entry: "rust_genes.main"
+    ffi: Ffi { symbols: ["bw_call"] }
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "web", source: .Git { url: "https://github.com/anomalyco/blood-web.git", rev: "9c1cdb0d2d75698029ccb1a8493283bfba56f726", path: "pkg/web" } }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
+        Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], source: .Blood, caps: [.Fs, .Net] }
+    ]
+}
