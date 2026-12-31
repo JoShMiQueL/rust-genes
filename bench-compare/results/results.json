@@ -1,0 +1,1879 @@
+{
+ "fixture": {
+  "pool": "GWXWHH XGGHHH WHYWXH GYXWHX WHHYYY GYHYYY",
+  "target": "GGGYYY",
+  "generations": 6,
+  "planter": "Large3x3 (max_n=8)",
+  "match": "exact",
+  "simulate": "1000 cases, pool 50, 8 gens, seed 42, random target, any_order (bench.blood params)"
+ },
+ "methodology": {
+  "navigations": 5,
+  "inPageN": {
+   "solve": 10,
+   "parse": 10,
+   "html": 10,
+   "simulate": 3
+  },
+  "nativeRustN": 20,
+  "chrome": "headless=new, CDP, fresh profile"
+ },
+ "blood_native": {
+  "ok": true,
+  "benchmarks": [
+   {
+    "name": "rust_genes.bench_fx_full_plan",
+    "stats": {
+     "samples": 5,
+     "iters_per_sample": 4,
+     "total_iters": 20,
+     "total_ns": 1914461700,
+     "min_ns_per_iter": 85801500,
+     "median_ns_per_iter": 91819425,
+     "mean_ns_per_iter": 95723085,
+     "p95_ns_per_iter": 105534125,
+     "max_ns_per_iter": 105534125,
+     "allocs_per_iter": 1491545,
+     "heap_bytes_per_iter": 143979944,
+     "buffer_copies_per_iter": 25254
+    },
+    "bytes_per_iter": null,
+    "mb_per_sec": null,
+    "hw": null,
+    "rss_bytes": 5156864,
+    "peak_rss_bytes": 5283840,
+    "checksum": 9,
+    "batch_ns": [
+     366060700,
+     367277700,
+     343206000,
+     415780800,
+     422136500
+    ]
+   },
+   {
+    "name": "rust_genes.bench_fx_html_panels",
+    "stats": {
+     "samples": 5,
+     "iters_per_sample": 8,
+     "total_iters": 40,
+     "total_ns": 3873938200,
+     "min_ns_per_iter": 71981637.5,
+     "median_ns_per_iter": 105363700,
+     "mean_ns_per_iter": 96848455,
+     "p95_ns_per_iter": 114465850,
+     "max_ns_per_iter": 114465850,
+     "allocs_per_iter": 1491992,
+     "heap_bytes_per_iter": 144084960,
+     "buffer_copies_per_iter": 25254
+    },
+    "bytes_per_iter": null,
+    "mb_per_sec": null,
+    "hw": null,
+    "rss_bytes": 5263360,
+    "peak_rss_bytes": 5320704,
+    "checksum": 41982,
+    "batch_ns": [
+     845627200,
+     842909600,
+     575853100,
+     693821500,
+     915726800
+    ]
+   },
+   {
+    "name": "rust_genes.bench_fx_parse_pool",
+    "stats": {
+     "samples": 5,
+     "iters_per_sample": 524288,
+     "total_iters": 2621440,
+     "total_ns": 2889342000,
+     "min_ns_per_iter": 917.6689147949219,
+     "median_ns_per_iter": 1140.3100967407227,
+     "mean_ns_per_iter": 1102.1965026855469,
+     "p95_ns_per_iter": 1210.423469543457,
+     "max_ns_per_iter": 1210.423469543457,
+     "allocs_per_iter": 3,
+     "heap_bytes_per_iter": 792,
+     "buffer_copies_per_iter": 0
+    },
+    "bytes_per_iter": null,
+    "mb_per_sec": null,
+    "hw": null,
+    "rss_bytes": 4493312,
+    "peak_rss_bytes": 4493312,
+    "checksum": 18,
+    "batch_ns": [
+     481122800,
+     542839700,
+     634610500,
+     597850900,
+     632918100
+    ]
+   },
+   {
+    "name": "rust_genes.bench_fx_simulate_1000",
+    "stats": {
+     "samples": 5,
+     "iters_per_sample": 1,
+     "total_iters": 5,
+     "total_ns": 945162472500,
+     "min_ns_per_iter": 187812804800,
+     "median_ns_per_iter": 188901379600,
+     "mean_ns_per_iter": 189032494500,
+     "p95_ns_per_iter": 190364809200,
+     "max_ns_per_iter": 190364809200,
+     "allocs_per_iter": 733831695,
+     "heap_bytes_per_iter": 69763018064,
+     "buffer_copies_per_iter": 3354458
+    },
+    "bytes_per_iter": null,
+    "mb_per_sec": null,
+    "hw": null,
+    "rss_bytes": 6549504,
+    "peak_rss_bytes": 6615040,
+    "checksum": 2334,
+    "batch_ns": [
+     188901379600,
+     190105933500,
+     187977545400,
+     187812804800,
+     190364809200
+    ]
+   },
+   {
+    "name": "rust_genes.bench_fx_solve_options",
+    "stats": {
+     "samples": 5,
+     "iters_per_sample": 32,
+     "total_iters": 160,
+     "total_ns": 5451375300,
+     "min_ns_per_iter": 29262862.5,
+     "median_ns_per_iter": 35874371.875,
+     "mean_ns_per_iter": 34071095.625,
+     "p95_ns_per_iter": 36852600,
+     "max_ns_per_iter": 36852600,
+     "allocs_per_iter": 472870,
+     "heap_bytes_per_iter": 45861832,
+     "buffer_copies_per_iter": 7834
+    },
+    "bytes_per_iter": null,
+    "mb_per_sec": null,
+    "hw": null,
+    "rss_bytes": 5033984,
+    "peak_rss_bytes": 5033984,
+    "checksum": 12,
+    "batch_ns": [
+     1037229100,
+     1147979900,
+     1179283200,
+     1150471500,
+     936411600
+    ]
+   }
+  ]
+ },
+ "rust_native": {
+  "solve": [
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 9,
+    "steps": [
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GWXWHH",
+       "WHHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "WHHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYXWHX",
+       "GYHYYY"
+      ],
+      "result": "XYHYHY",
+      "matched": 2
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GWXWHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGHYHH",
+      "matched": 2
+     },
+     {
+      "centre": "WYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "WHHYYY",
+       "WHHYYY",
+       "XYHYYY",
+       "WHHYYY",
+       "XGGHHH",
+       "XYHYYY",
+       "XGGHHH"
+      ],
+      "result": "XHHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "WHYWXH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "GWXWHH",
+       "XYHYHY",
+       "GYXWHX",
+       "GWXWHH",
+       "GWXWHH",
+       "GYXWHX",
+       "XYHYHY",
+       "XYHYHY"
+      ],
+      "result": "GWXWHX",
+      "matched": 1
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYH",
+      "matched": 2
+     },
+     {
+      "centre": "GYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "XGHYHH",
+       "XGHYHH",
+       "WYHYYY",
+       "XGHYHH",
+       "WYHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 10,
+    "steps": [
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GYHYYH",
+      "matched": 3
+     },
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "GYHWYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHWYY",
+       "GYHWYY"
+      ],
+      "result": "GYHWYH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GYHYYY",
+       "WHYWXH",
+       "XGGHHH",
+       "GYHYYY",
+       "WHHYYY",
+       "GYHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "WYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHWYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "XGGWHH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGWHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGGYHH",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XWXWHH",
+      "matched": 0
+     },
+     {
+      "centre": "GYXWHX",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "GYHWYY",
+       "GYHWYY",
+       "XGGHHH",
+       "GYHWYY",
+       "WHHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WYHWYY",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGYHH",
+       "WYHYYY",
+       "WYHYYY",
+       "XGGYHH",
+       "WHHYYY",
+       "XGGYHH",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GYHYYY",
+    "matched": 4,
+    "generations": 0,
+    "steps": [],
+    "extra": false
+   }
+  ],
+  "simulate": {
+   "cases": 1000,
+   "exact": 778,
+   "impossible": 0,
+   "closest": 222,
+   "avg_x10": 33,
+   "dist": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    220,
+    778
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "samples": [
+    {
+     "target": "WYWXGH",
+     "best": "WYWXGH",
+     "matched": 6,
+     "generations": 4,
+     "reachable": true
+    },
+    {
+     "target": "WYXYGH",
+     "best": "WYXYGH",
+     "matched": 6,
+     "generations": 4,
+     "reachable": true
+    },
+    {
+     "target": "YXGXHY",
+     "best": "YXGXHX",
+     "matched": 5,
+     "generations": 5,
+     "reachable": true
+    },
+    {
+     "target": "YHGYHY",
+     "best": "YHGYHY",
+     "matched": 6,
+     "generations": 5,
+     "reachable": true
+    },
+    {
+     "target": "HYWGGG",
+     "best": "HWGYGG",
+     "matched": 6,
+     "generations": 5,
+     "reachable": true
+    },
+    {
+     "target": "XXYWXG",
+     "best": "XXYWXG",
+     "matched": 6,
+     "generations": 3,
+     "reachable": true
+    },
+    {
+     "target": "HXGHHY",
+     "best": "HXGHHY",
+     "matched": 6,
+     "generations": 2,
+     "reachable": true
+    },
+    {
+     "target": "WYGYGX",
+     "best": "WYGYGX",
+     "matched": 6,
+     "generations": 2,
+     "reachable": true
+    }
+   ]
+  },
+  "parse": [
+   "GWXWHH",
+   "XGGHHH",
+   "WHYWXH",
+   "GYXWHX",
+   "WHHYYY",
+   "GYHYYY"
+  ],
+  "count": 6,
+  "html": {
+   "options": 1429,
+   "coverage": 219,
+   "process": 7403,
+   "timeline": 2514,
+   "planter": 2297,
+   "total": 13862,
+   "html": "<div class=\"option-card active\"><div class=\"option-head\"><span>Opción 1</span><span>5/6</span></div><div class=\"option-best\"><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div><div class=\"option-meta\">9 generación(es) · resultado esperado · ruta extendida</div><div class=\"option-progress\"><span style=\"width:83%\"></span></div><div class=\"option-flag\">★ mejor con intermedias</div></div><div class=\"option-card\"><div class=\"option-head\"><span>Opción 2</span><span>5/6</span></div><div class=\"option-best\"><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div><div class=\"option-meta\">10 generación(es) · resultado esperado · ruta extendida</div><div class=\"option-progress\"><span style=\"width:83%\"></span></div><div class=\"option-flag\">🧬 ruta con intermedias</div></div><div class=\"option-card\"><div class=\"option-head\"><span>Opción 3</span><span>4/6</span></div><div class=\"option-best\"><span class=\"g\">G</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div><div class=\"option-meta\">ya en tu lista · 0 generaciones</div><div class=\"option-progress\"><span style=\"width:66%\"></span></div><div class=\"option-flag\">✓ ya la tienes</div></div><div class=\"panel\"><label>Viabilidad del mejor resultado</label><div class=\"feas-row ok\">Posición 3: <b>G</b> — 2 donantes disponibles.</div><div class=\"feas-row\">Resultado actual: 5/6 posiciones exactas.</div></div><div class=\"proc-card\"><div class=\"proc-top\"><div><span class=\"proc-kicker\">Resumen temporal · Hemp / Cloth</span><div class=\"proc-best\"><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span> <span>5/6</span></div></div><div class=\"proc-total\"><span>Tiempo hasta tener el gen</span><strong>2h 54m · 9 generación(es)</strong></div></div><div class=\"proc-sub\">Cosecha madura (Ripe) estimada: <b>3h 54m</b> desde el inicio · condiciones óptimas · 2G en el resultado · Mature 40 min, Fruiting 20 min · Ripe 24h</div><div class=\"proc-table\"><div class=\"proc-row\"><div class=\"proc-gen\">Gen 1</div><div class=\"proc-cell\"><span>Centro</span><b>junk<small>plantar 0 min · 0G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 16 min (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>21 min · mantener hasta 22 min</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"r\">X</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span><small>Mature/clonar 22 min</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 2</div><div class=\"proc-cell\"><span>Centro</span><b>junk<small>plantar 22 min · 0G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 38 min (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>43 min · mantener hasta 44 min</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"r\">W</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span><small>Mature/clonar 44 min</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 3</div><div class=\"proc-cell\"><span>Centro</span><b><span class=\"g\">G</span><span class=\"r\">W</span><span class=\"r\">X</span><span class=\"r\">W</span><span class=\"g\">H</span><span class=\"g\">H</span><small>plantar 44 min · 1G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 56 min (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>1h 0m · mantener hasta 1h 0m</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"r\">X</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><small>Mature/clonar 1h 0m</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 4</div><div class=\"proc-cell\"><span>Centro</span><b><span class=\"g\">G</span><span class=\"r\">W</span><span class=\"r\">X</span><span class=\"r\">W</span><span class=\"g\">H</span><span class=\"g\">H</span><small>plantar 1h 0m · 1G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 1h 12m (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>1h 16m · mantener hasta 1h 16m</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"r\">X</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">H</span><small>Mature/clonar 1h 16m</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 5</div><div class=\"proc-cell\"><span>Centro</span><b><span class=\"r\">W</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span><small>plantar 1h 16m · 0G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 1h 32m (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>1h 37m · mantener hasta 1h 38m</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"r\">X</span><span class=\"g\">H</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span><small>Mature/clonar 1h 38m</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 6</div><div class=\"proc-cell\"><span>Centro</span><b><span class=\"r\">W</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"r\">W</span><span class=\"r\">X</span><span class=\"g\">H</span><small>plantar 1h 38m · 0G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 1h 54m (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>1h 59m · mantener hasta 2h 0m</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"g\">G</span><span class=\"r\">W</span><span class=\"r\">X</span><span class=\"r\">W</span><span class=\"g\">H</span><span class=\"r\">X</span><small>Mature/clonar 2h 0m</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 7</div><div class=\"proc-cell\"><span>Centro</span><b>junk<small>plantar 2h 0m · 0G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 2h 16m (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>2h 21m · mantener hasta 2h 22m</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"r\">X</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">H</span><small>Mature/clonar 2h 22m</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 8</div><div class=\"proc-cell\"><span>Centro</span><b><span class=\"g\">G</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span><small>plantar 2h 22m · 1G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 2h 34m (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>2h 38m · mantener hasta 2h 38m</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"r\">W</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span><small>Mature/clonar 2h 38m</small></div></div><div class=\"proc-row\"><div class=\"proc-gen\">Gen 9</div><div class=\"proc-cell\"><span>Centro</span><b><span class=\"g\">G</span><span class=\"r\">W</span><span class=\"r\">X</span><span class=\"r\">W</span><span class=\"g\">H</span><span class=\"g\">H</span><small>plantar 2h 38m · 1G</small></div><div class=\"proc-cell\"><span>Donantes</span><b>8 plantas</b><small>plantar 2h 50m (Sapling medio)</small></div><div class=\"proc-cell\"><span>Cruce</span><b>Crossbreed</b><small>2h 54m · mantener hasta 2h 54m</small></div><div class=\"proc-cell\"><span>Resultado</span><b><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span><small>Mature/clonar 2h 54m</small></div></div></div><div class=\"proc-stages\"><span><b>Seed</b> 1m</span><span><b>Seedling</b> 10m</span><span><b>Sapling</b> 10m</span><span><b>Crossbreed</b> 1m</span><span><b>Mature</b> 60m</span><span><b>Fruiting</b> 30m</span></div><div class=\"proc-notes\">Plantar el centro primero; donantes a mitad de Sapling. El centro cruza al entrar en Crossbreed; mantener donantes vivos hasta pasado Crossbreed. Clonar en Sapling para conservar genes previos, o en Mature para conservar el resultado.</div></div><label>Generaciones</label><div class=\"gen-timeline\"><div class=\"gen-card active\"><div class=\"gen-head\"><span>Generación 1</span><span>3/6</span></div><div class=\"gen-result\"><span class=\"r\">X</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 2</span><span>3/6</span></div><div class=\"gen-result\"><span class=\"r\">W</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 3</span><span>2/6</span></div><div class=\"gen-result\"><span class=\"r\">X</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 4</span><span>2/6</span></div><div class=\"gen-result\"><span class=\"r\">X</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">H</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 5</span><span>3/6</span></div><div class=\"gen-result\"><span class=\"r\">X</span><span class=\"g\">H</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 6</span><span>1/6</span></div><div class=\"gen-result\"><span class=\"g\">G</span><span class=\"r\">W</span><span class=\"r\">X</span><span class=\"r\">W</span><span class=\"g\">H</span><span class=\"r\">X</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 7</span><span>2/6</span></div><div class=\"gen-result\"><span class=\"r\">X</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">H</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 8</span><span>4/6</span></div><div class=\"gen-result\"><span class=\"r\">W</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div></div><div class=\"gen-card\"><div class=\"gen-head\"><span>Generación 9</span><span>5/6</span></div><div class=\"gen-result\"><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></div></div></div><label>Caja grande 3×3 (9 huecos) — paso 1/9</label><div class=\"planter\"><div class=\"cell\"><span class=\"order\">1º</span><span class=\"genes\"><span class=\"r\">X</span><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">H</span><span class=\"g\">H</span></span><span class=\"role\">donante</span></div><div class=\"cell\"><span class=\"order\">2º</span><span class=\"genes\"><span class=\"g\">G</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></span><span class=\"role\">donante</span></div><div class=\"cell\"><span class=\"order\">3º</span><span class=\"genes\"><span class=\"r\">X</span><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">H</span><span class=\"g\">H</span></span><span class=\"role\">donante</span></div><div class=\"cell\"><span class=\"order\">4º</span><span class=\"genes\"><span class=\"r\">X</span><span class=\"g\">G</span><span class=\"g\">G</span><span class=\"g\">H</span><span class=\"g\">H</span><span class=\"g\">H</span></span><span class=\"role\">donante</span></div><div class=\"cell centre\"><span class=\"order\">★</span><span class=\"genes\"><span class=\"muted\">junk</span></span><span class=\"role\">centro</span></div><div class=\"cell\"><span class=\"order\">5º</span><span class=\"genes\"><span class=\"g\">G</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></span><span class=\"role\">donante</span></div><div class=\"cell\"><span class=\"order\">6º</span><span class=\"genes\"><span class=\"g\">G</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></span><span class=\"role\">donante</span></div><div class=\"cell\"><span class=\"order\">7º</span><span class=\"genes\"><span class=\"g\">G</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></span><span class=\"role\">donante</span></div><div class=\"cell\"><span class=\"order\">8º</span><span class=\"genes\"><span class=\"g\">G</span><span class=\"g\">Y</span><span class=\"g\">H</span><span class=\"g\">Y</span><span class=\"g\">Y</span><span class=\"g\">Y</span></span><span class=\"role\">donante</span></div></div>"
+  },
+  "timings_ms": {
+   "solve_full_plan": {
+    "mean": 99.149,
+    "median": 114.376,
+    "min": 55.385,
+    "max": 125.993,
+    "n": 20
+   },
+   "simulate_1000": {
+    "mean": 202927.214,
+    "median": 203401.95,
+    "min": 195240.638,
+    "max": 209905.142,
+    "n": 20
+   },
+   "parse_pool": {
+    "mean": 0.002,
+    "median": 0.002,
+    "min": 0.002,
+    "max": 0.002,
+    "n": 20
+   },
+   "html_panels": {
+    "mean": 108.773,
+    "median": 108.823,
+    "min": 106.534,
+    "max": 110.61,
+    "n": 20
+   }
+  }
+ },
+ "island": {
+  "navMs": [
+   303,
+   210,
+   265,
+   279,
+   231
+  ],
+  "navMean": 257.6,
+  "clickRenderMs": [
+   173.5,
+   117.1000000089407,
+   167,
+   182.29999999701977,
+   131.09999999403954
+  ],
+  "clickRenderMean": 154.2,
+  "simulateMs": [
+   211302,
+   178479.39999999106,
+   180927.20000000298
+  ],
+  "simulateMean": 190236.199999998,
+  "solveOptions": [
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 9,
+    "steps": [
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GWXWHH",
+       "WHHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "WHHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYXWHX",
+       "GYHYYY"
+      ],
+      "result": "XYHYHY",
+      "matched": 2
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GWXWHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGHYHH",
+      "matched": 2
+     },
+     {
+      "centre": "WYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "WHHYYY",
+       "WHHYYY",
+       "XYHYYY",
+       "WHHYYY",
+       "XGGHHH",
+       "XYHYYY",
+       "XGGHHH"
+      ],
+      "result": "XHHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "WHYWXH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "GWXWHH",
+       "XYHYHY",
+       "GYXWHX",
+       "GWXWHH",
+       "GWXWHH",
+       "GYXWHX",
+       "XYHYHY",
+       "XYHYHY"
+      ],
+      "result": "GWXWHX",
+      "matched": 1
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYH",
+      "matched": 2
+     },
+     {
+      "centre": "GYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "XGHYHH",
+       "XGHYHH",
+       "WYHYYY",
+       "XGHYHH",
+       "WYHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 10,
+    "steps": [
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GYHYYH",
+      "matched": 3
+     },
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "GYHWYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHWYY",
+       "GYHWYY"
+      ],
+      "result": "GYHWYH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GYHYYY",
+       "WHYWXH",
+       "XGGHHH",
+       "GYHYYY",
+       "WHHYYY",
+       "GYHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "WYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHWYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "XGGWHH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGWHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGGYHH",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XWXWHH",
+      "matched": 0
+     },
+     {
+      "centre": "GYXWHX",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "GYHWYY",
+       "GYHWYY",
+       "XGGHHH",
+       "GYHWYY",
+       "WHHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WYHWYY",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGYHH",
+       "WYHYYY",
+       "WYHYYY",
+       "XGGYHH",
+       "WHHYYY",
+       "XGGYHH",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GYHYYY",
+    "matched": 4,
+    "generations": 0,
+    "steps": [],
+    "extra": false
+   }
+  ],
+  "simSummary": {
+   "done": true,
+   "cases": 1000,
+   "exact": 778,
+   "impossible": 0,
+   "closest": 222,
+   "avg_x10": 33,
+   "dist": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    220,
+    778
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "samples": [
+    {
+     "target": "WYWXGH",
+     "best": "WYWXGH",
+     "matched": 6,
+     "generations": 4,
+     "reachable": true
+    },
+    {
+     "target": "WYXYGH",
+     "best": "WYXYGH",
+     "matched": 6,
+     "generations": 4,
+     "reachable": true
+    },
+    {
+     "target": "YXGXHY",
+     "best": "YXGXHX",
+     "matched": 5,
+     "generations": 5,
+     "reachable": true
+    },
+    {
+     "target": "YHGYHY",
+     "best": "YHGYHY",
+     "matched": 6,
+     "generations": 5,
+     "reachable": true
+    },
+    {
+     "target": "HYWGGG",
+     "best": "HWGYGG",
+     "matched": 6,
+     "generations": 5,
+     "reachable": true
+    },
+    {
+     "target": "XXYWXG",
+     "best": "XXYWXG",
+     "matched": 6,
+     "generations": 3,
+     "reachable": true
+    },
+    {
+     "target": "HXGHHY",
+     "best": "HXGHHY",
+     "matched": 6,
+     "generations": 2,
+     "reachable": true
+    },
+    {
+     "target": "WYGYGX",
+     "best": "WYGYGX",
+     "matched": 6,
+     "generations": 2,
+     "reachable": true
+    }
+   ]
+  },
+  "memory": {
+   "usedJSHeapSize": 1530991,
+   "totalJSHeapSize": 3632207
+  }
+ },
+ "bare_wasm": {
+  "navMs": [
+   127,
+   116,
+   105,
+   103,
+   103
+  ],
+  "navMean": 110.8,
+  "firstResultMs": 70.1000000089407,
+  "inPage": {
+   "solve": 65.95,
+   "parse": 0.019999998807907104,
+   "html": 67.15999999940395,
+   "simulate": 141407.53333333632,
+   "solveRuns": [
+    67.20000000298023,
+    66,
+    66.70000000298023,
+    67.29999999701977,
+    65.29999999701977,
+    64.90000000596046,
+    64.8999999910593,
+    65.20000000298023,
+    66.40000000596046,
+    65.59999999403954
+   ],
+   "parseRuns": [
+    0.09999999403953552,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.09999999403953552,
+    0,
+    0
+   ],
+   "htmlRuns": [
+    66.5,
+    67.70000000298023,
+    66.09999999403954,
+    66.5,
+    66.5,
+    68.70000000298023,
+    67.29999999701977,
+    66.40000000596046,
+    68,
+    67.8999999910593
+   ],
+   "simulateRuns": [
+    131712,
+    160519.40000000596,
+    131991.20000000298
+   ]
+  },
+  "memory": {
+   "usedJSHeapSize": 966010,
+   "totalJSHeapSize": 1719918,
+   "wasmMemoryBytes": 1900544
+  },
+  "solve": [
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 9,
+    "steps": [
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GWXWHH",
+       "WHHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "WHHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYXWHX",
+       "GYHYYY"
+      ],
+      "result": "XYHYHY",
+      "matched": 2
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GWXWHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGHYHH",
+      "matched": 2
+     },
+     {
+      "centre": "WYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "WHHYYY",
+       "WHHYYY",
+       "XYHYYY",
+       "WHHYYY",
+       "XGGHHH",
+       "XYHYYY",
+       "XGGHHH"
+      ],
+      "result": "XHHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "WHYWXH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "GWXWHH",
+       "XYHYHY",
+       "GYXWHX",
+       "GWXWHH",
+       "GWXWHH",
+       "GYXWHX",
+       "XYHYHY",
+       "XYHYHY"
+      ],
+      "result": "GWXWHX",
+      "matched": 1
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYH",
+      "matched": 2
+     },
+     {
+      "centre": "GYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "XGHYHH",
+       "XGHYHH",
+       "WYHYYY",
+       "XGHYHH",
+       "WYHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 10,
+    "steps": [
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GYHYYH",
+      "matched": 3
+     },
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "GYHWYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHWYY",
+       "GYHWYY"
+      ],
+      "result": "GYHWYH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GYHYYY",
+       "WHYWXH",
+       "XGGHHH",
+       "GYHYYY",
+       "WHHYYY",
+       "GYHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "WYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHWYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "XGGWHH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGWHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGGYHH",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XWXWHH",
+      "matched": 0
+     },
+     {
+      "centre": "GYXWHX",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "GYHWYY",
+       "GYHWYY",
+       "XGGHHH",
+       "GYHWYY",
+       "WHHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WYHWYY",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGYHH",
+       "WYHYYY",
+       "WYHYYY",
+       "XGGYHH",
+       "WHHYYY",
+       "XGGYHH",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GYHYYY",
+    "matched": 4,
+    "generations": 0,
+    "steps": [],
+    "extra": false
+   }
+  ]
+ },
+ "js": {
+  "navMs": [
+   224,
+   210,
+   214,
+   330,
+   209
+  ],
+  "navMean": 237.4,
+  "firstResultMs": 177.5,
+  "inPage": {
+   "solve": 171.48999999910592,
+   "parse": 0,
+   "html": 169.12000000029803,
+   "simulate": 423596.8333333333,
+   "solveRuns": [
+    166.5,
+    168.70000000298023,
+    171.09999999403954,
+    171.09999999403954,
+    172.6000000089407,
+    169.79999999701977,
+    172.40000000596046,
+    172.29999999701977,
+    174.29999999701977,
+    176.09999999403954
+   ],
+   "parseRuns": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "htmlRuns": [
+    173.70000000298023,
+    171.69999998807907,
+    167.90000000596046,
+    169.79999999701977,
+    165.1000000089407,
+    166.29999999701977,
+    170,
+    168.20000000298023,
+    169.09999999403954,
+    169.40000000596046
+   ],
+   "simulateRuns": [
+    406830.40000000596,
+    419913.799999997,
+    444046.299999997
+   ]
+  },
+  "memory": {
+   "usedJSHeapSize": 10097573,
+   "totalJSHeapSize": 22301897
+  },
+  "solve": [
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 9,
+    "steps": [
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GWXWHH",
+       "WHHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "WHHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYXWHX",
+       "GYHYYY"
+      ],
+      "result": "XYHYHY",
+      "matched": 2
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GWXWHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGHYHH",
+      "matched": 2
+     },
+     {
+      "centre": "WYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "WHHYYY",
+       "WHHYYY",
+       "XYHYYY",
+       "WHHYYY",
+       "XGGHHH",
+       "XYHYYY",
+       "XGGHHH"
+      ],
+      "result": "XHHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "WHYWXH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "GWXWHH",
+       "XYHYHY",
+       "GYXWHX",
+       "GWXWHH",
+       "GWXWHH",
+       "GYXWHX",
+       "XYHYHY",
+       "XYHYHY"
+      ],
+      "result": "GWXWHX",
+      "matched": 1
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XYHYYH",
+      "matched": 2
+     },
+     {
+      "centre": "GYHYYY",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHHYYY",
+       "XGHYHH",
+       "XGHYHH",
+       "WYHYYY",
+       "XGHYHH",
+       "WYHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GGHYYY",
+    "matched": 5,
+    "generations": 10,
+    "steps": [
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GYHYYH",
+      "matched": 3
+     },
+     {
+      "centre": "XGGHHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WHYWXH",
+       "GYHYYY",
+       "XGGHHH",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "GYHWYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHWYY",
+       "GYHWYY"
+      ],
+      "result": "GYHWYH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GYHYYY",
+       "GYHYYY",
+       "WHYWXH",
+       "XGGHHH",
+       "GYHYYY",
+       "WHHYYY",
+       "GYHYYY",
+       "WHYWXH"
+      ],
+      "result": "WYHYYY",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGHHH",
+       "WYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHWYY",
+       "GYHYYY",
+       "GWXWHH"
+      ],
+      "result": "XGGWHH",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGWHH",
+       "GYHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XGGYHH",
+      "matched": 3
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "GWXWHH",
+       "XGGHHH",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GWXWHH",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "XWXWHH",
+      "matched": 0
+     },
+     {
+      "centre": "GYXWHX",
+      "centre_is_junk": false,
+      "neighbours": [
+       "XGGHHH",
+       "GYHWYY",
+       "GYHWYY",
+       "XGGHHH",
+       "GYHWYY",
+       "WHHYYY",
+       "WHHYYY",
+       "WHHYYY"
+      ],
+      "result": "WYHWYY",
+      "matched": 2
+     },
+     {
+      "centre": "",
+      "centre_is_junk": true,
+      "neighbours": [
+       "XGGYHH",
+       "WYHYYY",
+       "WYHYYY",
+       "XGGYHH",
+       "WHHYYY",
+       "XGGYHH",
+       "WHHYYY"
+      ],
+      "result": "WGHYYY",
+      "matched": 4
+     },
+     {
+      "centre": "GWXWHH",
+      "centre_is_junk": false,
+      "neighbours": [
+       "WGHYYY",
+       "WGHYYY",
+       "XGGHHH",
+       "XGGHHH",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY",
+       "GYHYYY"
+      ],
+      "result": "GGHYYY",
+      "matched": 5
+     }
+    ],
+    "extra": true
+   },
+   {
+    "best": "GYHYYY",
+    "matched": 4,
+    "generations": 0,
+    "steps": [],
+    "extra": false
+   }
+  ]
+ },
+ "parity": {
+  "island_vs_rust": true,
+  "island_vs_js": true,
+  "rust_vs_js": true,
+  "bare_vs_js_pages": true
+ },
+ "sizes": {
+  "island": {
+   "webui_wasm": 477151,
+   "bloodweb_html": 10210,
+   "blood_boot_js": 32171,
+   "scanner_boot_js": 13217,
+   "planner_total": 532749
+  },
+  "bare": {
+   "wasm": 125127,
+   "loader_js": 3249,
+   "html": 589,
+   "page_total": 128965
+  },
+  "js": {
+   "bundle": 19600,
+   "html": 554,
+   "page_total": 20154
+  },
+  "native_rust_exe": 267776
+ }
+}

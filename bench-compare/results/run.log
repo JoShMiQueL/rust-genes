@@ -1,0 +1,129 @@
+[run] phase 1/6: build
+[run] $ cargo build --release
+[run] $ cargo build --release --target wasm32-unknown-unknown
+[run] $ "C:/Users/Josemi/AppData/Roaming/npm/node_modules/@esbuild/win32-x64/esbuild.exe" --bundle bench-entry.js --minify --format=esm --outfile=bundle.js
+[run] phase 2/6: reusing results/blood-bench.json (REUSE_BLOOD=1)
+[run] phase 3/6: reusing results/results-native.json (REUSE_NATIVE=1)
+[run] phase 4/6: headless Chrome (island + bare WASM + JS)
+[run] island: calibrating state shape…
+[run] island: calibrate page ready, chips=0
+[run] island: simulate-1000 through the UI (N=3)…
+[run] bare-rust WASM: 5 navigations → first solve result
+[run] bare-rust WASM: in-page N=10 (solve/parse/html), N=3 (simulate)
+[run] JS (esbuild): 5 navigations → first solve result
+[run] JS (esbuild): in-page N=10 (solve/parse/html), N=3 (simulate)
+[run] phase 5/6: parity
+[run] parity: {"island_vs_rust":true,"island_vs_js":true,"rust_vs_js":true,"bare_vs_js_pages":true}
+[run] phase 6/6: results → bench-compare/results/results.json
+
+══ FIXTURE ══ pool GWXWHH XGGHHH WHYWXH GYXWHX WHHYYY GYHYYY · target GGGYYY · 6 gens · Large (max_n=8) · exact
+══ PARITY (same solve options everywhere) ══
+  island vs rust native : ✓
+  island vs bare WASM   : ✓
+  rust vs JS            : ✓
+  bare page vs JS page  : ✓
+
+══ ARTIFACT SIZES ══
+  island planner page : 520 KB  (webui.wasm 466 KB + bloodweb.html 10 KB + blood-boot 31 KB + scanner-boot 13 KB; ONNX OCR assets extra)
+  bare Rust WASM page : 126 KB  (wasm 122 KB + loader 3 KB + html 1 KB)
+  JS bundle page      : 20 KB  (bundle 19 KB + html 1 KB)
+  native rust exe     : 262 KB
+
+══ LOAD → FIRST SOLVE RESULT (headless Chrome, mean of 5) ══
+  island (a)  : 257.6 ms   (click→render 154.2 ms)
+  bare WASM (b): 110.8 ms   (in-page first result 70.1 ms)
+  JS (d)      : 237.4 ms   (in-page first result 177.5 ms)
+
+══ IN-PAGE WORKLOADS (mean ms; solve/parse/html N=10, simulate N=3) ══
+  variant            solve      parse     html      simulate-1000
+  blood native           –         –         –              –   (see blood bench table above)
+  rust native         99.1       0.0     108.8       202927.2
+  island WASM        154.2       –       –       190236.2
+  bare WASM           66.0       0.0      67.2       141407.5
+  JS bundle          171.5       0.0     169.1       423596.8
+
+blood bench (native -O3):
+{
+ "ok": true,
+ "benchmarks": [
+  {
+   "name": "rust_genes.bench_fx_full_plan",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 4,
+    "total_iters": 20,
+    "total_ns": 1914461700,
+    "min_ns_per_iter": 85801500,
+    "median_ns_per_iter": 91819425,
+    "mean_ns_per_iter": 95723085,
+    "p95_ns_per_iter": 105534125,
+    "max_ns_per_iter": 105534125,
+    "allocs_per_iter": 1491545,
+    "heap_bytes_per_iter": 143979944,
+    "buffer_copies_per_iter": 25254
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 5156864,
+   "peak_rss_bytes": 5283840,
+   "checksum": 9,
+   "batch_ns": [
+    366060700,
+    367277700,
+    343206000,
+    415780800,
+    422136500
+   ]
+  },
+  {
+   "name": "rust_genes.bench_fx_html_panels",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 8,
+    "total_iters": 40,
+    "total_ns": 3873938200,
+    "min_ns_per_iter": 71981637.5,
+    "median_ns_per_iter": 105363700,
+    "mean_ns_per_iter": 96848455,
+    "p95_ns_per_iter": 114465850,
+    "max_ns_per_iter": 114465850,
+    "allocs_per_iter": 1491992,
+    "heap_bytes_per_iter": 144084960,
+    "buffer_copies_per_iter": 25254
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 5263360,
+   "peak_rss_bytes": 5320704,
+   "checksum": 41982,
+   "batch_ns": [
+    845627200,
+    842909600,
+    575853100,
+    693821500,
+    915726800
+   ]
+  },
+  {
+   "name": "rust_genes.bench_fx_parse_pool",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 524288,
+    "total_iters": 2621440,
+    "total_ns": 2889342000,
+    "min_ns_per_iter": 917.6689147949219,
+    "median_ns_per_iter": 1140.3100967407227,
+    "mean_ns_per_iter": 1102.1965026855469,
+    "p95_ns_per_iter": 1210.423469543457,
+    "max_ns_per_iter": 1210.423469543457,
+    "allocs_per_iter": 3,
+    "heap_bytes_per_iter": 792,
+    "buffer_copies_per_iter": 0
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 4493312,
+   "peak_rss_bytes": 4493312

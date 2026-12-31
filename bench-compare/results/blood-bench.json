@@ -1,0 +1,155 @@
+{
+ "ok": true,
+ "benchmarks": [
+  {
+   "name": "rust_genes.bench_fx_full_plan",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 4,
+    "total_iters": 20,
+    "total_ns": 1914461700,
+    "min_ns_per_iter": 85801500,
+    "median_ns_per_iter": 91819425,
+    "mean_ns_per_iter": 95723085,
+    "p95_ns_per_iter": 105534125,
+    "max_ns_per_iter": 105534125,
+    "allocs_per_iter": 1491545,
+    "heap_bytes_per_iter": 143979944,
+    "buffer_copies_per_iter": 25254
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 5156864,
+   "peak_rss_bytes": 5283840,
+   "checksum": 9,
+   "batch_ns": [
+    366060700,
+    367277700,
+    343206000,
+    415780800,
+    422136500
+   ]
+  },
+  {
+   "name": "rust_genes.bench_fx_html_panels",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 8,
+    "total_iters": 40,
+    "total_ns": 3873938200,
+    "min_ns_per_iter": 71981637.5,
+    "median_ns_per_iter": 105363700,
+    "mean_ns_per_iter": 96848455,
+    "p95_ns_per_iter": 114465850,
+    "max_ns_per_iter": 114465850,
+    "allocs_per_iter": 1491992,
+    "heap_bytes_per_iter": 144084960,
+    "buffer_copies_per_iter": 25254
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 5263360,
+   "peak_rss_bytes": 5320704,
+   "checksum": 41982,
+   "batch_ns": [
+    845627200,
+    842909600,
+    575853100,
+    693821500,
+    915726800
+   ]
+  },
+  {
+   "name": "rust_genes.bench_fx_parse_pool",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 524288,
+    "total_iters": 2621440,
+    "total_ns": 2889342000,
+    "min_ns_per_iter": 917.6689147949219,
+    "median_ns_per_iter": 1140.3100967407227,
+    "mean_ns_per_iter": 1102.1965026855469,
+    "p95_ns_per_iter": 1210.423469543457,
+    "max_ns_per_iter": 1210.423469543457,
+    "allocs_per_iter": 3,
+    "heap_bytes_per_iter": 792,
+    "buffer_copies_per_iter": 0
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 4493312,
+   "peak_rss_bytes": 4493312,
+   "checksum": 18,
+   "batch_ns": [
+    481122800,
+    542839700,
+    634610500,
+    597850900,
+    632918100
+   ]
+  },
+  {
+   "name": "rust_genes.bench_fx_simulate_1000",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 1,
+    "total_iters": 5,
+    "total_ns": 945162472500,
+    "min_ns_per_iter": 187812804800,
+    "median_ns_per_iter": 188901379600,
+    "mean_ns_per_iter": 189032494500,
+    "p95_ns_per_iter": 190364809200,
+    "max_ns_per_iter": 190364809200,
+    "allocs_per_iter": 733831695,
+    "heap_bytes_per_iter": 69763018064,
+    "buffer_copies_per_iter": 3354458
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 6549504,
+   "peak_rss_bytes": 6615040,
+   "checksum": 2334,
+   "batch_ns": [
+    188901379600,
+    190105933500,
+    187977545400,
+    187812804800,
+    190364809200
+   ]
+  },
+  {
+   "name": "rust_genes.bench_fx_solve_options",
+   "stats": {
+    "samples": 5,
+    "iters_per_sample": 32,
+    "total_iters": 160,
+    "total_ns": 5451375300,
+    "min_ns_per_iter": 29262862.5,
+    "median_ns_per_iter": 35874371.875,
+    "mean_ns_per_iter": 34071095.625,
+    "p95_ns_per_iter": 36852600,
+    "max_ns_per_iter": 36852600,
+    "allocs_per_iter": 472870,
+    "heap_bytes_per_iter": 45861832,
+    "buffer_copies_per_iter": 7834
+   },
+   "bytes_per_iter": null,
+   "mb_per_sec": null,
+   "hw": null,
+   "rss_bytes": 5033984,
+   "peak_rss_bytes": 5033984,
+   "checksum": 12,
+   "batch_ns": [
+    1037229100,
+    1147979900,
+    1179283200,
+    1150471500,
+    936411600
+   ]
+  }
+ ]
+}

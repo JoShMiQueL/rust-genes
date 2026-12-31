@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rust Genes — bare Rust → WASM (sin framework)</title>
+<style>body{font:14px/1.5 system-ui;margin:2rem;background:#10231a;color:#d8efe2}#out{white-space:pre-wrap}</style>
+</head>
+<body>
+<h1>🌱 Rust Genes — bare Rust → WASM</h1>
+<p>Solver portado 1:1 de solver.blood + genetics.blood, exportado con
+<code>#[no_mangle] extern "C"</code> y cargado con un loader JS a mano
+(sin wasm-bindgen, sin framework).</p>
+<div id="out">cargando…</div>
+<script type="module" src="./bench-bare.js"></script>
+</body>
+</html>
