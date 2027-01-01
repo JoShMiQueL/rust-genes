@@ -94,8 +94,8 @@ ONNX, corpus, workers ni escáner funcional.
   force pushes y deletions deshabilitados). Los agentes no deben cambiar esa
   configuración; cualquier cambio requiere decisión del owner. El gating de
   merge sigue siendo además de proceso (CI verde + revisión fresca comprobados
-  por el orquestador + decisión del owner). Los detalles y el comando de
-  referencia de la configuración activa están en `AGENTS.md`.
+  por el orquestador + decisión del owner). Los detalles de la configuración
+  activa están en `AGENTS.md`.
 
 ## Comandos
 
