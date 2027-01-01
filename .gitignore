@@ -5,6 +5,7 @@ node_modules/
 dist/
 .output/
 .vite/
+.tanstack/
 coverage/
 
 # Cloudflare / Wrangler
