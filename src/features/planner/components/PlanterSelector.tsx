@@ -5,6 +5,8 @@ import {
   planterSlots,
   type PlanterKind,
 } from '../../../domain'
+import { buildPlanterDiagram } from '../model/planter-diagram'
+import { PlanterDiagram } from './PlanterDiagram'
 
 interface PlanterSelectorProps {
   readonly planter: PlanterKind
@@ -12,6 +14,7 @@ interface PlanterSelectorProps {
 }
 
 export function PlanterSelector({ planter, onChange }: PlanterSelectorProps) {
+  const selectedDiagram = buildPlanterDiagram(planter)
   return (
     <section className="planner-panel" aria-labelledby="planner-planter-title">
       <div className="planner-panel__head">
@@ -42,6 +45,17 @@ export function PlanterSelector({ planter, onChange }: PlanterSelectorProps) {
             </button>
           )
         })}
+      </div>
+      <div className="planner-planter-reference">
+        <h3 className="planner-planter-reference__title">
+          Planting layout: {planterLabel(planter)}
+        </h3>
+        <PlanterDiagram diagram={selectedDiagram} />
+        <p className="planner-hint">
+          The centre plant goes in the centre cell first; donors fill the
+          numbered slots in order. The same diagram appears in each generation
+          step with the exact genomes to plant.
+        </p>
       </div>
     </section>
   )
