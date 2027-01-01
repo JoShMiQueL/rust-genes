@@ -33,72 +33,47 @@ workers ni escáner funcional.
 
 ### Modelo de ramas y política de merge
 
-- Ningún PR de tarea va directamente a `main` ni a `master`.
-- `rewrite/2027-tanstack` es la rama de integración temporal actual de la
-  reescritura. Board `work` es la cola de tareas; lo normal es que cada tarea
-  de implementación salga de una rama `task/<board-id>-slug` y un PR pequeño
-  contra esta integración (los commits directos quedan reservados para
-  bootstrap/emergencias).
-- `master` es solo histórica/de referencia: no recibe PRs de tarea ni se usa
-  como base del desarrollo activo.
-- `main` está reservada para una futura integración estable/pública; no hace
-  falta crearla todavía.
-- Cuando la reescritura se acepte, el PR/merge final desde la rama de
-  integración hacia `main` es un punto de control de release; la revisión
-  detallada ya se hizo de forma incremental en PRs pequeños. Después podrá
-  introducirse una rama permanente `develop`/integración si hace falta.
-- Los merges normales de PR usan merge commit salvo que el owner indique
-  explícitamente lo contrario (nada de squash/rebase por defecto).
-- Los merges siguen siendo seriales y requieren CI verde + revisión fresca +
-  decisión del owner/orquestador.
+- `rewrite/2027-tanstack` es la rama de integración activa de la reescritura
+  y el destino de los PRs de tarea. Board `work` es la cola de tareas; cada
+  tarea de implementación sale de una rama `task/<board-id>-slug` y un PR
+  pequeño contra la integración.
+- `master` es histórica/de referencia. `main` queda reservada para la futura
+  integración estable/pública.
+- Cuando la reescritura se acepte, el merge final desde la integración hacia
+  `main` es un punto de control de release, con la revisión detallada ya
+  hecha de forma incremental en PRs pequeños.
+- Los merges de PR usan merge commit por defecto, son seriales y requieren CI
+  verde + revisión fresca + decisión del owner/orquestador.
 
 ### Procedimiento
 
-- Workers always use fresh contexts and direct Devin CLI with model exactly
-  `swe-2-1-low` (not the OpenCode plugin path). Implementation and review run
-  directly in the canonical repo folder
-  `C:/Users/Josemi/dev/__BLOOD__/rust-genes`; do not create extra Orca/git
-  worktrees because branches and PRs provide the isolation. The implementer
-  opens the PR and does not merge; afterwards the orchestrator starts a fresh
-  read-only reviewer that only receives the PR. The reviewer does not modify
-  files, does not commit/push/merge and does not approve on the user's behalf;
-  it inspects with `gh pr view`, `gh pr diff`, `gh pr checks` or
-  `gh pr checkout` in the same canonical folder and reports
-  approve/request-changes or comments.
-- Merges are serial: the other branches are rebased and checks are repeated;
-  merged task branches are deleted when done.
+- Los workers usan contextos frescos y Devin CLI directo con el modelo exacto
+  `swe-2-1-low`. Implementación y revisión son seriales en el checkout
+  canónico del repositorio; las ramas y los PRs dan el aislamiento.
+- El implementador abre el PR; el orquestador arranca después un revisor
+  fresco de solo lectura que solo recibe el PR. El revisor inspecciona con
+  `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr checkout`, ejecuta la
+  verificación local y reporta approve/request-changes o comentarios; el
+  orquestador mergea.
+- Los merges son seriales: tras cada merge se rebasean las demás ramas, se
+  repiten los checks y se borran las ramas de tarea mergeadas.
 - `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
   `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build`.
 - `.github/pull_request_template.md` recuerda incluir Board task, summary, test
   plan, riesgo/rollback y notas para el revisor (en inglés).
-- CodeRabbit está configurado como revisor externo adicional mediante
+- CodeRabbit es un revisor externo orientativo configurado en
   `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
-  `chill`, sin auto-aprobación, sin aprobación del autor, sin early access,
-  `enable_free_tier: true` y `auto_pause_after_reviewed_commits: 0` para no
-  pausar las revisiones incrementales tras varios pushes). La GitHub App está
-  instalada y autorizada por el owner con `JoShMiQueL/rust-genes`
-  seleccionado; la integración funciona a nivel de webhook/bot.
-- Decisión del owner: usar CodeRabbit solo en su capacidad gratuita/open-source.
-  El uso de pago, los métodos de pago y la facturación son gestionados por el
-  owner; los agentes nunca deben habilitar uso de pago, pay-as-you-go, Deep
-  Scan, CodeRabbit Agent, suscripciones, asientos, compromisos, métodos de pago
-  ni facturación de CodeRabbit. Según el footer del bot y la
-  documentación pública actual, las revisiones de repos públicos/open-source
-  son gratuitas, pero no asumir que son ilimitadas: las revisiones gratuitas
-  pueden estar limitadas por límites de tasa o cupo según el plan y la
-  documentación vigente; verificar antes de asumir disponibilidad. Si las
-  revisiones automáticas de OSS se omiten, puede ser necesario pedir
-  manualmente `@coderabbitai review`. Sus comentarios son orientativos y no
-  sustituyen al revisor interno fresco ni aprueban PRs en nombre del owner.
-- Branch protection: está activa en `rewrite/2027-tanstack` tras aprobación del
-  owner (required status check `verify` con `strict: true`, required PR reviews
-  con 0 aprobaciones y `dismiss_stale_reviews: true`, `enforce_admins: false`,
-  force pushes y deletions deshabilitados). Los agentes no deben cambiar esa
-  configuración; cualquier cambio requiere decisión del owner. El gating de
-  merge sigue siendo además de proceso (CI verde + revisión fresca comprobados
-  por el orquestador + decisión del owner). Los detalles de la configuración
-  activa están en `AGENTS.md`.
+  `chill`, sin auto-aprobación, `enable_free_tier: true`). El owner gestiona
+  la GitHub App, la cuenta, la configuración y la facturación; el uso se
+  mantiene en la capacidad gratuita/open-source. Las revisiones gratuitas de
+  OSS pueden estar limitadas por tasa o cupo; si se omiten las automáticas se
+  puede pedir `@coderabbitai review` manualmente. Sus comentarios son
+  orientativos: la revisión interna fresca sigue siendo la puerta de merge.
+- Branch protection activa en `rewrite/2027-tanstack` tras aprobación del
+  owner: required status check `verify` con `strict: true`, force pushes y
+  deletions deshabilitados. Los cambios de esa configuración requieren
+  decisión del owner. Los detalles están en `AGENTS.md`.
 
 ## Comandos
 
