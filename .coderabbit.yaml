@@ -10,6 +10,7 @@ reviews:
   auto_review:
     enabled: true
     auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
   path_instructions:
     - path: 'src/domain/**'
       instructions: >-
@@ -17,5 +18,6 @@ reviews:
         randomness, and preserve the game rules documented in AGENTS.md.
     - path: 'src/**'
       instructions: >-
-        Follow AGENTS.md conventions: strict TypeScript without enums, no new
-        dependencies without milestone agreement, and keep changes small.
+        Follow AGENTS.md conventions: strict TypeScript without enums, do not
+        add Tailwind/shadcn, OCR, ONNX or corpus without milestone agreement,
+        and keep changes small.
