@@ -13,6 +13,7 @@ import {
   selectStepPlanterDiagram,
   selectSelectedOption,
   selectStepDetail,
+  selectStepSave,
   selectTemporalSummary,
   selectViabilitySummary,
 } from '../model/planner-selectors'
@@ -60,6 +61,13 @@ export function PlannerPage() {
   const planTimeline = selectPlanTimeline(state)
   const stepDetail = selectStepDetail(state)
   const stepDiagram = selectStepPlanterDiagram(state)
+  const stepSave = selectStepSave(state)
+
+  useEffect(() => {
+    if (!state.pendingRecalculate) return
+    const outcome = calculatePlan(state.inputs)
+    dispatch({ type: 'calculationCompleted', outcome })
+  }, [state.pendingRecalculate, state.inputs])
 
   function handleCalculate() {
     if (!canCalculate.allowed) return
@@ -213,6 +221,11 @@ export function PlannerPage() {
               onStepBackward={() => dispatch({ type: 'stepBackward' })}
               onStepForward={() => dispatch({ type: 'stepForward' })}
               onStepLast={() => dispatch({ type: 'stepLast' })}
+              stepSave={stepSave}
+              onSaveStepResult={() => dispatch({ type: 'saveStepResult' })}
+              onSaveStepResultAndRecalculate={() =>
+                dispatch({ type: 'saveStepResultAndRecalculate' })
+              }
             />
           )}
           {temporalSummary && (

@@ -85,6 +85,7 @@ export interface PlannerState {
   readonly currentStepIndex: number
   readonly notice: PlannerNotice | null
   readonly hydrated: boolean
+  readonly pendingRecalculate: boolean
 }
 
 export interface PlannerActionBase {

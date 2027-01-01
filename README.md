@@ -168,6 +168,18 @@ matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
   Los helpers puros de vista (`planter-diagram.ts` en `model/`) traducen el
   layout del dominio a un view-model con geometría de filas/columnas y texto
   accesible, y están cubiertos por tests para los cuatro tipos de parterre.
+  El detalle del paso incluye además un bloque **«Guardar en el pool»** con
+  dos acciones: «Guardar resultado en el pool» añade el genoma resultado del
+  paso visto como inventario y limpia los resultados actuales (porque el pool
+  cambió, se muestra un aviso explicativo), y «Guardar y recalcular» guarda y
+  relanza el cálculo a través de `calculatePlan` dejando al usuario en un
+  estado recién calculado (o con un error claro si el cálculo no puede
+  ejecutarse). Los genomas ya presentes en el pool no se añaden dos veces:
+  el botón informa de que el genoma ya está en el pool y no altera nada. Las
+  acciones se deshabilitan cuando no hay resultado fresco, cuando el plan es
+  de cero pasos (el gen ya está en el pool) o cuando el paso no es válido;
+  solo el pool como input durable se persiste tras guardar, nunca resultados
+  ni selección.
 - **Invalidación y freshness**: cambiar pool, target, generaciones,
   `matchMode` o `planter` limpia resultado/selección/paso y muestra «Cambios
   sin calcular». Cambiar `plant` no invalida porque no afecta al solver.

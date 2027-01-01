@@ -370,3 +370,152 @@ describe('selection, calculation and hydration', () => {
     ).toBeNull()
   })
 })
+
+describe('save step result actions', () => {
+  function steppedResult(): PlannerResult {
+    return {
+      ...mockResult([
+        {
+          best: 'GGYYYY',
+          matched: 5,
+          generations: 2,
+          extra: false,
+          mode: 'exact' as const,
+          steps: [
+            {
+              centre: 'YYYGGG',
+              centreIsJunk: false,
+              neighbours: ['GGHHHH'],
+              result: 'GYGHGH',
+              matched: 2,
+            },
+            {
+              centre: 'GYGHGH',
+              centreIsJunk: false,
+              neighbours: ['GGHHHH'],
+              result: 'GGYYYY',
+              matched: 5,
+            },
+          ],
+        },
+      ]),
+    }
+  }
+
+  function stepResultState(): PlannerState {
+    const inputs = {
+      ...createDefaultPlannerInputs(),
+      pool: ['YYYGGG', 'GGHHHH'],
+    }
+    let state = plannerReducer(createInitialPlannerState(), {
+      type: 'hydrate',
+      inputs,
+    })
+    state = {
+      ...state,
+      result: steppedResult(),
+      selectedOptionIndex: 0,
+      currentStepIndex: 1,
+    }
+    return state
+  }
+
+  it('saves the viewed step result to the pool and clears stale results', () => {
+    const state = stepResultState()
+    const next = plannerReducer(state, { type: 'saveStepResult' })
+    expect(next.inputs.pool).toEqual(['YYYGGG', 'GGHHHH', 'GGYYYY'])
+    expect(next.result).toBeNull()
+    expect(next.selectedOptionIndex).toBe(0)
+    expect(next.currentStepIndex).toBe(0)
+    expect(next.notice?.tone).toBe('success')
+    expect(next.notice?.message).toContain('GGYYYY')
+    expect(next.notice?.message).toContain('cleared')
+    expect(next.pendingRecalculate).toBe(false)
+  })
+
+  it('saves the first step when navigating backwards', () => {
+    const state = { ...stepResultState(), currentStepIndex: 0 }
+    const next = plannerReducer(state, { type: 'saveStepResult' })
+    expect(next.inputs.pool).toContain('GYGHGH')
+  })
+
+  it('does not duplicate a genome already in the pool and keeps results', () => {
+    const state = stepResultState()
+    const withGene: PlannerState = {
+      ...state,
+      inputs: { ...state.inputs, pool: [...state.inputs.pool, 'GGYYYY'] },
+    }
+    const next = plannerReducer(withGene, { type: 'saveStepResult' })
+    expect(next.inputs.pool).toEqual(withGene.inputs.pool)
+    expect(next.result).toBe(withGene.result)
+    expect(next.notice?.tone).toBe('info')
+    expect(next.notice?.message).toContain('already in the pool')
+    expect(next.pendingRecalculate).toBe(false)
+  })
+
+  it('does nothing when there is no result or no steps', () => {
+    const initial = plannerReducer(createInitialPlannerState(), {
+      type: 'hydrate',
+      inputs: createDefaultPlannerInputs(),
+    })
+    expect(plannerReducer(initial, { type: 'saveStepResult' })).toBe(initial)
+    expect(
+      plannerReducer(initial, { type: 'saveStepResultAndRecalculate' }),
+    ).toBe(initial)
+
+    const zeroStep: PlannerState = {
+      ...initial,
+      result: mockResult([mockOption('GGGYYY', 6)]),
+    }
+    expect(plannerReducer(zeroStep, { type: 'saveStepResult' })).toBe(zeroStep)
+  })
+
+  it('saves and marks pending recalculation without clearing inputs', () => {
+    const state = stepResultState()
+    const next = plannerReducer(state, {
+      type: 'saveStepResultAndRecalculate',
+    })
+    expect(next.inputs.pool).toEqual(['YYYGGG', 'GGHHHH', 'GGYYYY'])
+    expect(next.pendingRecalculate).toBe(true)
+    expect(next.notice).toBeNull()
+    expect(next.result).toBe(state.result)
+  })
+
+  it('recalculated outcome lands fresh and clears pendingRecalculate', () => {
+    const state = stepResultState()
+    const saved = plannerReducer(state, {
+      type: 'saveStepResultAndRecalculate',
+    })
+    const outcome = calculatePlan(saved.inputs)
+    expect(outcome.ok).toBe(true)
+    const done = plannerReducer(saved, {
+      type: 'calculationCompleted',
+      outcome,
+    })
+    expect(done.pendingRecalculate).toBe(false)
+    expect(done.result).not.toBeNull()
+    if (outcome.ok) {
+      expect(done.result?.inputKey).toBe(outcome.result.inputKey)
+    }
+  })
+
+  it('keeps the saved pool when recalculation fails', () => {
+    const state = stepResultState()
+    const saved = plannerReducer(state, {
+      type: 'saveStepResultAndRecalculate',
+    })
+    const failedOutcome = {
+      ok: false as const,
+      poolError: 'bad',
+      targetError: null,
+      notice: { tone: 'error' as const, message: 'fail' },
+    }
+    const done = plannerReducer(saved, {
+      type: 'calculationCompleted',
+      outcome: failedOutcome,
+    })
+    expect(done.pendingRecalculate).toBe(false)
+    expect(done.inputs.pool).toEqual(saved.inputs.pool)
+    expect(done.notice?.tone).toBe('error')
+  })
+})

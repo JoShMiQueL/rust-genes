@@ -24,7 +24,7 @@ import {
   type PlannerResult,
 } from './types'
 
-export { PLANNER_SOLVER_VERSION }
+export { PLANNER_SOLVER_VERSION, tryParseGenome }
 
 export interface GeneValidation {
   readonly genome: string | null

@@ -930,6 +930,25 @@
   font-size: 0.85rem;
 }
 
+.planner-step-save {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border);
+}
+
+.planner-step-save__title {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.planner-step-save__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 @media (max-width: 520px) {
   .planner-diagram {
     max-width: 100%;
