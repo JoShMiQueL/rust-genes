@@ -9,6 +9,26 @@ export const SCANNER_CHEST_KINDS = [
 ] as const
 export type ScannerChestKind = (typeof SCANNER_CHEST_KINDS)[number]
 
+// Chest kinds the scanner can act on: containers with a known game format
+// and validated crop geometry. `unknown` lattices (any row count outside
+// the 1/3/8 game catalog) are detected structurally but must never start
+// OCR, because their cell contents and genetics layout are undefined.
+export const SCANNER_SUPPORTED_CHEST_KINDS = [
+  'small-stash',
+  'small-wooden-box',
+  'large-wooden-box',
+] as const satisfies readonly ScannerChestKind[]
+export type ScannerSupportedChestKind =
+  (typeof SCANNER_SUPPORTED_CHEST_KINDS)[number]
+
+export function isSupportedChestKind(
+  kind: ScannerChestKind,
+): kind is ScannerSupportedChestKind {
+  return (
+    SCANNER_SUPPORTED_CHEST_KINDS as readonly ScannerChestKind[]
+  ).includes(kind)
+}
+
 export interface PixelFrame {
   readonly width: number
   readonly height: number

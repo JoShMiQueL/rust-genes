@@ -422,6 +422,199 @@ describe('lattice negative-space rejection', () => {
   })
 })
 
+// Regression probes for the partial/staggered periodic-edge false-positive
+// class: item or content rectangle edges are periodic at the cell pitch,
+// and the aggregate continuity measurement used to accept them as lattice
+// lines because different fitted lines compensated for each other at any
+// scanline. Per-line evidence validation must reject any lattice whose
+// individual lines do not persist across the grid span, while real
+// continuous lines (and blue-occluded neutral interruptions) still pass.
+// Geometry mirrors the independent review reproduction at 1920x1080.
+describe('lattice partial and staggered edge rejection', () => {
+  const probeW = 1920
+  const probeH = 1080
+  const probeX0 = 1257
+  const probeY0 = 823
+  const probePitch = 92
+  const probeCols = 6
+  const probeX1 = probeX0 + probeCols * probePitch
+  const darkLine = [22, 21, 20, 255] as const
+  const panel = [70, 68, 64, 255] as const
+  const blue = [28, 91, 158, 255] as const
+
+  function probeBase(): PixelFrame {
+    return createPixelFrame(probeW, probeH, panel)
+  }
+  function probeVline(
+    frame: PixelFrame,
+    x: number,
+    y0: number,
+    y1: number,
+  ): void {
+    fillFrameRect(
+      frame,
+      { x: x - 1, y: y0, width: 2, height: y1 - y0 + 1 },
+      darkLine,
+    )
+  }
+  function probeHline(
+    frame: PixelFrame,
+    x0: number,
+    x1: number,
+    y: number,
+  ): void {
+    fillFrameRect(
+      frame,
+      { x: x0, y: y - 1, width: x1 - x0 + 1, height: 2 },
+      darkLine,
+    )
+  }
+  function probeVerticals(frame: PixelFrame, rows = 1, y0 = probeY0): void {
+    for (let col = 0; col <= probeCols; col += 1) {
+      probeVline(frame, probeX0 + col * probePitch, y0, y0 + rows * probePitch)
+    }
+  }
+  function probeHorizontals(frame: PixelFrame, rows = 1, y0 = probeY0): void {
+    for (let row = 0; row <= rows; row += 1) {
+      probeHline(frame, probeX0, probeX1, y0 + row * probePitch)
+    }
+  }
+  function probeSelection(
+    frame: PixelFrame,
+    col = 6,
+    row = 1,
+    y0 = probeY0,
+  ): void {
+    fillFrameRect(
+      frame,
+      {
+        x: probeX0 + (col - 1) * probePitch + 3,
+        y: y0 + (row - 1) * probePitch + 3,
+        width: probePitch - 6,
+        height: probePitch - 6,
+      },
+      blue,
+    )
+  }
+
+  it('still detects a positive tiny one-row full lattice', () => {
+    const frame = probeBase()
+    probeVerticals(frame)
+    probeHorizontals(frame)
+    probeSelection(frame)
+    const grid = detectChestGrid(frame)
+    expect(grid).not.toBeNull()
+    expect(grid?.kind).toBe('small-stash')
+    expect(grid?.format).toBe('1x6')
+  })
+
+  it('rejects first-cell-only horizontal segments with full verticals', () => {
+    const frame = probeBase()
+    probeVerticals(frame)
+    probeHline(frame, probeX0, probeX0 + probePitch, probeY0)
+    probeHline(frame, probeX0, probeX0 + probePitch, probeY0 + probePitch)
+    probeSelection(frame)
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('rejects selected-cell-only horizontal segments with full verticals', () => {
+    const frame = probeBase()
+    probeVerticals(frame)
+    const segmentX = probeX0 + 5 * probePitch
+    probeHline(frame, segmentX, segmentX + probePitch, probeY0)
+    probeHline(frame, segmentX, segmentX + probePitch, probeY0 + probePitch)
+    probeSelection(frame)
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('rejects staggered alternating one-cell horizontal item edges', () => {
+    const frame = probeBase()
+    probeVerticals(frame)
+    for (let col = 0; col < probeCols; col += 1) {
+      const x = probeX0 + col * probePitch + 10
+      if (col % 2 === 0) {
+        probeHline(frame, x, x + probePitch - 20, probeY0)
+      } else {
+        probeHline(frame, x, x + probePitch - 20, probeY0 + probePitch)
+      }
+    }
+    probeSelection(frame)
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('rejects full-width alternating-row one-cell horizontal edges', () => {
+    // Even when fragments span complete cell widths, no individual line
+    // persists across the grid: per-line coverage and gap limits must
+    // reject what the aggregate measurement cannot.
+    const frame = probeBase()
+    probeVerticals(frame)
+    for (let col = 0; col < probeCols; col += 1) {
+      const x0 = probeX0 + col * probePitch
+      if (col % 2 === 0) {
+        probeHline(frame, x0, x0 + probePitch, probeY0)
+      } else {
+        probeHline(frame, x0, x0 + probePitch, probeY0 + probePitch)
+      }
+    }
+    probeSelection(frame)
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('rejects periodic non-blue rectangle edges with full verticals', () => {
+    const frame = probeBase()
+    probeVerticals(frame)
+    for (let col = 0; col < probeCols; col += 1) {
+      fillFrameRect(
+        frame,
+        {
+          x: probeX0 + col * probePitch + 12,
+          y: probeY0 + 12,
+          width: probePitch - 24,
+          height: probePitch - 24,
+        },
+        [115, 91, 55, 255],
+      )
+    }
+    probeSelection(frame)
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('rejects staggered one-cell vertical item edges with full horizontals', () => {
+    // Vertical analog: alternating one-cell-tall fragments must not chain
+    // into lattice lines either.
+    const rows = 3
+    const y0 = 637
+    const frame = probeBase()
+    probeHorizontals(frame, rows, y0)
+    for (let col = 0; col <= probeCols; col += 1) {
+      for (let row = 0; row < rows; row += 1) {
+        if ((col + row) % 2 === 0) {
+          probeVline(
+            frame,
+            probeX0 + col * probePitch,
+            y0 + row * probePitch + 10,
+            y0 + (row + 1) * probePitch - 10,
+          )
+        }
+      }
+    }
+    probeSelection(frame, 6, 1, y0)
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('still detects a positive three-row full lattice', () => {
+    const y0 = 637
+    const frame = probeBase()
+    probeVerticals(frame, 3, y0)
+    probeHorizontals(frame, 3, y0)
+    probeSelection(frame, 6, 1, y0)
+    const grid = detectChestGrid(frame)
+    expect(grid).not.toBeNull()
+    expect(grid?.kind).toBe('small-wooden-box')
+    expect(grid?.format).toBe('3x6')
+  })
+})
+
 describe('blue selection and cell occupancy', () => {
   it('maps the blue slot to multiple row and column positions', () => {
     const positions = [

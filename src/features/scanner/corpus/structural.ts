@@ -162,21 +162,21 @@ export function evaluateGridCapture(
   }
 }
 
-function evaluateNegativeCapture(
+export function evaluateNegativeCapture(
   path: string,
   fileName: string,
 ): ScannerCorpusCheckResult {
   const frame = decodePngPixelFrame(path)
   const grid = scanFrameStructure(frame).grid
-  const supported =
-    grid !== null &&
-    (grid.kind === 'small-stash' ||
-      grid.kind === 'small-wooden-box' ||
-      grid.kind === 'large-wooden-box')
+  // Strict interpretation: a negative capture must not produce lattice
+  // structure at all. Any detected grid is a failure, including kind
+  // `unknown`: unsupported kinds are structurally real lattice detections
+  // and production scan-session behaviour must gate them out separately,
+  // so passing them here would hide lattice false positives.
   return {
     className: 'grid-negative',
     id: fileName,
-    passed: !supported,
+    passed: grid === null,
     details: gridDescription(grid),
   }
 }

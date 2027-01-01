@@ -483,6 +483,183 @@ function measureLineContinuity(
   }
 }
 
+interface LineEvidence {
+  readonly coverage: number
+  readonly maxGapPx: number
+  readonly unmaskedFraction: number
+}
+
+// Per-line evidence distribution for ONE lattice line across the grid span.
+// Unlike measureLineContinuity (an aggregate over all fitted positions),
+// evidence here is measured line by line: a scanline sample is supported
+// when this line shows valley/step darkness at any sub-pixel offset,
+// unsupported when no offset does, and neutral (excluded from both counts)
+// when every probe offset touches selection blue. This closes the
+// partial/staggered periodic-edge false-positive class: alternating
+// one-cell item edges used to satisfy the aggregate because at any x at
+// least one of the fitted positions had an edge, even though no individual
+// line persisted across the grid.
+function measureLineEvidence(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  position: number,
+  acrossStart: number,
+  acrossEnd: number,
+): LineEvidence {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
+  const acrossLength = Math.max(1, acrossEnd - acrossStart)
+  const acrossStep = Math.max(1, Math.floor(acrossLength / 560))
+  const searchRadius = edgeDistance + 1
+  const threshold = 16
+  let supported = 0
+  let unsupported = 0
+  let total = 0
+  let maxGap = 0
+  let currentGap = 0
+  for (
+    let across = Math.floor(acrossStart);
+    across < acrossEnd;
+    across += acrossStep
+  ) {
+    total += 1
+    // Occlusion semantics: a probe offset whose pixels touch selection blue
+    // cannot measure anything, because the valley/step probes are exactly
+    // the pixels the translucent overlay distorts. A scanline sample counts
+    // as unsupported only when the line's immediate neighbourhood
+    // (innerRadius) was measurable and showed nothing; when every nearby
+    // offset is occluded the sample is neutral-masked, because the line
+    // could be present yet unmeasurable. Counting far-off-line clean
+    // offsets as negative evidence would condemn legitimate lines flanking
+    // the selected cell — the selection inset sits only a few pixels inside
+    // the cell, so those lines are always partly occluded inside the
+    // selected row/column — while never letting blue pixels fabricate
+    // support. Corpus evidence: the outer boundary line of a one-row stash
+    // with its last cell selected measures ~97% occluded and must be
+    // inconclusive rather than absent.
+    const innerRadius = 2
+    let innerMeasurable = false
+    let isSupported = false
+    for (let offset = -searchRadius; offset <= searchRadius; offset += 1) {
+      const at = Math.round(position) + offset
+      const blueTouched =
+        axis === 'x'
+          ? sampleBlue(frame, at, across) ||
+            sampleBlue(frame, at - edgeDistance, across) ||
+            sampleBlue(frame, at + edgeDistance, across) ||
+            sampleBlue(frame, at - valleyArm, across) ||
+            sampleBlue(frame, at + valleyArm, across)
+          : sampleBlue(frame, across, at) ||
+            sampleBlue(frame, across, at - edgeDistance) ||
+            sampleBlue(frame, across, at + edgeDistance) ||
+            sampleBlue(frame, across, at - valleyArm) ||
+            sampleBlue(frame, across, at + valleyArm)
+      if (blueTouched) continue
+      if (Math.abs(offset) <= innerRadius) innerMeasurable = true
+      const before =
+        axis === 'x'
+          ? brightness(frame, at - edgeDistance, across)
+          : brightness(frame, across, at - edgeDistance)
+      const after =
+        axis === 'x'
+          ? brightness(frame, at + edgeDistance, across)
+          : brightness(frame, across, at + edgeDistance)
+      const centerValley =
+        axis === 'x'
+          ? brightness(frame, at, across)
+          : brightness(frame, across, at)
+      const valleyBefore =
+        axis === 'x'
+          ? brightness(frame, at - valleyArm, across)
+          : brightness(frame, across, at - valleyArm)
+      const valleyAfter =
+        axis === 'x'
+          ? brightness(frame, at + valleyArm, across)
+          : brightness(frame, across, at + valleyArm)
+      const valleyDark =
+        Math.min(before, after) - centerValley >= 12 ||
+        Math.min(valleyBefore, valleyAfter) - centerValley >= 12
+      if (Math.abs(after - before) >= threshold || valleyDark) {
+        isSupported = true
+      }
+    }
+    if (!isSupported && !innerMeasurable) continue
+    if (isSupported) {
+      supported += 1
+      currentGap = 0
+    } else {
+      unsupported += 1
+      currentGap += acrossStep
+      maxGap = Math.max(maxGap, currentGap)
+    }
+  }
+  const countable = supported + unsupported
+  return {
+    coverage: countable === 0 ? 0 : supported / countable,
+    maxGapPx: maxGap,
+    unmaskedFraction: total === 0 ? 0 : countable / total,
+  }
+}
+
+// Corpus-measured lattice evidence thresholds (1920x1080 owner corpus,
+// deterministic noise8 variants included):
+// - Real horizontal lines measure coverage >= 0.87 and maximum unsupported
+//   gaps <= 0.49 pitch (the worst gap sits in the row adjacent to the blue
+//   selection, whose translucent overlay weakens the boundary valley without
+//   recoloring it enough to count as neutral occlusion).
+// - Real vertical lines measure coverage >= 0.78 on conclusive lines, but
+//   their gaps reach 1.06 pitch inside the selected row for boundary lines,
+//   so the vertical axis cannot enforce a sub-cell gap limit. Vertical
+//   protection therefore relies on coverage plus the strict horizontal
+//   validation: a fabricated lattice still needs continuous horizontal
+//   lines, and staggered vertical fragments in multi-row grids cover only
+//   ~1/rows..0.5 of the grid height per line.
+// - Alternating one-cell fragments measure coverage <= 0.5 per line with
+//   gaps >= 1.0 pitch; single-cell fragments measure coverage <= 1/cols.
+// 0.65 coverage and 0.7-pitch horizontal gap sit between the two bands.
+// Lines occluded by the selection over most of the span (unmasked fraction
+// below 0.25, e.g. the outer boundary line of a one-row stash whose last
+// cell is selected) are inconclusive: blue occlusion is neutral and can
+// neither validate nor condemn them, but at least half of the lines on each
+// axis must be conclusive so a mostly-occluded lattice cannot slip through.
+const LATTICE_LINE_MIN_COVERAGE = 0.65
+const LATTICE_LINE_MAX_HORIZONTAL_GAP_PITCH = 0.7
+const LATTICE_LINE_CONCLUSIVE_UNMASKED_FRACTION = 0.25
+
+function validateAxisLineEvidence(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  acrossStart: number,
+  acrossEnd: number,
+  pitch: number,
+  enforceGap: boolean,
+): boolean {
+  let conclusive = 0
+  for (const position of positions) {
+    const evidence = measureLineEvidence(
+      frame,
+      axis,
+      position,
+      acrossStart,
+      acrossEnd,
+    )
+    if (evidence.unmaskedFraction < LATTICE_LINE_CONCLUSIVE_UNMASKED_FRACTION) {
+      continue
+    }
+    conclusive += 1
+    if (evidence.coverage < LATTICE_LINE_MIN_COVERAGE) return false
+    if (
+      enforceGap &&
+      evidence.maxGapPx > pitch * LATTICE_LINE_MAX_HORIZONTAL_GAP_PITCH
+    ) {
+      return false
+    }
+  }
+  return conclusive * 2 >= positions.length
+}
+
 function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
   return sorted[Math.floor(sorted.length / 2)] ?? 0
@@ -884,6 +1061,39 @@ export function detectChestGrid(
   // lines must persist as real pixel evidence across the grid width, or the
   // chain was built from noise/selection edges rather than lattice lines.
   if (horizontalContinuity.longest < Math.max(10, horizontal.pitch * 0.65)) {
+    return null
+  }
+
+  // Per-line evidence validation: every fitted line must individually show
+  // measured pixel evidence distributed across the grid span. The aggregate
+  // continuity checks above cannot reject partial or staggered periodic
+  // edges (item/content rectangles) because different lines compensate for
+  // each other at any given scanline; per-line coverage and gap limits can.
+  // Blue-selection pixels stay neutral occluders throughout. Nothing here
+  // fabricates evidence: validation only rejects, never synthesizes.
+  const firstY = horizontal.positions[0]
+  const lastY = horizontal.positions[horizontal.positions.length - 1]
+  if (firstY === undefined || lastY === undefined) return null
+  if (
+    !validateAxisLineEvidence(
+      frame,
+      'y',
+      horizontal.positions,
+      firstX + 2,
+      lastX - 1,
+      extendedVertical.pitch,
+      true,
+    ) ||
+    !validateAxisLineEvidence(
+      frame,
+      'x',
+      extendedVertical.positions,
+      firstY + 2,
+      lastY - 1,
+      horizontal.pitch,
+      false,
+    )
+  ) {
     return null
   }
 

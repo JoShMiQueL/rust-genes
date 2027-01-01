@@ -201,6 +201,7 @@ function validateGrid(
   value: unknown,
   gridPath: string,
   errors: string[],
+  capture: ScannerCorpusGridAnnotation['capture'],
 ): ScannerCorpusAnnotatedGrid | null {
   if (!isRecord(value)) {
     errors.push(`${gridPath}: expected an object`)
@@ -235,13 +236,30 @@ function validateGrid(
   }
   const [expectedRows, expectedCols] =
     GRID_KIND_ROWS_COLS[kindEntry[0] as ScannerCorpusGridKind]
+  // Source-pixel bounds: x/y are finite non-negative integer coordinates
+  // and w/h positive integers, and the annotated rectangle must fit inside
+  // the declared capture dimensions (right/bottom edges inclusive, so
+  // x + w <= width and y + h <= height).
   if (
-    !Number.isFinite(value.x) ||
-    !Number.isFinite(value.y) ||
+    !Number.isInteger(value.x) ||
+    !Number.isInteger(value.y) ||
+    Number(value.x) < 0 ||
+    Number(value.y) < 0 ||
     !positiveInteger(value.w) ||
     !positiveInteger(value.h)
   ) {
-    errors.push(`${gridPath}: x/y must be finite and w/h positive integers`)
+    errors.push(
+      `${gridPath}: x/y must be non-negative integers and w/h positive integers`,
+    )
+  } else if (
+    positiveInteger(capture.width) &&
+    positiveInteger(capture.height) &&
+    (Number(value.x) + Number(value.w) > capture.width ||
+      Number(value.y) + Number(value.h) > capture.height)
+  ) {
+    errors.push(
+      `${gridPath}: bounds exceed the declared ${capture.width}x${capture.height} capture`,
+    )
   }
   if (value.rows !== expectedRows || value.cols !== expectedCols) {
     errors.push(
@@ -261,12 +279,22 @@ function validateGrid(
       `${gridPath}.selectedCell: outside ${expectedRows}x${expectedCols}`,
     )
   }
-  if (
-    value.selectedQuantity !== null &&
-    (!positiveInteger(value.selectedQuantity) ||
-      Number(value.selectedQuantity) > 1000)
+  // Correspondence invariant: selectedQuantity is null exactly when no
+  // chest cell is selected, and a valid positive integer 1..1000 when one
+  // is. Rust hides x1, but annotations record the inferred value 1.
+  if (selectedCell === null) {
+    if (value.selectedQuantity !== null) {
+      errors.push(
+        `${gridPath}.selectedQuantity: must be null when no chest cell is selected`,
+      )
+    }
+  } else if (
+    !positiveInteger(value.selectedQuantity) ||
+    Number(value.selectedQuantity) > 1000
   ) {
-    errors.push(`${gridPath}.selectedQuantity: expected null or 1..1000`)
+    errors.push(
+      `${gridPath}.selectedQuantity: expected 1..1000 when a chest cell is selected`,
+    )
   }
   return {
     role: 'chest',
@@ -302,11 +330,15 @@ function validateAnnotation(
   ])) {
     errors.push(`${annotationPath}.${key}: unknown key`)
   }
-  const schemaVersion =
-    value.schemaVersion ?? SCANNER_CORPUS_ANNOTATION_SCHEMA_VERSION
-  if (schemaVersion !== SCANNER_CORPUS_ANNOTATION_SCHEMA_VERSION) {
+  // Omission is the documented legacy form of the initial December 2026
+  // owner annotations. An explicitly present schemaVersion must be exactly
+  // the schema-v1 integer: null, wrong types and other versions are errors.
+  if (
+    'schemaVersion' in value &&
+    value.schemaVersion !== SCANNER_CORPUS_ANNOTATION_SCHEMA_VERSION
+  ) {
     errors.push(
-      `${annotationPath}.schemaVersion: expected ${SCANNER_CORPUS_ANNOTATION_SCHEMA_VERSION}`,
+      `${annotationPath}.schemaVersion: expected ${SCANNER_CORPUS_ANNOTATION_SCHEMA_VERSION} when present (omit only for legacy v1 annotations)`,
     )
   }
   if (typeof value.image !== 'string' || value.image.length === 0) {
@@ -319,7 +351,12 @@ function validateAnnotation(
   }
   const grids = value.grids
     .map((gridValue, index) =>
-      validateGrid(gridValue, `${annotationPath}.grids[${index}]`, errors),
+      validateGrid(
+        gridValue,
+        `${annotationPath}.grids[${index}]`,
+        errors,
+        capture,
+      ),
     )
     .filter((grid) => grid !== null)
   if (grids.length !== 1) {
