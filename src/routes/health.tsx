@@ -1,8 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import {
-  describeScaffoldHealth,
-  formatBuildTime,
-} from '../lib/app-info'
+import { describeScaffoldHealth, formatBuildTime } from '../lib/app-info'
 import { buildMetadata } from '../lib/build-metadata'
 
 export const Route = createFileRoute('/health')({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'bun:test'
 import {
   describeScaffoldHealth,
   formatBuildAge,
@@ -15,19 +15,21 @@ const metadata: BuildMetadata = {
 describe('formatBuildAge', () => {
   it('resume el tiempo transcurrido en la unidad más legible', () => {
     const now = new Date('2027-01-01T10:00:00.000Z')
-    expect(formatBuildAge(metadata.buildTime, new Date('2027-01-01T10:00:30.000Z'))).toBe(
+    expect(
+      formatBuildAge(metadata.buildTime, new Date('2027-01-01T10:00:30.000Z')),
+    ).toBe('hace menos de un minuto')
+    expect(
+      formatBuildAge(metadata.buildTime, new Date('2027-01-01T10:05:00.000Z')),
+    ).toBe('hace 5 min')
+    expect(
+      formatBuildAge(metadata.buildTime, new Date('2027-01-01T12:00:00.000Z')),
+    ).toBe('hace 2 h')
+    expect(
+      formatBuildAge(metadata.buildTime, new Date('2027-01-04T10:00:00.000Z')),
+    ).toBe('hace 3 d')
+    expect(formatBuildAge(metadata.buildTime, now)).toBe(
       'hace menos de un minuto',
     )
-    expect(formatBuildAge(metadata.buildTime, new Date('2027-01-01T10:05:00.000Z'))).toBe(
-      'hace 5 min',
-    )
-    expect(formatBuildAge(metadata.buildTime, new Date('2027-01-01T12:00:00.000Z'))).toBe(
-      'hace 2 h',
-    )
-    expect(formatBuildAge(metadata.buildTime, new Date('2027-01-04T10:00:00.000Z'))).toBe(
-      'hace 3 d',
-    )
-    expect(formatBuildAge(metadata.buildTime, now)).toBe('hace menos de un minuto')
   })
 
   it('trata fechas futuras como recién construidas y fechas inválidas como desconocidas', () => {

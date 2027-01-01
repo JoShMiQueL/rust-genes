@@ -19,7 +19,9 @@ function ScannerPage() {
       <div className="card placeholder-card">
         <h2>Próximamente</h2>
         <ul className="check-list">
-          <li>Captura y procesado de imagen en cliente (WebGPU/worker en M4).</li>
+          <li>
+            Captura y procesado de imagen en cliente (WebGPU/worker en M4).
+          </li>
           <li>Detección de grids e inventario.</li>
           <li>Integración con el planner de genes.</li>
         </ul>
