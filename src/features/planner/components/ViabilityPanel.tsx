@@ -1,5 +1,8 @@
 import { MATCH_MODE_LABELS } from '../../../domain'
-import type { ViabilitySummary } from '../model/planner-insights'
+import {
+  VIABILITY_STATUS_LABELS,
+  type ViabilitySummary,
+} from '../model/planner-insights'
 
 interface ViabilityPanelProps {
   readonly summary: ViabilitySummary
@@ -11,7 +14,15 @@ export function ViabilityPanel({ summary }: ViabilityPanelProps) {
       className={`planner-viability planner-viability--${summary.status}`}
       aria-labelledby="planner-viability-title"
     >
-      <h3 id="planner-viability-title">Viability</h3>
+      <div className="planner-viability__title-row">
+        <h3 id="planner-viability-title">Viability</h3>
+        {/* Text badge: the status never depends on color alone. */}
+        <span
+          className={`planner-viability__status planner-viability__status--${summary.status}`}
+        >
+          {VIABILITY_STATUS_LABELS[summary.status]}
+        </span>
+      </div>
       <p className="planner-viability__headline">{summary.headline}</p>
       <p className="planner-viability__explanation">{summary.explanation}</p>
       <dl className="planner-viability__facts">

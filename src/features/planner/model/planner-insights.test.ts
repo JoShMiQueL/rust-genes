@@ -43,7 +43,6 @@ describe('buildViabilitySummary', () => {
     expect(summary?.needsGenerations).toBe(false)
     expect(summary?.headline).toBe('Target already owned')
     expect(summary?.explanation).toContain('no generations are needed')
-    expect(summary?.explanation).toContain('exact')
   })
 
   it('reports unreachable targets in exact mode using positional semantics', () => {

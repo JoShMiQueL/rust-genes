@@ -16,17 +16,17 @@ export const navItems: readonly NavItem[] = [
   {
     to: '/planner',
     label: 'Planner',
-    description: 'Gene crossbreeding planner (next milestone).',
+    description: 'Gene crossbreeding planner.',
   },
   {
     to: '/scanner',
     label: 'Scanner',
-    description: 'Inventory and gene scanner (next milestone).',
+    description: 'Inventory and gene scanner (planned for a later milestone).',
   },
   {
     to: '/health',
     label: 'Health',
-    description: 'Scaffold health check and metadata.',
+    description: 'App health check and build metadata.',
   },
 ]
 

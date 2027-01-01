@@ -10,21 +10,19 @@ interface PlanterDiagramProps {
  * Lightweight CSS/HTML diagram of a planter layout. The diagram itself is not
  * interactive: keyboard navigation stays on the timeline strip and step
  * buttons. Meaning is conveyed through text captions and order numbers, never
- * through color alone, and the full layout is summarised for screen readers.
+ * through color alone. The visual grid is hidden from assistive technology
+ * and replaced by a plain-language summary that carries the same information
+ * (including the exact genomes to plant when a step is shown).
  */
 export function PlanterDiagram({
   diagram,
   showGenomes = false,
 }: PlanterDiagramProps) {
   return (
-    <figure
-      className="planner-diagram"
-      role="img"
-      aria-label={diagram.summary}
-      data-planter={diagram.kind}
-    >
+    <figure className="planner-diagram" data-planter={diagram.kind}>
       <div
         className="planner-diagram__grid"
+        aria-hidden="true"
         style={{
           gridTemplateColumns: `repeat(${diagram.columns}, minmax(0, 1fr))`,
         }}
@@ -61,27 +59,23 @@ export function PlanterDiagram({
           )
         })}
       </div>
-      <figcaption className="planner-diagram__legend">
-        <span className="planner-diagram__legend-item">
-          <span
-            className="planner-diagram__swatch planner-diagram__swatch--centre"
-            aria-hidden="true"
-          />
-          Centre (plant first)
-        </span>
-        <span className="planner-diagram__legend-item">
-          <span
-            className="planner-diagram__swatch planner-diagram__swatch--donor"
-            aria-hidden="true"
-          />
-          Donors in numbered order
-        </span>
-        <span className="planner-diagram__legend-item">
-          <span
-            className="planner-diagram__swatch planner-diagram__swatch--empty"
-            aria-hidden="true"
-          />
-          No plant
+      <figcaption>
+        <span className="planner-sr-only">{diagram.summary}</span>
+        {/* The legend is a visual decoding aid for the swatch colors; AT users
+            already receive the full plain-language summary above. */}
+        <span className="planner-diagram__legend" aria-hidden="true">
+          <span className="planner-diagram__legend-item">
+            <span className="planner-diagram__swatch planner-diagram__swatch--centre" />
+            Centre (plant first)
+          </span>
+          <span className="planner-diagram__legend-item">
+            <span className="planner-diagram__swatch planner-diagram__swatch--donor" />
+            Donors in numbered order
+          </span>
+          <span className="planner-diagram__legend-item">
+            <span className="planner-diagram__swatch planner-diagram__swatch--empty" />
+            No plant
+          </span>
         </span>
       </figcaption>
     </figure>

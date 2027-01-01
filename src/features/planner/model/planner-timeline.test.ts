@@ -111,7 +111,7 @@ describe('buildPlanTimeline and buildStepDetail', () => {
     expect(detail?.centreIsJunk).toBe(false)
     expect(detail?.donors).toEqual(['GGGGGG', 'GGYYYY'])
     expect(detail?.result).toBe('GGYYYY')
-    expect(detail?.matchedLabel).toBe('4/6')
+    expect(detail?.matchedLabel).toBe('4/6 slots')
   })
 
   it('represents junk centres without a parent genome', () => {

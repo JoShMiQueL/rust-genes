@@ -3,8 +3,10 @@
 Reescritura 2027 de Rust Genes: planner de cruce de genes y escáner. El
 repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5**, la
 librería de dominio pura **M2** con sus revisiones de diseño **M2.1** y
-**M2.2**, y la primera versión real del planner **M3a**. Todavía no hay OCR,
-ONNX, corpus, workers ni escáner funcional.
+**M2.2**, y el planner completo **M3a**/**M3b** (inputs, opciones, viabilidad,
+resumen temporal, timeline de generaciones con detalle de paso, diagramas de
+parterre y acciones de guardar/recalcular). Todavía no hay OCR, ONNX, corpus,
+workers ni escáner funcional.
 
 ## Stack
 
@@ -116,11 +118,11 @@ configuración de la máquina de desarrollo.
 | Ruta       | Contenido                                                         |
 | ---------- | ----------------------------------------------------------------- |
 | `/`        | Inicio con cabecera "Rust Genes" y accesos a las secciones.       |
-| `/planner` | Planner real M3a: inputs, cálculo y opciones seleccionables.      |
+| `/planner` | Planner completo M3b: inputs, cálculo, opciones y resultados.     |
 | `/scanner` | Placeholder del escáner de inventario/genes.                      |
 | `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold. |
 
-## Planner (M3a)
+## Planner (M3a/M3b)
 
 `/planner` es una feature real en `src/features/planner/`:
 
@@ -163,8 +165,10 @@ matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
   cada paso muestra el mismo diagrama con los genomas exactos a plantar
   (centro primero, donantes en orden numerado, huecos vacíos y slots no
   usados marcados). El diagrama no depende solo del color: cada celda tiene
-  caption de texto, numeración visible, nombre accesible completo vía
-  `aria-label` en un `role="img"` con resumen en texto plano, y leyenda.
+  caption de texto y numeración visible; la cuadrícula visual se oculta de
+  la tecnología asistiva y se sustituye por un resumen accesible en texto
+  plano que incluye los genomas exactos a plantar en cada slot cuando hay
+  paso, más una leyenda visual.
   Los helpers puros de vista (`planter-diagram.ts` en `model/`) traducen el
   layout del dominio a un view-model con geometría de filas/columnas y texto
   accesible, y están cubiertos por tests para los cuatro tipos de parterre.
@@ -180,6 +184,15 @@ matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
   de cero pasos (el gen ya está en el pool) o cuando el paso no es válido;
   solo el pool como input durable se persiste tras guardar, nunca resultados
   ni selección.
+- **Pulido M3b de resultados**: el panel de viabilidad muestra una insignia de
+  texto con el estado (`Target achieved` / `Target reachable` / `Target
+unreachable`) para que el significado no dependa del color; la puntuación
+  se etiqueta de forma explícita y consistente como `N/6 slots` en `exact`
+  y `N/6 letters` en `any-order`; la timeline explica que cada generación es
+  un botón enfocable además del atajo de flechas; la región viva del
+  detalle de paso anuncia solo un resumen compacto (generación, resultado y
+  puntuación) en vez de releer todo el bloque; y la tabla temporal se
+  desplaza horizontalmente en anchos estrechos en lugar de romper el layout.
 - **Invalidación y freshness**: cambiar pool, target, generaciones,
   `matchMode` o `planter` limpia resultado/selección/paso y muestra «Cambios
   sin calcular». Cambiar `plant` no invalida porque no afecta al solver.
@@ -363,13 +376,19 @@ defecto.
 3. Abrir `http://localhost:8480/health` y verificar versión, hora de build,
    entorno y mensaje "Scaffold vivo".
 4. Abrir `http://localhost:8480/planner`, añadir genes al pool, probar presets
-   y target custom, modo exact/any-order, generaciones, planta y parterre,
-   pulsar «Calcular plan» y seleccionar opciones con teclado/ratón.
-5. Cambiar un input relevante tras calcular y comprobar que se limpian los
+   y target custom, modo exact/any-order, generaciones, planta y los cuatro
+   tipos de parterre, pulsar «Calcular plan» y seleccionar opciones con
+   teclado/ratón.
+5. Recorrer la timeline de generaciones con los botones de paso y con
+   flechas/Home/End sobre la tira enfocada; comprobar el detalle de paso, el
+   diagrama de plantado y las acciones «Guardar resultado en el pool» y
+   «Guardar y recalcular».
+6. Cambiar un input relevante tras calcular y comprobar que se limpian los
    resultados y aparece «Cambios sin calcular»; recargar y comprobar que se
    restauran solo los inputs desde `rustgenes.app.v2`.
-6. Redimensionar a ancho móvil y comprobar que la navegación, el formulario y
-   las opciones se apilan correctamente.
-7. `bun run format && bun run lint && bun run typecheck && bun test && bun run build`.
-8. `bun test src/domain` para dominio, `bun test src/features/planner` para el
+7. Redimensionar a ancho móvil y comprobar que la navegación, el formulario,
+   las opciones, la timeline y la tabla temporal se apilan o se desplazan
+   correctamente sin romper el layout.
+8. `bun run format && bun run lint && bun run typecheck && bun test && bun run build`.
+9. `bun test src/domain` para dominio, `bun test src/features/planner` para el
    planner y `bun test src/domain/solver-benchmark.test.ts` para el benchmark.

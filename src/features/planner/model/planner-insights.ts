@@ -137,7 +137,11 @@ export function buildViabilitySummary(
     headline = alreadyOwned
       ? 'Target already owned'
       : VIABILITY_STATUS_LABELS.achieved
-    explanation = `${optionClause} ${modeRule(mode)}`
+    // When the target is already owned the reachability rule adds nothing
+    // actionable, so keep the explanation short.
+    explanation = alreadyOwned
+      ? optionClause
+      : `${optionClause} ${modeRule(mode)}`
   } else {
     headline = alreadyOwned
       ? 'Best result already owned; target still reachable'

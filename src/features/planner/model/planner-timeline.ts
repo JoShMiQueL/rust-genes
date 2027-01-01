@@ -90,6 +90,6 @@ export function buildStepDetail(
     matchedLabel:
       option.mode === 'any-order'
         ? `${step.matched}/${SLOTS} letters`
-        : `${step.matched}/${SLOTS}`,
+        : `${step.matched}/${SLOTS} slots`,
   }
 }

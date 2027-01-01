@@ -49,35 +49,37 @@ export function TemporalSummaryPanel({ summary }: TemporalSummaryPanelProps) {
       </dl>
 
       {summary.steps.length > 0 ? (
-        <table className="planner-temporal__steps">
-          <caption className="planner-sr-only">
-            Timing per crossbreeding step
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Step</th>
-              <th scope="col">Green genes</th>
-              <th scope="col">Factor</th>
-              <th scope="col">Plant at</th>
-              <th scope="col">Donor at</th>
-              <th scope="col">Cross at</th>
-              <th scope="col">Mature at</th>
-            </tr>
-          </thead>
-          <tbody>
-            {summary.steps.map((step) => (
-              <tr key={step.index}>
-                <th scope="row">{step.index + 1}</th>
-                <td>{step.greenGenes}</td>
-                <td>{step.factorLabel}</td>
-                <td>{step.plantAtLabel}</td>
-                <td>{step.donorAtLabel}</td>
-                <td>{step.crossAtLabel}</td>
-                <td>{step.matureAtLabel}</td>
+        <div className="planner-temporal__table-scroll">
+          <table className="planner-temporal__steps">
+            <caption className="planner-sr-only">
+              Timing per crossbreeding step
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Step</th>
+                <th scope="col">Green genes</th>
+                <th scope="col">Factor</th>
+                <th scope="col">Plant at</th>
+                <th scope="col">Donor at</th>
+                <th scope="col">Cross at</th>
+                <th scope="col">Mature at</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {summary.steps.map((step) => (
+                <tr key={step.index}>
+                  <th scope="row">{step.index + 1}</th>
+                  <td>{step.greenGenes}</td>
+                  <td>{step.factorLabel}</td>
+                  <td>{step.plantAtLabel}</td>
+                  <td>{step.donorAtLabel}</td>
+                  <td>{step.crossAtLabel}</td>
+                  <td>{step.matureAtLabel}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="planner-hint">
           No cross steps: the best gene is already owned, so only the harvest

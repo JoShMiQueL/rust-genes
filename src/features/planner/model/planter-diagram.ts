@@ -131,6 +131,16 @@ export function buildPlanterDiagram(
         ? 'This step uses no donors.'
         : `This step uses ${step.donorCount} of ${capacity} donor ${capacity === 1 ? 'slot' : 'slots'}.`,
     )
+    // The visual grid is hidden from assistive technology, so the summary
+    // must carry the full planting instructions on its own.
+    summaryParts.push(
+      step.centreIsJunk
+        ? 'Centre: plant a junk seed (random centre, no parent genome).'
+        : `Centre: plant ${step.centre ?? 'the centre genome'}.`,
+    )
+    step.donors.forEach((donor, index) => {
+      summaryParts.push(`Donor ${index + 1}: plant ${donor}.`)
+    })
   }
 
   return {
