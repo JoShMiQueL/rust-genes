@@ -1,4 +1,4 @@
-import { detectBlueRegions } from './selection'
+import { detectBlueRegions, isSelectionBlue } from './selection'
 import type { PixelFrame } from './types'
 import { type DetectedGrid, type GridBounds } from './types'
 
@@ -34,6 +34,25 @@ function brightness(frame: PixelFrame, x: number, y: number): number {
   const green = frame.data[offset + 1] ?? 0
   const blue = frame.data[offset + 2] ?? 0
   return (red + green + blue) / 3
+}
+
+// Blue selection pixels must not contribute lattice-line evidence: the
+// selection is itself a rectangle, and its hard edges otherwise masquerade
+// as horizontal/vertical grid lines (review reproduction: a lone selection
+// or blue rectangle pattern chained into a full lattice). A sample touching
+// blue is excluded, so selection edges cannot fabricate line support. Real
+// grid lines survive because they extend across the many non-selected cells
+// and because the translucent selection does not recolor the dark valley
+// pixels enough to pass the blue test there.
+function sampleBlue(frame: PixelFrame, x: number, y: number): boolean {
+  const xx = Math.max(0, Math.min(frame.width - 1, Math.round(x)))
+  const yy = Math.max(0, Math.min(frame.height - 1, Math.round(y)))
+  const offset = (yy * frame.width + xx) * 4
+  return isSelectionBlue(
+    frame.data[offset] ?? 0,
+    frame.data[offset + 1] ?? 0,
+    frame.data[offset + 2] ?? 0,
+  )
 }
 
 function smooth(values: Float32Array, radius: number): Float32Array {
@@ -350,6 +369,7 @@ function measureContinuityAtOffset(
   edgeDistance: number,
   acrossStep: number,
   lineOffset: number,
+  valleyArm: number,
 ): number {
   const threshold = 16
   let longest = 0
@@ -361,8 +381,25 @@ function measureContinuityAtOffset(
     across += acrossStep
   ) {
     let supportedLines = 0
+    let maskedLines = 0
     for (const position of positions) {
       const at = Math.round(position) + lineOffset
+      const blueTouched =
+        axis === 'x'
+          ? sampleBlue(frame, at, across) ||
+            sampleBlue(frame, at - edgeDistance, across) ||
+            sampleBlue(frame, at + edgeDistance, across) ||
+            sampleBlue(frame, at - valleyArm, across) ||
+            sampleBlue(frame, at + valleyArm, across)
+          : sampleBlue(frame, across, at) ||
+            sampleBlue(frame, across, at - edgeDistance) ||
+            sampleBlue(frame, across, at + edgeDistance) ||
+            sampleBlue(frame, across, at - valleyArm) ||
+            sampleBlue(frame, across, at + valleyArm)
+      if (blueTouched) {
+        maskedLines += 1
+        continue
+      }
       const before =
         axis === 'x'
           ? brightness(frame, at - edgeDistance, across)
@@ -375,12 +412,32 @@ function measureContinuityAtOffset(
         axis === 'x'
           ? brightness(frame, at, across)
           : brightness(frame, across, at)
-      const valleyDark = Math.min(before, after) - centerValley >= 12
+      // Real Rust grid lines are dark valleys several pixels wide; a probe at
+      // +/-edgeDistance often stays inside the valley floor, so the darkness
+      // test must compare the center against the wider valley arms, exactly
+      // like the edge profile does. The narrow +/-edgeDistance comparison is
+      // kept for thin synthetic-style lines.
+      const valleyBefore =
+        axis === 'x'
+          ? brightness(frame, at - valleyArm, across)
+          : brightness(frame, across, at - valleyArm)
+      const valleyAfter =
+        axis === 'x'
+          ? brightness(frame, at + valleyArm, across)
+          : brightness(frame, across, at + valleyArm)
+      const valleyDark =
+        Math.min(before, after) - centerValley >= 12 ||
+        Math.min(valleyBefore, valleyAfter) - centerValley >= 12
       if (Math.abs(after - before) >= threshold || valleyDark) {
         supportedLines += 1
       }
     }
-    if (supportedLines / Math.max(1, positions.length) >= 0.5) {
+    // Blue-occluded scanlines are neutral: the selection hides whatever is
+    // beneath it, so occlusion must neither support nor break continuity.
+    if (maskedLines / Math.max(1, positions.length) >= 0.5) {
+      continue
+    }
+    if (supportedLines / Math.max(1, positions.length - maskedLines) >= 0.5) {
       current += acrossStep
       longest = Math.max(longest, current)
     } else {
@@ -399,6 +456,7 @@ function measureLineContinuity(
 ): { readonly longest: number; readonly samples: number } {
   const scale = Math.max(frame.width, frame.height)
   const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
   const acrossLength = Math.max(1, acrossEnd - acrossStart)
   const acrossStep = Math.max(1, Math.floor(acrossLength / 280))
   const searchRadius = edgeDistance + 1
@@ -415,6 +473,7 @@ function measureLineContinuity(
         edgeDistance,
         acrossStep,
         offset,
+        valleyArm,
       ),
     )
   }
@@ -459,7 +518,9 @@ function rowSupportProfile(
           0,
           Math.min(60, Math.min(valleyBefore, valleyAfter) - center),
         )
-        best = Math.max(best, Math.min(90, Math.abs(after - before)) + valley)
+        if (!sampleBlue(frame, xx, y)) {
+          best = Math.max(best, Math.min(90, Math.abs(after - before)) + valley)
+        }
       }
       sum += Math.min(70, best)
     }
@@ -652,30 +713,15 @@ export function detectChestGrid(
     minimumRows + 1,
     maximumRows + 1,
   )
-  let horizontal: LatticeFit
-  if (fittedHorizontal !== null) {
-    horizontal = fittedHorizontal
-  } else {
-    const rowsEstimate = Math.max(
-      1,
-      Math.round((supportBottom - supportTop) / pitch),
-    )
-    const positions: number[] = []
-    for (let index = 0; index <= rowsEstimate; index += 1) {
-      positions.push(
-        Math.round(
-          supportTop + ((supportBottom - supportTop) * index) / rowsEstimate,
-        ),
-      )
-    }
-    horizontal = {
-      positions,
-      pitch,
-      score: best.score,
-      meanError: pitch,
-      rightmost: positions[positions.length - 1] ?? 0,
-    }
+  // Horizontal lines must be measured evidence. Synthesizing evenly spaced
+  // positions from the vertical support run would manufacture row identity
+  // out of nothing: a frame with only vertical structure (or furniture with
+  // coincidentally periodic verticals) would still produce a grid, and scan
+  // stability cannot correct geometry that was never detected. Reject instead.
+  if (fittedHorizontal === null) {
+    return null
   }
+  const horizontal: LatticeFit = fittedHorizontal
   const rows = horizontal.positions.length - 1
   const horizontalContinuity = measureLineContinuity(
     frame,
@@ -684,6 +730,12 @@ export function detectChestGrid(
     firstX + 2,
     lastX - 1,
   )
+  // Mirror of the vertical continuity rejection above: the fitted horizontal
+  // lines must persist as real pixel evidence across the grid width, or the
+  // chain was built from noise/selection edges rather than lattice lines.
+  if (horizontalContinuity.longest < Math.max(10, horizontal.pitch * 0.65)) {
+    return null
+  }
 
   const cols = vertical.positions.length - 1
   if (

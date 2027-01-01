@@ -52,9 +52,20 @@ export const initialScanSessionState: ScanSessionState = {
 
 type Listener = (state: ScanSessionState) => void
 
+// Minimum structural lattice confidence required before a grid may feed OCR
+// and scan acceptance. Data-backed choice: all 29 local verified training
+// captures measure 0.99-1.0, while the fabricated-lattice false positive
+// class (vertical-only structure, no horizontal evidence) measured ~0.015.
+// 0.4 sits far above the false-positive band and far below every observed
+// real capture; lattice-evidence rejection in detectChestGrid remains the
+// primary defense and this gate is defense in depth against weak partial
+// detections. Configurable for tests.
+export const SCAN_MIN_GRID_CONFIDENCE = 0.4
+
 export interface ScanSessionOptions {
   readonly ocr: ScanOcrEngine
   readonly onEvent?: (event: ScanEvent) => void
+  readonly minGridConfidence?: number
 }
 
 interface ReadingProvenance {
@@ -75,11 +86,20 @@ interface ReadingProvenance {
 // - Blank gene bands (no "Genetics" label, no parseable genes) clear the
 //   current reading so the stability machine resets instead of dragging the
 //   previous plant along.
+//
+// Stability semantics: the SCAN_STABILITY_TICKS (3-tick) stability machine
+// confirms the continuous structural presence of the latest validated
+// reading at the same cell. It is NOT three independent OCR recognitions:
+// after one OCR cycle writes the reading, subsequent structural ticks feed
+// that same reading into the machine. This is intentional for M4.4 — the
+// lattice-evidence rejection and the confidence gate are the defenses
+// against false geometry, not repeated inference.
 export class ScanSession {
   private state: ScanSessionState = initialScanSessionState
   private readonly listeners = new Set<Listener>()
   private readonly ocr: ScanOcrEngine
   private readonly onEvent: ((event: ScanEvent) => void) | undefined
+  private readonly minGridConfidence: number
   private stability = initialScanStabilityState()
   private generation = 0
   private lastCaptureGeneration: number | null = null
@@ -93,6 +113,8 @@ export class ScanSession {
   constructor(options: ScanSessionOptions) {
     this.ocr = options.ocr
     this.onEvent = options.onEvent
+    this.minGridConfidence =
+      options.minGridConfidence ?? SCAN_MIN_GRID_CONFIDENCE
   }
 
   getState(): ScanSessionState {
@@ -140,6 +162,7 @@ export class ScanSession {
       frame !== null &&
       structure !== null &&
       structure.grid !== null &&
+      structure.grid.confidence >= this.minGridConfidence &&
       cell !== null
     ) {
       this.startOcrCycle(frame, cell.row, cell.col, {

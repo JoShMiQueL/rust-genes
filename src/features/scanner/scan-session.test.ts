@@ -6,7 +6,11 @@ import {
   type FrameStructure,
   type PixelFrame,
 } from './model'
-import { ScanSession, type ScanOcrEngine } from './scan-session'
+import {
+  SCAN_MIN_GRID_CONFIDENCE,
+  ScanSession,
+  type ScanOcrEngine,
+} from './scan-session'
 
 function blankFrame(): PixelFrame {
   return createPixelFrame(1920, 1080, [30, 30, 32, 255])
@@ -56,8 +60,11 @@ function structureWithCell(
   row: number,
   col: number,
   occupied = true,
+  confidence?: number,
 ): FrameStructure {
-  return { grid: fakeGrid(), selectedCell: fakeCell(row, col, occupied) }
+  const base = fakeGrid()
+  const grid = confidence === undefined ? base : { ...base, confidence }
+  return { grid, selectedCell: fakeCell(row, col, occupied) }
 }
 
 interface FakeCall {
@@ -117,6 +124,45 @@ function scriptedOcr(): {
 const GENE_TEXT = 'Genetics GYXWWX'
 
 describe('ScanSession', () => {
+  test('does not start OCR for grids below the structural confidence gate', async () => {
+    const fake = fakeOcrEngine(() => GENE_TEXT)
+    const session = new ScanSession({ ocr: fake.engine })
+    const frame = blankFrame()
+    const weak = structureWithCell(1, 1, true, SCAN_MIN_GRID_CONFIDENCE - 0.05)
+
+    session.observeFrame(frame, weak, 0)
+    session.observeFrame(frame, weak, 0)
+    session.observeFrame(frame, weak, 0)
+    expect(fake.calls.length).toBe(0)
+    expect(session.getState().reading).toBeNull()
+
+    const strong = structureWithCell(
+      1,
+      1,
+      true,
+      SCAN_MIN_GRID_CONFIDENCE + 0.05,
+    )
+    session.observeFrame(frame, strong, 0)
+    expect(fake.calls.length).toBeGreaterThan(0)
+    await session.whenIdle()
+    session.dispose()
+  })
+
+  test('honours an injected minimum grid confidence', () => {
+    const fake = fakeOcrEngine(() => GENE_TEXT)
+    const session = new ScanSession({
+      ocr: fake.engine,
+      minGridConfidence: 0.95,
+    })
+    const frame = blankFrame()
+    const structure = structureWithCell(1, 1, true, 0.9)
+
+    session.observeFrame(frame, structure, 0)
+    session.observeFrame(frame, structure, 0)
+    expect(fake.calls.length).toBe(0)
+    session.dispose()
+  })
+
   test('keeps one OCR cycle in flight across ticks', async () => {
     const fake = scriptedOcr()
     const session = new ScanSession({ ocr: fake.engine })
