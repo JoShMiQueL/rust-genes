@@ -29,6 +29,11 @@ export type PlannerAction =
   | { readonly type: 'setPlant'; readonly plant: PlantKind }
   | { readonly type: 'setPlanter'; readonly planter: PlanterKind }
   | { readonly type: 'selectOption'; readonly index: number }
+  | { readonly type: 'selectStep'; readonly index: number }
+  | { readonly type: 'stepForward' }
+  | { readonly type: 'stepBackward' }
+  | { readonly type: 'stepFirst' }
+  | { readonly type: 'stepLast' }
   | {
       readonly type: 'calculationCompleted'
       readonly outcome: CalculationOutcome
@@ -242,6 +247,33 @@ export function plannerReducer(
         selectedOptionIndex: index,
         currentStepIndex: 0,
       }
+    }
+
+    case 'selectStep': {
+      const steps = state.result?.options[state.selectedOptionIndex]?.steps
+      if (!steps || steps.length === 0) return state
+      const index = Math.min(
+        steps.length - 1,
+        Math.max(0, Math.trunc(action.index)),
+      )
+      if (index === state.currentStepIndex) return state
+      return { ...state, currentStepIndex: index }
+    }
+
+    case 'stepForward':
+    case 'stepBackward':
+    case 'stepFirst':
+    case 'stepLast': {
+      const steps = state.result?.options[state.selectedOptionIndex]?.steps
+      if (!steps || steps.length === 0) return state
+      const max = steps.length - 1
+      let index = state.currentStepIndex
+      if (action.type === 'stepForward') index = Math.min(max, index + 1)
+      else if (action.type === 'stepBackward') index = Math.max(0, index - 1)
+      else if (action.type === 'stepFirst') index = 0
+      else index = max
+      if (index === state.currentStepIndex) return state
+      return { ...state, currentStepIndex: index }
     }
 
     case 'calculationCompleted': {
