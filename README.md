@@ -65,11 +65,12 @@ ONNX, corpus, workers ni escáner funcional.
   `bun run typecheck`, `bun test` y `bun run build`.
 - `.github/pull_request_template.md` recuerda incluir Board task, summary, test
   plan, riesgo/rollback y notas para el revisor (en inglés).
-- CodeRabbit está configurado como revisor externo adicional mediante
-  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
-  `chill`, sin auto-aprobación ni early access). Su GitHub App debe instalarla
-  y autorizarla manualmente el owner en el navegador, seleccionando
-  `JoShMiQueL/rust-genes`; los agentes nunca la instalan, autorizan ni simulan
+- CodeRabbit está configurado/preparado como revisor externo adicional
+  mediante `.coderabbit.yaml` (revisión automática e incremental en inglés,
+  perfil `chill`, sin auto-aprobación, sin aprobación del autor y sin early
+  access), pero **todavía no está activo**: falta que el owner instale y
+  autorice manualmente la GitHub App en el navegador, seleccionando
+  `JoShMiQueL/rust-genes`. Los agentes nunca la instalan, autorizan ni simulan
   consentimiento. La decisión de activarlo debe valorar privacidad y coste.
 - Branch protection/rulesets: este repositorio es privado en GitHub Free y la
   API devuelve HTTP 403, así que no se pueden activar de verdad salvo que el

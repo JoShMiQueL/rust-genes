@@ -83,18 +83,18 @@ Guía breve para agentes que trabajen en este repositorio (rama
     (sin reutilizar el del implementador), y ejecutar la verificación local
     sobre ese checkout.
   - Tampoco mergea ni cambia configuración del repositorio.
-- Merge solo con CI verde + revisión fresca + decisión del usuario/orquestador.
-  Los merges son seriales; las ramas restantes se rebasan sobre la integración
-  y repiten checks.
+- Tras un merge, las ramas restantes se rebasan sobre la integración y
+  repiten checks.
 - Al terminar, borrar worktrees y ramas usadas.
 - CI (`.github/workflows/ci.yml`) ejecuta `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build` en cada PR/push a
   `rewrite/2027-tanstack`.
-- CodeRabbit está configurado como revisor externo adicional mediante
-  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
-  `chill`, sin auto-aprobación ni early access). La instalación/autorización de
-  la GitHub App es una acción manual del owner en el navegador, seleccionando
-  `JoShMiQueL/rust-genes`: los agentes nunca deben instalarla, autorizarla ni
+- CodeRabbit está configurado/preparado como revisor externo adicional
+  mediante `.coderabbit.yaml` (revisión automática e incremental en inglés,
+  perfil `chill`, sin auto-aprobación, sin aprobación del autor y sin early
+  access), pero **todavía no está activo**: falta que el owner instale y
+  autorice manualmente la GitHub App en el navegador, seleccionando
+  `JoShMiQueL/rust-genes`. Los agentes nunca deben instalarla, autorizarla ni
   simular consentimiento. Según la documentación pública actual, tiene plan
   individual para cuenta personal con créditos mensuales y soporta repos
   privados; la decisión de activarlo debe valorar privacidad y coste (no asumir
