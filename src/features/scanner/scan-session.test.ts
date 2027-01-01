@@ -223,6 +223,103 @@ describe('ScanSession', () => {
     session.dispose()
   })
 
+  test('discards OCR when the sighting is interrupted and restored at the same cell', async () => {
+    const fake = scriptedOcr()
+    const events: string[] = []
+    const session = new ScanSession({
+      ocr: fake.engine,
+      onEvent: (event) => events.push(event.type),
+    })
+    const frame = blankFrame()
+    const plant = structureWithCell(1, 1)
+
+    session.observeFrame(frame, plant, 0)
+    // Move away and back to the same cell before gene OCR resolves.
+    session.observeFrame(frame, structureWithCell(2, 3), 0)
+    session.observeFrame(frame, plant, 0)
+    fake.respond(GENE_TEXT)
+    await session.whenIdle()
+    expect(session.getState().reading).toBeNull()
+    expect(session.getState().pendingCount).toBe(0)
+
+    // An uninterrupted new cycle still validates: positive control.
+    session.observeFrame(frame, plant, 0)
+    fake.respond(GENE_TEXT)
+    fake.respond('x2')
+    await session.whenIdle()
+    expect(session.getState().reading?.genes).toBe('GYXWWX')
+    expect(session.getState().reading?.quantity).toBe(2)
+    session.dispose()
+  })
+
+  test('discards OCR when the cell disappears and reappears mid-flight', async () => {
+    const fake = scriptedOcr()
+    const session = new ScanSession({ ocr: fake.engine })
+    const frame = blankFrame()
+    const plant = structureWithCell(1, 1)
+    const deselected: FrameStructure = {
+      grid: fakeGrid(),
+      selectedCell: null,
+    }
+
+    session.observeFrame(frame, plant, 0)
+    // Selection lost, then the same cell selected again before OCR resolves.
+    session.observeFrame(frame, deselected, 0)
+    session.observeFrame(frame, plant, 0)
+    fake.respond(GENE_TEXT)
+    await session.whenIdle()
+    expect(session.getState().reading).toBeNull()
+    expect(session.getState().pendingCount).toBe(0)
+    session.dispose()
+  })
+
+  test('discards OCR when the grid is lost and regained mid-flight', async () => {
+    const fake = scriptedOcr()
+    const session = new ScanSession({ ocr: fake.engine })
+    const frame = blankFrame()
+    const plant = structureWithCell(1, 1)
+
+    session.observeFrame(frame, plant, 0)
+    // Grid loss (no structure at all), then regain before OCR resolves.
+    session.observeFrame(frame, null, 0)
+    session.observeFrame(frame, plant, 0)
+    fake.respond(GENE_TEXT)
+    await session.whenIdle()
+    expect(session.getState().reading).toBeNull()
+    expect(session.getState().pendingCount).toBe(0)
+    session.dispose()
+  })
+
+  test('accepts an uninterrupted sighting once OCR resolves', async () => {
+    const fake = scriptedOcr()
+    const events: string[] = []
+    const session = new ScanSession({
+      ocr: fake.engine,
+      onEvent: (event) => events.push(event.type),
+    })
+    const frame = blankFrame()
+    const plant = structureWithCell(1, 1)
+
+    session.observeFrame(frame, plant, 0)
+    // Continuous sighting while OCR is in flight.
+    session.observeFrame(frame, plant, 0)
+    session.observeFrame(frame, plant, 0)
+    fake.respond(GENE_TEXT)
+    fake.respond('x2')
+    await session.whenIdle()
+    expect(session.getState().reading?.genes).toBe('GYXWWX')
+    expect(session.getState().reading?.quantity).toBe(2)
+
+    for (let tick = 0; tick < 3; tick += 1) {
+      session.observeFrame(frame, plant, 0)
+    }
+    expect(events).toEqual(['accepted'])
+    fake.respond(GENE_TEXT)
+    fake.respond('x2')
+    await session.whenIdle()
+    session.dispose()
+  })
+
   test('discards in-flight OCR after a capture source switch', async () => {
     const fake = scriptedOcr()
     const session = new ScanSession({ ocr: fake.engine })

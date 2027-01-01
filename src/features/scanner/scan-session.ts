@@ -52,8 +52,13 @@ export const initialScanSessionState: ScanSessionState = {
 
 type Listener = (state: ScanSessionState) => void
 
-// Minimum structural lattice confidence required before a grid may feed OCR
-// and scan acceptance. Data-backed choice: all 29 local verified training
+// Minimum structural lattice confidence required before a grid may START an
+// OCR cycle. This gate applies to OCR initiation only: once a validated
+// reading exists, subsequent structural ticks feed the stability machine
+// without re-checking confidence, because the reading already originated
+// from a gated OCR cycle and the lattice-evidence rejection is the primary
+// defense against false geometry.
+// Data-backed choice: all 29 local verified training
 // captures measure 0.99-1.0, while the fabricated-lattice false positive
 // class (vertical-only structure, no horizontal evidence) measured ~0.015.
 // 0.4 sits far above the false-positive band and far below every observed
@@ -81,8 +86,13 @@ interface ReadingProvenance {
 //   ticks are never blocked by OCR; ticks that arrive mid-cycle skip starting
 //   a new one and there is no queue.
 // - OCR results are validated on return: they are discarded when the scan
-//   session was reset, the capture source changed generation, the grid was
-//   lost, or the selected cell moved since the request was issued.
+//   session was reset, the capture source changed generation, or the
+//   continuous sighting of the selected cell was interrupted since the
+//   request was issued. Interruption is tracked with a sighting epoch that
+//   increments on every visibility transition (cell lost, cell moved, grid
+//   lost, sighting resumed), so a result is discarded even when the same
+//   row/col is visible again by the time OCR resolves: the captured frame
+//   may no longer correspond to the current inventory contents.
 // - Blank gene bands (no "Genetics" label, no parseable genes) clear the
 //   current reading so the stability machine resets instead of dragging the
 //   previous plant along.
@@ -107,6 +117,8 @@ export class ScanSession {
   private reading: ScanReading | null = null
   private readingProvenance: ReadingProvenance | null = null
   private cellProvenance: ReadingProvenance | null = null
+  private sightingEpoch = 0
+  private sightingKey: string | null = null
   private readonly idleResolvers: (() => void)[] = []
   private disposed = false
 
@@ -142,6 +154,18 @@ export class ScanSession {
     }
 
     const cell = structure?.selectedCell ?? null
+    // Continuous-sighting versioning: any visibility transition of the
+    // selected cell (appearing, moving, disappearing, or the grid being
+    // lost) bumps the epoch, so an OCR cycle started in an earlier sighting
+    // can never validate against a later one, even at the same row/col.
+    const sightingKey =
+      structure !== null && structure.grid !== null && cell !== null
+        ? `${cell.row},${cell.col}`
+        : null
+    if (sightingKey !== this.sightingKey) {
+      this.sightingEpoch += 1
+      this.sightingKey = sightingKey
+    }
     this.cellProvenance =
       cell === null ? null : { row: cell.row, col: cell.col }
     const validReading = this.validatedReading(cell)
@@ -165,7 +189,7 @@ export class ScanSession {
       structure.grid.confidence >= this.minGridConfidence &&
       cell !== null
     ) {
-      this.startOcrCycle(frame, cell.row, cell.col, {
+      this.startOcrCycle(frame, cell.row, cell.col, this.sightingEpoch, {
         bounds: cell.bounds,
         occupied: cell.occupancy.occupied,
       })
@@ -233,6 +257,7 @@ export class ScanSession {
     frame: PixelFrame,
     row: number,
     col: number,
+    sightingEpoch: number,
     cell: {
       readonly bounds: PixelRect
       readonly occupied: boolean
@@ -241,7 +266,7 @@ export class ScanSession {
     const generation = this.generation
     this.ocrCycleActive = true
     this.setState({ ...this.derivedState(), ocrBusy: true })
-    void this.runOcrCycle(frame, row, col, cell, generation).finally(() => {
+    void this.runOcrCycle(frame, row, col, cell, generation, sightingEpoch).finally(() => {
       this.ocrCycleActive = false
       if (!this.disposed) {
         this.setState({ ...this.derivedState(), ocrBusy: false })
@@ -260,9 +285,11 @@ export class ScanSession {
       readonly occupied: boolean
     },
     generation: number,
+    sightingEpoch: number,
   ): Promise<void> {
     const stillCurrent = (): boolean => {
       if (this.disposed || this.generation !== generation) return false
+      if (this.sightingEpoch !== sightingEpoch) return false
       const provenance = this.cellProvenance
       return (
         provenance !== null && provenance.row === row && provenance.col === col
