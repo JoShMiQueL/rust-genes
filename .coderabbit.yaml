@@ -15,7 +15,8 @@ reviews:
     - path: 'src/domain/**'
       instructions: >-
         Keep the domain layer pure: no DOM, localStorage, dates or global
-        randomness, and preserve the game rules documented in AGENTS.md.
+        randomness, and preserve the documented game rules in README.md and
+        the reference/blood-2026 oracle.
     - path: 'src/**'
       instructions: >-
         Follow AGENTS.md conventions: strict TypeScript without enums, do not

@@ -60,8 +60,8 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 ## CodeRabbit
 
 - `.coderabbit.yaml` configures CodeRabbit as an additional advisory external reviewer only: English, incremental automatic reviews, profile `chill`, no auto-approval, no author approval, no early access, `enable_free_tier: true`, `auto_pause_after_reviewed_commits: 0`.
-- The GitHub App is installed/authorized by the owner with `JoShMiQueL/rust-genes` selected; integration works at webhook/bot level.
-- Owner decision: free/open-source capacity only. Never enable paid usage, pay-as-you-go, Deep Scan, CodeRabbit Agent, subscriptions, seats, commitments, payment methods or billing; there is no paid usage or payment method on file.
+- The GitHub App is installed/authorized by the owner with `JoShMiQueL/rust-genes` selected; integration works at webhook/bot level. Only the owner may install, authorize, suspend, uninstall or change the CodeRabbit GitHub App, account or settings; agents must never simulate owner consent.
+- Owner decision: free/open-source capacity only. Paid usage, payment methods and billing are owner-managed; agents must never enable paid usage, pay-as-you-go, Deep Scan, CodeRabbit Agent, subscriptions, seats, commitments, payment methods or billing.
 - Public/open-source reviews are described as free but not guaranteed unlimited: free reviews may be rate/allowance-limited by plan/docs; verify before assuming availability. If automatic OSS reviews are skipped, manual `@coderabbitai review` may be required.
 - CodeRabbit comments are advisory; never a replacement for the fresh internal reviewer and never an approval on behalf of the owner. Merge still requires green CI + fresh internal review + owner/orchestrator decision.
 

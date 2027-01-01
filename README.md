@@ -72,11 +72,11 @@ ONNX, corpus, workers ni escáner funcional.
   pausar las revisiones incrementales tras varios pushes). La GitHub App está
   instalada y autorizada por el owner con `JoShMiQueL/rust-genes`
   seleccionado; la integración funciona a nivel de webhook/bot.
-- Decisión del owner: usar CodeRabbit solo en su capacidad gratuita/open-source;
-  no habilitar uso de pago, pay-as-you-go, Deep Scan, CodeRabbit Agent,
-  suscripciones, asientos, compromisos ni métodos de pago (no hay uso de pago
-  activado ni métodos de pago registrados). Los agentes nunca deben habilitar
-  productos de pago ni facturación de CodeRabbit. Según el footer del bot y la
+- Decisión del owner: usar CodeRabbit solo en su capacidad gratuita/open-source.
+  El uso de pago, los métodos de pago y la facturación son gestionados por el
+  owner; los agentes nunca deben habilitar uso de pago, pay-as-you-go, Deep
+  Scan, CodeRabbit Agent, suscripciones, asientos, compromisos, métodos de pago
+  ni facturación de CodeRabbit. Según el footer del bot y la
   documentación pública actual, las revisiones de repos públicos/open-source
   son gratuitas, pero no asumir que son ilimitadas: las revisiones gratuitas
   pueden estar limitadas por límites de tasa o cupo según el plan y la
