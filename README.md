@@ -5,8 +5,9 @@ repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5**, la
 librería de dominio pura **M2** con sus revisiones de diseño **M2.1** y
 **M2.2**, y el planner completo **M3a**/**M3b** (inputs, opciones, viabilidad,
 resumen temporal, timeline de generaciones con detalle de paso, diagramas de
-parterre y acciones de guardar/recalcular). Todavía no hay OCR, ONNX, corpus,
-workers ni escáner funcional.
+parterre y acciones de guardar/recalcular), el núcleo puro del scanner **M4.1**
+y el shell de captura/controlador **M4.2**. Todavía no hay OCR, ONNX, corpus,
+workers ni aceptación de resultados escaneados.
 
 ## Stack
 
@@ -98,12 +99,12 @@ configuración de la máquina de desarrollo.
 
 ## Rutas del scaffold
 
-| Ruta       | Contenido                                                         |
-| ---------- | ----------------------------------------------------------------- |
-| `/`        | Inicio con cabecera "Rust Genes" y accesos a las secciones.       |
-| `/planner` | Planner completo M3b: inputs, cálculo, opciones y resultados.     |
-| `/scanner` | Placeholder del escáner de inventario/genes.                      |
-| `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold. |
+| Ruta       | Contenido                                                                 |
+| ---------- | ------------------------------------------------------------------------- |
+| `/`        | Inicio con cabecera "Rust Genes" y accesos a las secciones.               |
+| `/planner` | Planner completo M3b: inputs, cálculo, opciones y resultados.             |
+| `/scanner` | Shell local del scanner: captura, upload, simulación y debug estructural. |
+| `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold.         |
 
 ## Planner (M3a/M3b)
 
@@ -190,6 +191,29 @@ matchMode } }`. Solo se persisten inputs durables (nunca resultados,
   solo en cliente y el guardado usa debounce de ~200 ms tras hidratar, con
   `try/catch` en `getItem`/`setItem`. No se leen claves antiguas ni hay
   migración.
+
+## Scanner (M4.1/M4.2)
+
+`/scanner` es un shell funcional de captura y diagnóstico estructural en
+`src/features/scanner/`, sin OCR ni integración con el planner:
+
+- **Fuentes**: `frame-source.ts` define la abstracción `ScannerFrameSource` y
+  tres fuentes: captura display-media iniciada solo por gesto explícito
+  (`getDisplayMedia`, objetivo ~8 fps y ciclo start/stop), imagen subida para
+  verificación manual y simulación determinística con frames sintéticos
+  generados en código (sin corpus).
+- **Controlador**: `scanner-controller.ts` mantiene el estado
+  idle/requesting-permission/capture-active/scanning/simulation/error, consume
+  un frame por tick (~125 ms), evita solapar scans de estructura con
+  backpressure one-in-flight, y gestiona cambio de fuente, reset, errores y fin
+  del stream. No llama parsers ni OCR.
+- **Modelo puro**: `model/` conserva la detección de lattice, selección azul,
+  ocupación, parsers y estabilidad/dedup de M4.1. El controlador solo invoca
+  `scanFrameStructure`; la UI no duplica esa lógica.
+- **UI**: controles accesibles, preview local, copy de privacidad (frames no se
+  suben ni persisten), overlay/depuración de lattice/selección/ocupación y
+  anuncios `aria-live`. Los resultados y frames son transitorios: no hay
+  persistencia ni aceptación al pool.
 
 ## Dominio (M2 / M2.1 / M2.2)
 

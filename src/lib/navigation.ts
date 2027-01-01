@@ -27,7 +27,7 @@ export const navItems: readonly NavItem[] = [
   {
     to: '/scanner',
     label: 'Scanner',
-    description: 'Inventory and gene scanner (planned for a later milestone).',
+    description: 'Local inventory structure scanner shell.',
   },
   {
     to: '/components',
