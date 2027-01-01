@@ -230,8 +230,30 @@ function SquareB3VariantSpecimen({ variant }: { variant: GradientVariant }) {
   )
 }
 
+const CAP_GRAIN_TREATMENTS = [
+  {
+    key: 'flat',
+    label: 'flat',
+    copy: 'Control: plain #1E2021 color + alpha only, no grain compositing.',
+  },
+  {
+    key: 'inherited',
+    label: 'inherited / global grain',
+    copy: 'Caps pick up the exact same procedural grain layer as the app backdrop and panels (same turbulence frequency and 180px tile), as if the background grain passed over them.',
+  },
+  {
+    key: 'dedicated',
+    label: 'dedicated cap grain',
+    copy: 'Grain composited specifically into the cap paint: finer, higher-contrast noise tuned to stay perceptible inside a 4px-high strip.',
+  },
+] as const
+
+type CapGrainTreatment = (typeof CAP_GRAIN_TREATMENTS)[number]['key']
+
 function ComponentsPage() {
-  const [capOpacity, setCapOpacity] = useState(50)
+  const [capOpacity, setCapOpacity] = useState(80)
+  const [capGrain, setCapGrain] = useState<CapGrainTreatment>('dedicated')
+  const [capGrainIntensity, setCapGrainIntensity] = useState(100)
   return (
     <section className="page">
       <p className="eyebrow">Design system</p>
@@ -363,11 +385,83 @@ function ComponentsPage() {
                     plateaus, and geometry are untouched.
                   </p>
                 </div>
+                <fieldset className="cap-grain-control">
+                  <legend className="cap-tuning-control__label">
+                    Cap grain treatment (experimental)
+                  </legend>
+                  <div className="cap-grain-control__options">
+                    {CAP_GRAIN_TREATMENTS.map((treatment) => (
+                      <label
+                        key={treatment.key}
+                        className="cap-grain-control__option"
+                      >
+                        <input
+                          type="radio"
+                          name="cap-grain-treatment"
+                          value={treatment.key}
+                          checked={capGrain === treatment.key}
+                          onChange={() => setCapGrain(treatment.key)}
+                        />
+                        <span>{treatment.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="specimen-note mt-1">
+                    {
+                      CAP_GRAIN_TREATMENTS.find(
+                        (treatment) => treatment.key === capGrain,
+                      )?.copy
+                    }
+                  </p>
+                  {capGrain === 'dedicated' && (
+                    <div className="cap-tuning-control mt-2">
+                      <label
+                        htmlFor="cap-grain-intensity-slider"
+                        className="cap-tuning-control__label"
+                      >
+                        Grain intensity: {capGrainIntensity}%
+                      </label>
+                      <input
+                        id="cap-grain-intensity-slider"
+                        type="range"
+                        min={0}
+                        max={200}
+                        step={5}
+                        value={capGrainIntensity}
+                        onChange={(event) =>
+                          setCapGrainIntensity(Number(event.target.value))
+                        }
+                      />
+                    </div>
+                  )}
+                  <div
+                    className={`cap-grain-strip cap-grain-strip--${capGrain}`}
+                    style={
+                      {
+                        '--item-cap-opacity': `${capOpacity / 100}`,
+                        '--cap-grain-strength': `${capGrainIntensity / 100}`,
+                      } as CSSProperties
+                    }
+                    aria-hidden="true"
+                  >
+                    <span className="cap-grain-strip__band" />
+                    <span className="cap-grain-strip__zoom">
+                      <span className="cap-grain-strip__band" />
+                    </span>
+                  </div>
+                  <p className="specimen-note mt-1">
+                    Strip preview: the 4px cap at real size above a 5× magnified
+                    copy, so grain character can be judged without squinting.
+                    This is experimental visual tuning, not a final
+                    design-system API.
+                  </p>
+                </fieldset>
                 <div
-                  className="posterized-refine-grid"
+                  className={`posterized-refine-grid cap-grain--${capGrain}`}
                   style={
                     {
                       '--item-cap-opacity': `${capOpacity / 100}`,
+                      '--cap-grain-strength': `${capGrainIntensity / 100}`,
                     } as CSSProperties
                   }
                 >
