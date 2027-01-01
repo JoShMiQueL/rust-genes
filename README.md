@@ -69,24 +69,20 @@ ONNX, corpus, workers ni escáner funcional.
   `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
   `chill`, sin auto-aprobación, sin aprobación del autor, sin early access,
   `enable_free_tier: true` y `auto_pause_after_reviewed_commits: 0` para no
-  pausar las revisiones incrementales tras varios pushes). La GitHub App ya
-  está instalada y autorizada por el owner con `JoShMiQueL/rust-genes`
-  seleccionado; la integración funciona al menos a nivel de webhook/bot y
-  CodeRabbit completó su primera revisión del PR #2 usando Repository YAML y
-  perfil CHILL (dos hallazgos menores de baja prioridad, ambos aplicados). El
-  archivo `.coderabbit.yaml` todavía no está en la rama de integración porque
-  forma parte del PR #2.
+  pausar las revisiones incrementales tras varios pushes). La GitHub App está
+  instalada y autorizada por el owner con `JoShMiQueL/rust-genes`
+  seleccionado; la integración funciona a nivel de webhook/bot.
 - Decisión del owner: usar CodeRabbit solo en su capacidad gratuita/open-source;
   no habilitar uso de pago, pay-as-you-go, Deep Scan, CodeRabbit Agent,
   suscripciones, asientos, compromisos ni métodos de pago (no hay uso de pago
   activado ni métodos de pago registrados). Los agentes nunca deben habilitar
   productos de pago ni facturación de CodeRabbit. Según el footer del bot y la
   documentación pública actual, las revisiones de repos públicos/open-source
-  son gratuitas, pero no asumir que son ilimitadas: los metadatos de la primera
-  revisión completada del PR #2 indican que esta cuenta/plan usó un cupo
-  incluido de 1 revisión por hora y quedaron 0 restantes tras esa revisión. Las
-  revisiones gratuitas pueden estar limitadas por límites de tasa o cupo según
-  el plan y la documentación vigente. Sus comentarios son orientativos y no
+  son gratuitas, pero no asumir que son ilimitadas: las revisiones gratuitas
+  pueden estar limitadas por límites de tasa o cupo según el plan y la
+  documentación vigente; verificar antes de asumir disponibilidad. Si las
+  revisiones automáticas de OSS se omiten, puede ser necesario pedir
+  manualmente `@coderabbitai review`. Sus comentarios son orientativos y no
   sustituyen al revisor interno fresco ni aprueban PRs en nombre del owner.
 - Branch protection: está activa en `rewrite/2027-tanstack` tras aprobación del
   owner (required status check `verify` con `strict: true`, required PR reviews
