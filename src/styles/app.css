@@ -1,5 +1,19 @@
 @import 'tailwindcss';
 
+/* Tailwind v4 CSS-first theme tokens: Rust-inspired surface primitives. */
+@theme {
+  --color-backdrop-top: #252524;
+  --color-backdrop: #0d0d0d;
+  --color-panel: #1e1e1d;
+  --color-panel-muted: #2a2a28;
+  --color-tile: #232322;
+  --color-sidebar: #171716;
+  --color-edge: #3b3b38;
+  --color-foreground: #ece9e4;
+  --color-foreground-muted: #a39e95;
+  --shadow-cast: 10px 0 22px rgb(0 0 0 / 50%), 2px 0 6px rgb(0 0 0 / 55%);
+}
+
 :root {
   color-scheme: dark;
   --bg: #0d0d0d;
@@ -22,6 +36,10 @@
   --font-sans:
     "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  /* Procedural grain as a paintable background layer (SVG turbulence noise,
+     no raster asset). The rect carries its own low opacity so the noise can
+     be composited inside surface background-image stacks. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.06'/%3E%3C/svg%3E");
 }
 
 *,
@@ -38,25 +56,16 @@ body {
 
 body {
   min-height: 100vh;
+  /* Grain lives inside the backdrop paint itself: opaque foreground surfaces
+     naturally cover it, matching the Rust inventory reference. */
   background:
+    var(--grain) 0 0 / 180px 180px fixed,
     linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 100%) fixed,
     var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Subtle procedural grain overlay (SVG turbulence noise, no raster asset). */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  opacity: 0.045;
 }
 
 a {
@@ -383,6 +392,34 @@ p {
   font-family: var(--font-mono);
   font-size: 0.95rem;
   overflow-wrap: anywhere;
+}
+
+/* Surface primitives (provisional foundation, not final Rust components):
+   layering matches the Rust inventory reference — grain-bearing containers,
+   opaque grain-free foreground tiles, and sidebar separation through a subtle
+   color shift plus a black cast shadow. */
+.surface-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    var(--grain) 0 0 / 180px 180px,
+    linear-gradient(180deg, rgb(255 255 255 / 2%), rgb(0 0 0 / 14%)),
+    var(--surface);
+}
+
+.surface-tile {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  /* Opaque background: covers the grain of the container beneath it. */
+  background-color: #232322;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 45%);
+}
+
+.surface-sidebar {
+  /* Slightly darker than the panel it separates from, plus a black cast
+     shadow thrown onto the content side. */
+  background-color: #171716;
+  box-shadow: var(--shadow-cast, none);
 }
 
 @media (max-width: 640px) {

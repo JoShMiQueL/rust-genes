@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/components')({
   head: () => ({
@@ -11,46 +11,112 @@ function ComponentsPage() {
   return (
     <section className="page">
       <p className="eyebrow">Design system</p>
-      <h1>Component lab</h1>
+      <h1>Surface primitives</h1>
       <p className="lead">
-        A playground for the Rust-inspired design system, built iteratively with
-        Tailwind CSS against in-game UI references. Components will land here
-        one at a time as they are designed and reviewed.
+        Structural specimens for the Rust-inspired surface layering model,
+        iterated against in-game UI references. These are neutral test surfaces,
+        not final Rust item cards, sidebars, or buttons; final components will
+        be designed later from owner references.
       </p>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-[#3b3b38] bg-[#1e1e1d] p-5">
-          <h2 className="text-base font-semibold text-[#ece9e4]">
-            Theme foundation
+      <div className="grid gap-6">
+        <section aria-labelledby="specimen-grain-panel">
+          <h2
+            id="specimen-grain-panel"
+            className="mb-3 text-base font-semibold"
+          >
+            Grain-bearing container with opaque tiles
           </h2>
-          <p className="mt-2 text-sm text-[#a39e95]">
-            Dark gradient background from #252524 to #0D0D0D with a subtle
-            procedural grain overlay, inspired by the Rust in-game UI. Use this
-            page to check contrast, texture, and readability.
+          <p className="mb-3 text-sm text-foreground-muted">
+            The panel paints grain inside its own background. Opaque foreground
+            tiles cover it, so no texture passes over them — matching the Rust
+            inventory reference.
           </p>
-        </div>
-        <div className="rounded-xl border border-[#3b3b38] bg-[#1e1e1d] p-5">
-          <h2 className="text-base font-semibold text-[#ece9e4]">
-            Coming next
-          </h2>
-          <ul className="mt-2 list-disc pl-5 text-sm text-[#a39e95]">
-            <li>Buttons, cards, and panels matched to Rust UI references.</li>
-            <li>Planner and scanner components migrated incrementally.</li>
-            <li>Shared Tailwind theme tokens for the palette.</li>
-          </ul>
-        </div>
-      </div>
+          <div className="surface-panel p-4 sm:p-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div
+                  key={i}
+                  className="surface-tile flex aspect-square flex-col justify-between p-3"
+                >
+                  <span className="text-xs text-foreground-muted">
+                    tile {i + 1}
+                  </span>
+                  <span className="text-sm font-medium text-foreground">
+                    Opaque specimen
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-xs text-foreground-muted">
+              Grain is visible in this container area around the tiles.
+            </p>
+          </div>
+        </section>
 
-      <div className="card placeholder-card">
-        <h2>Nothing final yet</h2>
-        <p>
-          This slice only establishes the lab page and the global background.
-          Final Rust-style buttons and cards are intentionally not designed yet;
-          they will be iterated component by component.
-        </p>
-        <Link to="/" className="button">
-          Back to home
-        </Link>
+        <section aria-labelledby="specimen-sidebar">
+          <h2 id="specimen-sidebar" className="mb-3 text-base font-semibold">
+            Sidebar separation: color shift + cast shadow
+          </h2>
+          <p className="mb-3 text-sm text-foreground-muted">
+            The sidebar separates from the content surface through a slightly
+            darker shade and a black cast shadow thrown onto the content side.
+          </p>
+          <div className="surface-panel overflow-hidden">
+            <div className="flex min-h-48">
+              <aside className="surface-sidebar relative z-10 w-28 flex-none p-3 sm:w-36">
+                <p className="text-xs font-semibold text-foreground">
+                  Sidebar specimen
+                </p>
+                <p className="mt-1 text-xs text-foreground-muted">
+                  Darker surface
+                </p>
+              </aside>
+              <div className="flex-1 p-4">
+                <p className="text-xs text-foreground-muted">
+                  Content surface receiving the cast shadow.
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {Array.from({ length: 3 }, (_, i) => (
+                    <div key={i} className="surface-tile aspect-square p-2">
+                      <span className="text-xs text-foreground-muted">
+                        tile {i + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="specimen-tokens">
+          <h2 id="specimen-tokens" className="mb-3 text-base font-semibold">
+            Theme tokens
+          </h2>
+          <p className="mb-3 text-sm text-foreground-muted">
+            Tailwind v4 CSS-first tokens backing these primitives, defined in
+            src/styles/app.css.
+          </p>
+          <ul className="grid gap-2 text-xs text-foreground-muted sm:grid-cols-2">
+            <li className="flex items-center gap-2">
+              <span className="inline-block size-5 rounded border border-edge bg-backdrop" />
+              backdrop gradient #252524 → #0D0D0D with embedded grain
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="inline-block size-5 rounded border border-edge bg-panel" />
+              panel: grain-bearing container surface
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="inline-block size-5 rounded border border-edge bg-tile" />
+              tile: opaque grain-free foreground surface
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="inline-block size-5 rounded border border-edge bg-sidebar shadow-cast" />
+              sidebar: shifted shade + black cast shadow
+            </li>
+          </ul>
+        </section>
       </div>
     </section>
   )
