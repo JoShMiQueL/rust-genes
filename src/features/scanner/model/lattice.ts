@@ -603,28 +603,29 @@ function measureLineEvidence(
 }
 
 // Corpus-measured lattice evidence thresholds (1920x1080 owner corpus,
-// deterministic noise8 variants included):
-// - Real horizontal lines measure coverage >= 0.87 and maximum unsupported
-//   gaps <= 0.49 pitch (the worst gap sits in the row adjacent to the blue
-//   selection, whose translucent overlay weakens the boundary valley without
-//   recoloring it enough to count as neutral occlusion).
-// - Real vertical lines measure coverage >= 0.78 on conclusive lines, but
-//   their gaps reach 1.06 pitch inside the selected row for boundary lines,
-//   so the vertical axis cannot enforce a sub-cell gap limit. Vertical
-//   protection therefore relies on coverage plus the strict horizontal
-//   validation: a fabricated lattice still needs continuous horizontal
-//   lines, and staggered vertical fragments in multi-row grids cover only
-//   ~1/rows..0.5 of the grid height per line.
+// measured with measureLineEvidence itself over all 29 verified large-box
+// captures, 6 OCR-review captures and 6 annotated grid captures — the
+// independent review of M4.5 reproduced these values):
+// - Real horizontal lines measure coverage >= 0.87 and maximum conclusive
+//   unsupported gaps <= 0.16 pitch. Real vertical lines measure coverage
+//   >= 0.78 with maximum conclusive gaps <= 0.13 pitch. (An earlier revision
+//   of this comment quoted 0.49/1.06 pitch gaps; those values conflated
+//   neutral occlusion gaps with conclusive unsupported gaps and did not
+//   reproduce. The vertical gap limit below is therefore symmetric with the
+//   horizontal one at 0.7 pitch — nearly 5x the measured worst 0.16 — and
+//   the asymmetry is gone.) The small-stash outer vertical boundary is still
+//   mostly occluded in captures whose last cell is selected (unmasked
+//   fraction ~0.03) and correctly stays inconclusive.
 // - Alternating one-cell fragments measure coverage <= 0.5 per line with
 //   gaps >= 1.0 pitch; single-cell fragments measure coverage <= 1/cols.
-// 0.65 coverage and 0.7-pitch horizontal gap sit between the two bands.
+// 0.65 coverage and 0.7-pitch gap sit between the two bands on both axes.
 // Lines occluded by the selection over most of the span (unmasked fraction
 // below 0.25, e.g. the outer boundary line of a one-row stash whose last
 // cell is selected) are inconclusive: blue occlusion is neutral and can
 // neither validate nor condemn them, but at least half of the lines on each
 // axis must be conclusive so a mostly-occluded lattice cannot slip through.
 const LATTICE_LINE_MIN_COVERAGE = 0.65
-const LATTICE_LINE_MAX_HORIZONTAL_GAP_PITCH = 0.7
+const LATTICE_LINE_MAX_GAP_PITCH = 0.7
 const LATTICE_LINE_CONCLUSIVE_UNMASKED_FRACTION = 0.25
 
 function validateAxisLineEvidence(
@@ -650,10 +651,7 @@ function validateAxisLineEvidence(
     }
     conclusive += 1
     if (evidence.coverage < LATTICE_LINE_MIN_COVERAGE) return false
-    if (
-      enforceGap &&
-      evidence.maxGapPx > pitch * LATTICE_LINE_MAX_HORIZONTAL_GAP_PITCH
-    ) {
+    if (enforceGap && evidence.maxGapPx > pitch * LATTICE_LINE_MAX_GAP_PITCH) {
       return false
     }
   }
@@ -827,11 +825,235 @@ function rowSupportProfile(
   return smooth(out, Math.max(2, Math.round(frame.height / 300)))
 }
 
-function inferChestKind(rows: number): DetectedGrid['kind'] {
+// Supported chest identity is exact row+column geometry, never rows alone:
+// the game catalog is exactly small-stash 1x6, small-wooden-box 3x6 and
+// large-wooden-box 8x6. Any other combination — including partial sublattices
+// such as a contiguous 3x2 subset of a damaged 3x6 lattice — is unknown and
+// must never start OCR.
+function inferChestKind(rows: number, cols: number): DetectedGrid['kind'] {
+  if (cols !== 6) return 'unknown'
   if (rows === 1) return 'small-stash'
   if (rows === 3) return 'small-wooden-box'
   if (rows === 8) return 'large-wooden-box'
   return 'unknown'
+}
+
+// Endpoint/extent consistency validation. In a real chest lattice the axes
+// are joined geometry: each vertical line's ink terminates at the outer
+// horizontal lattice lines, so the vertical ink extent must not continue
+// meaningfully past the first/last fitted horizontal lines — and vice versa.
+// In the periodic-content fabrication the fitted "horizontal lines" are the
+// inset top/bottom edges of item rectangles, so the genuine vertical lines
+// physically continue past them on both sides: the overshoot scales with the
+// item inset. The invariant is purely geometric — it never compares
+// luminance, so fill brightness and content texture are irrelevant, which is
+// exactly what the pixel-level discriminators cannot survive.
+//
+// Measurement: per line, the longest consecutive supported scanline run
+// overlapping the grid span is the line's ink extent; the overshoot is how
+// far that extent reaches beyond the first/last perpendicular lines,
+// normalized by pitch and maximized over lines. Corpus evidence measured
+// with this exact instrumentation over all 35 verified captures plus noise6,
+// 720p and 1440p resize variants: real lattices measure 0.00-0.02 pitch
+// overshoot on both axes in every capture (the lines really do terminate at
+// each other). Fabricated inset content edges measure 0.04-0.14 pitch,
+// scaling linearly with the inset. The 0.03 pitch limit rejects every
+// measured fabrication inset 4-12 in both missing-axis directions while
+// keeping a margin above the corpus worst 0.02; very small insets (< 3 px)
+// do not fabricate lattice lines in the first place because the edge spacing
+// falls outside the pitch chaining tolerance. Blue-occluded scanlines are
+// neutral: occlusion truncates the measured extent, which can only shrink
+// the overshoot, never fabricate it.
+const LATTICE_LINE_MAX_EXTENT_OVERSHOOT_PITCH = 0.03
+
+// Outside-bound lattice continuation: a partial sublattice must never be
+// promoted to a complete supported chest. If the measured lattice is truly
+// complete, the grid lines END at the outer boundary lines; if vertical line
+// evidence continues in the same grid rhythm beyond the top/bottom row lines
+// (or horizontal evidence beyond the left/right column lines), the candidate
+// is a crop of a larger lattice — for example the top row of a 3x6 box whose
+// second internal horizontal went missing, or the rightmost columns of a 3x6
+// lattice missing one internal vertical. Validation may reject but never
+// synthesizes geometry: the complete lattice either re-fits through the
+// normal evidence pipeline on its own merits or the structure is unknown.
+//
+// Measurement: for every fitted line on the axis, test ink support at
+// scanlines 0.25 and 0.5 pitch beyond the candidate bounds. Corpus positives
+// measure at most 1 of 7 lines supported (isolated content edges crossing
+// the probe scanline); the missing-horizontal review reproduction measures
+// 7/7 at every offset because the verticals genuinely continue. The probe
+// offsets stay well inside the would-be next cell (pitch * 0.5) so furniture
+// and panel edges far outside the grid do not matter; noise8 corpus variants
+// still measure <= 1/7. Rejection requires a majority of conclusive lines
+// continuing at BOTH probe offsets, which isolated noise/content edges
+// cannot produce. Blue-occluded scanlines are neutral.
+function axisContinuesBeyondBounds(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  boundStart: number,
+  boundEnd: number,
+  pitch: number,
+): boolean {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
+  const offsets = [0.25, 0.5]
+  for (const direction of [-1, 1] as const) {
+    let continuing = true
+    for (const offsetRatio of offsets) {
+      const across =
+        direction === -1
+          ? boundStart - offsetRatio * pitch
+          : boundEnd + offsetRatio * pitch
+      if (across < valleyArm + 1) {
+        continuing = false
+        break
+      }
+      const limit = axis === 'x' ? frame.height : frame.width
+      if (across > limit - valleyArm - 1) {
+        continuing = false
+        break
+      }
+      let supported = 0
+      let measurable = 0
+      for (const position of positions) {
+        let lineSupported = false
+        let lineMeasurable = false
+        for (let offset = -2; offset <= 2; offset += 1) {
+          const at = Math.round(position) + offset
+          const x = axis === 'x' ? at : across
+          const y = axis === 'x' ? across : at
+          const blueTouched =
+            sampleBlue(frame, x, y) ||
+            (axis === 'x'
+              ? sampleBlue(frame, at - valleyArm, y) ||
+                sampleBlue(frame, at + valleyArm, y)
+              : sampleBlue(frame, x, at - valleyArm) ||
+                sampleBlue(frame, x, at + valleyArm))
+          if (blueTouched) continue
+          lineMeasurable = true
+          const before =
+            axis === 'x'
+              ? brightness(frame, at - edgeDistance, y)
+              : brightness(frame, x, at - edgeDistance)
+          const after =
+            axis === 'x'
+              ? brightness(frame, at + edgeDistance, y)
+              : brightness(frame, x, at + edgeDistance)
+          const center =
+            axis === 'x' ? brightness(frame, at, y) : brightness(frame, x, at)
+          const valleyBefore =
+            axis === 'x'
+              ? brightness(frame, at - valleyArm, y)
+              : brightness(frame, x, at - valleyArm)
+          const valleyAfter =
+            axis === 'x'
+              ? brightness(frame, at + valleyArm, y)
+              : brightness(frame, x, at + valleyArm)
+          const valleyDark =
+            Math.min(before, after) - center >= 12 ||
+            Math.min(valleyBefore, valleyAfter) - center >= 12
+          if (Math.abs(after - before) >= 16 || valleyDark) {
+            lineSupported = true
+          }
+        }
+        if (lineMeasurable) {
+          measurable += 1
+          if (lineSupported) supported += 1
+        }
+      }
+      // A majority of the measurable lines must continue at this scanline.
+      if (measurable === 0 || supported * 2 <= measurable) {
+        continuing = false
+        break
+      }
+    }
+    if (continuing) return true
+  }
+  return false
+}
+
+function measureExtentOvershoot(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  boundStart: number,
+  boundEnd: number,
+  pitch: number,
+): number {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
+  const scanPadding = pitch
+  const limit = axis === 'x' ? frame.height : frame.width
+  const scan0 = Math.max(0, Math.floor(boundStart - scanPadding))
+  const scan1 = Math.min(limit, Math.ceil(boundEnd + scanPadding))
+  let worst = 0
+  for (const position of positions) {
+    const supportAt = (across: number): boolean => {
+      for (let offset = -2; offset <= 2; offset += 1) {
+        const at = Math.round(position) + offset
+        const x = axis === 'x' ? at : across
+        const y = axis === 'x' ? across : at
+        const blueTouched =
+          sampleBlue(frame, x, y) ||
+          (axis === 'x'
+            ? sampleBlue(frame, at - valleyArm, y) ||
+              sampleBlue(frame, at + valleyArm, y)
+            : sampleBlue(frame, x, at - valleyArm) ||
+              sampleBlue(frame, x, at + valleyArm))
+        if (blueTouched) continue
+        const before =
+          axis === 'x'
+            ? brightness(frame, at - edgeDistance, y)
+            : brightness(frame, x, at - edgeDistance)
+        const after =
+          axis === 'x'
+            ? brightness(frame, at + edgeDistance, y)
+            : brightness(frame, x, at + edgeDistance)
+        const center =
+          axis === 'x' ? brightness(frame, at, y) : brightness(frame, x, at)
+        const valleyBefore =
+          axis === 'x'
+            ? brightness(frame, at - valleyArm, y)
+            : brightness(frame, x, at - valleyArm)
+        const valleyAfter =
+          axis === 'x'
+            ? brightness(frame, at + valleyArm, y)
+            : brightness(frame, x, at + valleyArm)
+        const valleyDark =
+          Math.min(before, after) - center >= 12 ||
+          Math.min(valleyBefore, valleyAfter) - center >= 12
+        if (Math.abs(after - before) >= 16 || valleyDark) return true
+      }
+      return false
+    }
+    const runs: [number, number][] = []
+    let open: number | null = null
+    for (let across = scan0; across < scan1; across += 1) {
+      if (supportAt(across)) {
+        if (open === null) open = across
+      } else if (open !== null) {
+        runs.push([open, across - 1])
+        open = null
+      }
+    }
+    if (open !== null) runs.push([open, scan1 - 1])
+    let bestRun: [number, number] | null = null
+    let bestOverlap = 0
+    for (const run of runs) {
+      const overlap = Math.min(run[1], boundEnd) - Math.max(run[0], boundStart)
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap
+        bestRun = run
+      }
+    }
+    if (bestRun === null) continue
+    const overshoot = Math.max(boundStart - bestRun[0], bestRun[1] - boundEnd)
+    worst = Math.max(worst, overshoot / pitch)
+  }
+  return worst
 }
 
 function linesBounds(
@@ -1091,7 +1313,7 @@ export function detectChestGrid(
       firstY + 2,
       lastY - 1,
       horizontal.pitch,
-      false,
+      true,
     )
   ) {
     return null
@@ -1111,6 +1333,54 @@ export function detectChestGrid(
   if (pitchRatio < 0.55 || pitchRatio > 1.8) {
     return null
   }
+
+  // Endpoint/extent consistency validation: the vertical ink extent must
+  // terminate at the outer horizontal lines and vice versa. Fabricated
+  // content edges sit inset inside cells, so the genuine perpendicular lines
+  // physically continue past them — a luminance-free geometric invariant.
+  if (
+    measureExtentOvershoot(
+      frame,
+      'x',
+      extendedVertical.positions,
+      firstY,
+      lastY,
+      horizontal.pitch,
+    ) > LATTICE_LINE_MAX_EXTENT_OVERSHOOT_PITCH
+  ) {
+    return null
+  }
+
+  // Completeness validation: lattice evidence continuing past the inferred
+  // outer bounds in the same grid rhythm means the candidate is a partial
+  // sublattice of a larger structure, never a complete chest. This rejects
+  // row-shrunk and column-shrunk promotions (a 3x6 lattice missing one
+  // internal horizontal must not become a small-stash top row, and one
+  // missing one internal vertical must not become a contiguous subset)
+  // regardless of whether the shrunken dimensions coincidentally match a
+  // supported format. Validation fails closed: it only rejects, it never
+  // expands or synthesizes lines.
+  if (
+    axisContinuesBeyondBounds(
+      frame,
+      'x',
+      extendedVertical.positions,
+      firstY,
+      lastY,
+      horizontal.pitch,
+    ) ||
+    axisContinuesBeyondBounds(
+      frame,
+      'y',
+      horizontal.positions,
+      firstX,
+      lastX,
+      extendedVertical.pitch,
+    )
+  ) {
+    return null
+  }
+
   const bounds = linesBounds(extendedVertical.positions, horizontal.positions)
   if (bounds === null) return null
   const width = bounds.x1 - bounds.x0
@@ -1139,7 +1409,7 @@ export function detectChestGrid(
   )
 
   return {
-    kind: inferChestKind(rows),
+    kind: inferChestKind(rows, cols),
     rows,
     cols,
     format: `${rows}x${cols}`,
