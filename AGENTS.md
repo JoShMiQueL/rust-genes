@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Operational guide for agents working on `rewrite/2027-tanstack`.
+Operational guide for agents working on this repository.
 
 ## Toolchain
 
@@ -34,27 +34,26 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 - Every task must be self-contained: goal, enough context, likely files/areas, constraints, acceptance criteria and verification. Chain dependencies with `--needs` or document them in the task text.
 - Workers always run in fresh contexts. Never reopen or reuse finished workers, even on the same milestone; create a new task and worker for additional work.
 - The orchestrator assigns tasks deliberately; do not let multiple workers self-claim code changes that can collide. `claim` self-assignment is only acceptable for research or clearly independent tasks.
-- Sequential work on this branch may use the current workspace with a fresh worker. Use separate worktrees and merge explicitly for PRs, parallel or experimental work with collision risk.
+- Sequential work may use the current workspace with a fresh worker. Use separate worktrees and merge explicitly for PRs, parallel or experimental work with collision risk.
 - Board queues and coordinates; it does not dispatch. The chat/orchestrator starts fresh workers with `worker-start` when a task is ready and verifies results before reporting to the user.
 - Permanent architecture, tooling or workflow decisions must also live here or in `README.md`; the Board log does not replace repo docs.
 
 ## Branches, PRs and merge policy
 
-- Task branches: `task/<board-id>-slug` (e.g. `task/373-github-pr-workflow`). Task PRs target `rewrite/2027-tanstack`, never `main` or `master`.
-- `rewrite/2027-tanstack` is the current temporary integration branch; each implementation task is a small branch + PR against it.
-- `master` is historical/reference only; it receives no task PRs and is not an active development base.
-- `main` is reserved for future stable/public integration; do not create it yet. The final integration-to-`main` merge is a release checkpoint after incremental small-PR review; a permanent `develop`/integration branch may be added later if needed.
-- Direct commits to the integration branch are reserved for bootstrap/emergencies; the normal path is branch + PR.
+- Branch roles: task branches (`task/<board-id>-slug`, e.g. `task/373-github-pr-workflow`), the active integration branch, the future stable/release branch, and the historical/reference branch. Task PRs target the active integration branch, never the stable/release or historical branch.
+- Current mapping: `rewrite/2027-tanstack` is the current active integration branch; `main` is reserved for future stable/public integration (do not create it yet); `master` is historical/reference only and is not an active development base.
+- Each implementation task is a small branch + PR against the active integration branch. The final active-integration-to-stable merge is a release checkpoint after incremental small-PR review; a permanent `develop`/integration branch may be added later if needed.
+- Direct commits to the active integration branch are reserved for bootstrap/emergencies; the normal path is branch + PR.
 - Normal PR merges use merge commits unless the owner explicitly says otherwise; no squash/rebase by default. Merges are serial and require green CI + fresh review + owner/orchestrator decision.
-- Implementer worker: fresh context, clean commits, push branch, open PR against `rewrite/2027-tanstack`, never merge.
+- Implementer worker: fresh context, clean commits, push branch, open PR against the active integration branch, never merge.
 - After a PR opens, the orchestrator starts a completely fresh reviewer who only gets the PR number/link and reviews diff, tests and adherence to `AGENTS.md`/`README.md` without the implementer's reasoning.
 - Reviewer: read-only; does not edit files, commit, push, merge, approve on the user's behalf (the same user cannot approve their own PR), or change repo settings. Reports approve/request-changes or comments via the worker channel. May use `gh pr view/diff/checks/checkout <n>` in its own fresh worktree (never the implementer's) and run local verification there.
-- After a merge, rebase remaining branches onto integration and repeat checks. Delete used worktrees and branches when done.
-- CI (`.github/workflows/ci.yml`) runs `bun run format`, `bun run lint`, `bun run typecheck`, `bun test` and `bun run build` on every PR/push to `rewrite/2027-tanstack`.
+- After a merge, rebase remaining branches onto the active integration branch and repeat checks. Delete used worktrees and branches when done.
+- CI (`.github/workflows/ci.yml`) runs `bun run format`, `bun run lint`, `bun run typecheck`, `bun test` and `bun run build` on every PR/push to the active integration branch.
 
 ## Branch protection
 
-- Active on `rewrite/2027-tanstack` in `JoShMiQueL/rust-genes` (public repo) with owner approval: required check `verify` with `strict: true`, required PR reviews with `required_approving_review_count: 0` and `dismiss_stale_reviews: true`, `enforce_admins: false`, force pushes and deletions disabled.
+- Enabled on the active integration branch in `JoShMiQueL/rust-genes` (public repo) with owner approval: required check `verify` with `strict: true`, required PR reviews with `required_approving_review_count: 0` and `dismiss_stale_reviews: true`, `enforce_admins: false`, force pushes and deletions disabled.
 - Agents must not change this configuration; any change requires owner decision. Merge gating also remains procedural: green CI + fresh internal review + owner/orchestrator decision.
 
 ## CodeRabbit
