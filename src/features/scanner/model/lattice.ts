@@ -1,0 +1,545 @@
+import type { PixelFrame } from './types'
+import { type DetectedGrid, type GridBounds } from './types'
+
+export interface GridDetectionOptions {
+  readonly x0Ratio?: number
+  readonly x1Ratio?: number
+  readonly y0Ratio?: number
+  readonly y1Ratio?: number
+  readonly minRows?: number
+  readonly maxRows?: number
+  readonly minCols?: number
+  readonly maxCols?: number
+}
+
+interface ProfilePeak {
+  readonly position: number
+  readonly strength: number
+}
+
+interface LatticeFit {
+  readonly positions: readonly number[]
+  readonly pitch: number
+  readonly score: number
+  readonly meanError: number
+}
+
+function brightness(frame: PixelFrame, x: number, y: number): number {
+  const xx = Math.max(0, Math.min(frame.width - 1, Math.round(x)))
+  const yy = Math.max(0, Math.min(frame.height - 1, Math.round(y)))
+  const offset = (yy * frame.width + xx) * 4
+  const red = frame.data[offset] ?? 0
+  const green = frame.data[offset + 1] ?? 0
+  const blue = frame.data[offset + 2] ?? 0
+  return (red + green + blue) / 3
+}
+
+function smooth(values: Float32Array, radius: number): Float32Array {
+  const out = new Float32Array(values.length)
+  for (let index = 0; index < values.length; index += 1) {
+    let total = 0
+    let count = 0
+    for (let delta = -radius; delta <= radius; delta += 1) {
+      const at = index + delta
+      if (at >= 0 && at < values.length) {
+        total += values[at] ?? 0
+        count += 1
+      }
+    }
+    out[index] = count === 0 ? 0 : total / count
+  }
+  return out
+}
+
+function edgeProfile(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  lineStart: number,
+  lineEnd: number,
+  acrossStart: number,
+  acrossEnd: number,
+): Float32Array {
+  const size = axis === 'x' ? frame.width : frame.height
+  const values = new Float32Array(size)
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const acrossLength = Math.max(1, acrossEnd - acrossStart)
+  const acrossStep = Math.max(1, Math.floor(acrossLength / 360))
+  const start = Math.max(edgeDistance, Math.floor(lineStart))
+  const end = Math.min(size - edgeDistance - 1, Math.ceil(lineEnd))
+
+  for (let position = start; position <= end; position += 1) {
+    let total = 0
+    let count = 0
+    for (
+      let across = Math.floor(acrossStart);
+      across < acrossEnd;
+      across += acrossStep
+    ) {
+      const before =
+        axis === 'x'
+          ? brightness(frame, position - edgeDistance, across)
+          : brightness(frame, across, position - edgeDistance)
+      const after =
+        axis === 'x'
+          ? brightness(frame, position + edgeDistance, across)
+          : brightness(frame, across, position + edgeDistance)
+      total += Math.min(90, Math.abs(after - before))
+      count += 1
+    }
+    values[position] = count === 0 ? 0 : total / count
+  }
+
+  return smooth(values, Math.max(1, Math.round(scale / 500)))
+}
+
+function rawPeaks(profile: Float32Array): ProfilePeak[] {
+  const peaks: ProfilePeak[] = []
+  for (let index = 1; index < profile.length - 1; index += 1) {
+    const strength = profile[index] ?? 0
+    if (
+      strength > 0 &&
+      strength >= (profile[index - 1] ?? 0) &&
+      strength >= (profile[index + 1] ?? 0)
+    ) {
+      peaks.push({ position: index, strength })
+    }
+  }
+  return peaks
+}
+
+function usefulPeaks(
+  profile: Float32Array,
+  start: number,
+  end: number,
+  minimumDistance: number,
+): ProfilePeak[] {
+  const candidates = rawPeaks(profile).filter(
+    (peak) => peak.position >= start && peak.position <= end,
+  )
+  const strongest = candidates.reduce(
+    (maximum, peak) => Math.max(maximum, peak.strength),
+    0,
+  )
+  if (strongest <= 0) return []
+  const threshold = strongest * 0.12
+  const byStrength = candidates
+    .filter((peak) => peak.strength >= threshold)
+    .sort((a, b) => b.strength - a.strength)
+  const picked: ProfilePeak[] = []
+  for (const peak of byStrength) {
+    if (
+      picked.every(
+        (other) => Math.abs(other.position - peak.position) >= minimumDistance,
+      )
+    ) {
+      picked.push(peak)
+    }
+  }
+  return picked.sort((a, b) => a.position - b.position)
+}
+
+function pitchCandidates(
+  peaks: readonly ProfilePeak[],
+  minimumPitch: number,
+  maximumPitch: number,
+): number[] {
+  const votes = new Map<number, number>()
+  for (let left = 0; left < peaks.length; left += 1) {
+    const a = peaks[left]
+    if (!a) continue
+    for (let right = left + 1; right < peaks.length; right += 1) {
+      const b = peaks[right]
+      if (!b) continue
+      const distance = b.position - a.position
+      for (let divisor = 1; divisor <= 4; divisor += 1) {
+        const pitch = distance / divisor
+        if (pitch < minimumPitch || pitch > maximumPitch) continue
+        const key = Math.round(pitch)
+        const weight = Math.sqrt(a.strength * b.strength) / (divisor * divisor)
+        votes.set(key, (votes.get(key) ?? 0) + weight)
+      }
+    }
+  }
+
+  const smoothed = new Map<number, number>()
+  for (const [pitch, weight] of votes) {
+    for (let delta = -2; delta <= 2; delta += 1) {
+      const at = pitch + delta
+      smoothed.set(at, (smoothed.get(at) ?? 0) + weight / (1 + Math.abs(delta)))
+    }
+  }
+  return [...smoothed.entries()]
+    .filter(([pitch]) => pitch >= minimumPitch && pitch <= maximumPitch)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([pitch]) => pitch)
+}
+
+function extendChain(
+  seed: ProfilePeak,
+  peaks: readonly ProfilePeak[],
+  pitch: number,
+  direction: 1 | -1,
+  tolerance: number,
+): ProfilePeak[] {
+  const out: ProfilePeak[] = []
+  let current = seed.position
+  for (let guard = 0; guard < 32; guard += 1) {
+    let best: ProfilePeak | null = null
+    let bestCost = Number.POSITIVE_INFINITY
+    for (const peak of peaks) {
+      const delta = (peak.position - current) * direction
+      if (delta <= 0) continue
+      const error = Math.abs(delta - pitch)
+      if (error > tolerance) continue
+      const cost = error - peak.strength * 0.002
+      if (cost < bestCost) {
+        best = peak
+        bestCost = cost
+      }
+    }
+    if (best === null) break
+    out.push(best)
+    current = best.position
+  }
+  return out
+}
+
+function chainPeaks(
+  peaks: readonly ProfilePeak[],
+  pitch: number,
+  minimumLines: number,
+  maximumLines: number,
+): LatticeFit | null {
+  const tolerance = Math.max(3, pitch * 0.09)
+  let best: LatticeFit | null = null
+
+  for (const seed of peaks) {
+    const forward = extendChain(seed, peaks, pitch, 1, tolerance)
+    const backward = extendChain(seed, peaks, pitch, -1, tolerance).reverse()
+    const chain = [...backward, seed, ...forward]
+
+    for (let start = 0; start < chain.length; start += 1) {
+      let strengthTotal = 0
+      for (
+        let length = 1;
+        start + length <= chain.length && length <= maximumLines;
+        length += 1
+      ) {
+        const tail = chain[start + length - 1]
+        if (!tail) continue
+        strengthTotal += tail.strength
+        if (length < minimumLines) continue
+        const positions = chain
+          .slice(start, start + length)
+          .map((peak) => peak.position)
+        const spacings: number[] = []
+        for (let index = 1; index < positions.length; index += 1) {
+          const current = positions[index]
+          const previous = positions[index - 1]
+          if (current !== undefined && previous !== undefined) {
+            spacings.push(current - previous)
+          }
+        }
+        if (spacings.length === 0) continue
+        const measuredPitch =
+          spacings.reduce((total, value) => total + value, 0) / spacings.length
+        const maximumDeviation = spacings.reduce(
+          (maximum, value) =>
+            Math.max(maximum, Math.abs(value - measuredPitch)),
+          0,
+        )
+        if (maximumDeviation > tolerance * 1.5) continue
+        const meanError =
+          spacings.reduce(
+            (total, value) => total + Math.abs(value - measuredPitch),
+            0,
+          ) / spacings.length
+        const regularity = Math.max(
+          0.25,
+          1 - maximumDeviation / Math.max(1, tolerance * 1.8),
+        )
+        const score =
+          strengthTotal *
+          Math.pow(length, 1.45) *
+          regularity *
+          (1 - Math.min(0.5, meanError / measuredPitch))
+        if (best === null || score > best.score) {
+          best = {
+            positions,
+            pitch: measuredPitch,
+            score,
+            meanError,
+          }
+        }
+      }
+    }
+  }
+  return best
+}
+
+function fitLattice(
+  profile: Float32Array,
+  start: number,
+  end: number,
+  minimumPitch: number,
+  maximumPitch: number,
+  minimumLines: number,
+  maximumLines: number,
+): LatticeFit | null {
+  const minimumDistance = Math.max(4, minimumPitch * 0.45)
+  const peaks = usefulPeaks(profile, start, end, minimumDistance)
+  if (peaks.length < minimumLines) return null
+  const pitches = pitchCandidates(peaks, minimumPitch, maximumPitch)
+  let best: LatticeFit | null = null
+  for (const pitch of pitches) {
+    const candidate = chainPeaks(peaks, pitch, minimumLines, maximumLines)
+    if (candidate !== null && (best === null || candidate.score > best.score)) {
+      best = candidate
+    }
+  }
+  return best
+}
+
+function measureContinuityAtOffset(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  acrossStart: number,
+  acrossEnd: number,
+  edgeDistance: number,
+  acrossStep: number,
+  lineOffset: number,
+): number {
+  const threshold = 16
+  let longest = 0
+  let current = 0
+
+  for (
+    let across = Math.floor(acrossStart);
+    across < acrossEnd;
+    across += acrossStep
+  ) {
+    let supportedLines = 0
+    for (const position of positions) {
+      const at = Math.round(position) + lineOffset
+      const before =
+        axis === 'x'
+          ? brightness(frame, at - edgeDistance, across)
+          : brightness(frame, across, at - edgeDistance)
+      const after =
+        axis === 'x'
+          ? brightness(frame, at + edgeDistance, across)
+          : brightness(frame, across, at + edgeDistance)
+      if (Math.abs(after - before) >= threshold) supportedLines += 1
+    }
+    if (supportedLines / Math.max(1, positions.length) >= 0.5) {
+      current += acrossStep
+      longest = Math.max(longest, current)
+    } else {
+      current = 0
+    }
+  }
+  return longest
+}
+
+function measureLineContinuity(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  acrossStart: number,
+  acrossEnd: number,
+): { readonly longest: number; readonly samples: number } {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const acrossLength = Math.max(1, acrossEnd - acrossStart)
+  const acrossStep = Math.max(1, Math.floor(acrossLength / 280))
+  const searchRadius = edgeDistance + 1
+  let longest = 0
+  for (let offset = -searchRadius; offset <= searchRadius; offset += 1) {
+    longest = Math.max(
+      longest,
+      measureContinuityAtOffset(
+        frame,
+        axis,
+        positions,
+        acrossStart,
+        acrossEnd,
+        edgeDistance,
+        acrossStep,
+        offset,
+      ),
+    )
+  }
+  return {
+    longest,
+    samples: Math.ceil(acrossLength / acrossStep),
+  }
+}
+
+function inferChestKind(rows: number): DetectedGrid['kind'] {
+  if (rows === 1) return 'small-stash'
+  if (rows === 3) return 'small-wooden-box'
+  if (rows === 8) return 'large-wooden-box'
+  return 'unknown'
+}
+
+function linesBounds(
+  xLines: readonly number[],
+  yLines: readonly number[],
+): GridBounds | null {
+  const x0 = xLines[0]
+  const x1 = xLines[xLines.length - 1]
+  const y0 = yLines[0]
+  const y1 = yLines[yLines.length - 1]
+  if (
+    x0 === undefined ||
+    x1 === undefined ||
+    y0 === undefined ||
+    y1 === undefined
+  ) {
+    return null
+  }
+  return { x0, x1, y0, y1 }
+}
+
+export function detectChestGrid(
+  frame: PixelFrame,
+  options: GridDetectionOptions = {},
+): DetectedGrid | null {
+  if (frame.width < 24 || frame.height < 24) return null
+  if (frame.data.length !== frame.width * frame.height * 4) return null
+
+  const x0 = Math.floor(frame.width * (options.x0Ratio ?? 0.52))
+  const x1 = Math.ceil(frame.width * (options.x1Ratio ?? 0.985))
+  const y0 = Math.floor(frame.height * (options.y0Ratio ?? 0.08))
+  const y1 = Math.ceil(frame.height * (options.y1Ratio ?? 0.995))
+  const verticalScanY0 = Math.floor(frame.height * 0.2)
+  const verticalScanY1 = y1
+  const minimumPitch = Math.max(12, Math.round(frame.height * 0.032))
+  const maximumPitch = Math.max(
+    minimumPitch + 2,
+    Math.round(frame.height * 0.17),
+  )
+  const minimumCols = Math.max(1, options.minCols ?? 2)
+  const maximumCols = Math.max(minimumCols, options.maxCols ?? 12)
+  const minimumRows = Math.max(1, options.minRows ?? 1)
+  const maximumRows = Math.max(minimumRows, options.maxRows ?? 10)
+
+  const verticalProfile = edgeProfile(
+    frame,
+    'x',
+    x0,
+    x1,
+    verticalScanY0,
+    verticalScanY1,
+  )
+  const vertical = fitLattice(
+    verticalProfile,
+    x0,
+    x1,
+    minimumPitch,
+    maximumPitch,
+    minimumCols + 1,
+    maximumCols + 1,
+  )
+  if (vertical === null) return null
+  const verticalContinuity = measureLineContinuity(
+    frame,
+    'x',
+    vertical.positions,
+    verticalScanY0,
+    verticalScanY1,
+  )
+  if (verticalContinuity.longest < Math.max(10, vertical.pitch * 0.65)) {
+    return null
+  }
+
+  const firstX = vertical.positions[0]
+  const lastX = vertical.positions[vertical.positions.length - 1]
+  if (firstX === undefined || lastX === undefined) return null
+  const horizontalProfile = edgeProfile(
+    frame,
+    'y',
+    y0,
+    y1,
+    firstX + 2,
+    lastX - 1,
+  )
+  const horizontal = fitLattice(
+    horizontalProfile,
+    y0,
+    y1,
+    minimumPitch,
+    maximumPitch,
+    minimumRows + 1,
+    maximumRows + 1,
+  )
+  if (horizontal === null) return null
+  const horizontalContinuity = measureLineContinuity(
+    frame,
+    'y',
+    horizontal.positions,
+    firstX + 2,
+    lastX - 1,
+  )
+  if (horizontalContinuity.longest < Math.max(10, horizontal.pitch * 0.65)) {
+    return null
+  }
+
+  const rows = horizontal.positions.length - 1
+  const cols = vertical.positions.length - 1
+  if (
+    rows < minimumRows ||
+    rows > maximumRows ||
+    cols < minimumCols ||
+    cols > maximumCols
+  ) {
+    return null
+  }
+
+  const pitchRatio = vertical.pitch / horizontal.pitch
+  if (pitchRatio < 0.55 || pitchRatio > 1.8) return null
+  const bounds = linesBounds(vertical.positions, horizontal.positions)
+  if (bounds === null) return null
+  const width = bounds.x1 - bounds.x0
+  const height = bounds.y1 - bounds.y0
+  if (width < minimumPitch || height < minimumPitch * 0.6) return null
+
+  const verticalError = Math.max(0, vertical.meanError - 1.5) / vertical.pitch
+  const horizontalError =
+    Math.max(0, horizontal.meanError - 1.5) / horizontal.pitch
+  const confidence = Math.max(
+    0,
+    Math.min(
+      1,
+      (1 - (verticalError + horizontalError) / 2) *
+        Math.min(
+          1,
+          Math.min(
+            verticalContinuity.longest / Math.max(1, vertical.pitch),
+            horizontalContinuity.longest / Math.max(1, horizontal.pitch),
+          ) / 0.8,
+        ),
+    ),
+  )
+
+  return {
+    kind: inferChestKind(rows),
+    rows,
+    cols,
+    format: `${rows}x${cols}`,
+    xLines: vertical.positions.map((position) => Math.round(position)),
+    yLines: horizontal.positions.map((position) => Math.round(position)),
+    bounds: {
+      x0: Math.round(bounds.x0),
+      x1: Math.round(bounds.x1),
+      y0: Math.round(bounds.y0),
+      y1: Math.round(bounds.y1),
+    },
+    pitchX: vertical.pitch,
+    pitchY: horizontal.pitch,
+    confidence,
+  }
+}
