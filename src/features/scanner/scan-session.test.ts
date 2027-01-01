@@ -577,6 +577,26 @@ describe('ScanSession', () => {
     session.dispose()
   })
 
+  test('does not record OCR errors for an already-interrupted sighting', async () => {
+    let rejectOcr: (error: Error) => void = () => undefined
+    const engine: ScanOcrEngine = {
+      recognize: () =>
+        new Promise((_resolve, reject) => {
+          rejectOcr = reject
+        }),
+    }
+    const session = new ScanSession({ ocr: engine })
+    const frame = blankFrame()
+    const plant = structureWithCell(1, 1)
+
+    session.observeFrame(frame, plant, 0)
+    session.observeFrame(frame, { grid: fakeGrid(), selectedCell: null }, 0)
+    rejectOcr(new Error('late boom'))
+    await session.whenIdle()
+    expect(session.getState().scanError).toBeNull()
+    session.dispose()
+  })
+
   test('records scan errors without crashing the pump', async () => {
     let fail = true
     const engine: ScanOcrEngine = {

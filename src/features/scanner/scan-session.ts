@@ -92,13 +92,14 @@ interface ReadingProvenance {
 //   ticks are never blocked by OCR; ticks that arrive mid-cycle skip starting
 //   a new one and there is no queue.
 // - OCR results are validated on return: they are discarded when the scan
-//   session was reset, the capture source changed generation, or the
-//   continuous sighting of the selected cell was interrupted since the
-//   request was issued. Interruption is tracked with a sighting epoch that
-//   increments on every visibility transition (cell lost, cell moved, grid
-//   lost, sighting resumed), so a result is discarded even when the same
-//   row/col is visible again by the time OCR resolves: the captured frame
-//   may no longer correspond to the current inventory contents.
+//   session was reset, the capture generation changed through a source
+//   start/stop/loss/switch, or the continuous sighting of the selected cell
+//   was interrupted since the request was issued. Interruption is tracked
+//   with a sighting epoch that increments on every visibility transition
+//   (cell lost, cell moved, grid lost, explicit source-loss observation,
+//   sighting resumed), so a result is discarded even when the same row/col
+//   is visible again by the time OCR resolves: the captured frame may no
+//   longer correspond to the current inventory contents.
 // - Completed readings are bound to the sighting epoch in which their OCR
 //   evidence was produced. Once the sighting is interrupted, the reading is
 //   permanently stale: it never feeds stability, acceptance, duplicate
@@ -239,9 +240,10 @@ export class ScanSession {
     })
   }
 
-  // Capture switches invalidate in-flight OCR and reset pending stability,
-  // but accepted keys and events survive: they are the user's session haul,
-  // not a property of one capture source.
+  // Capture lifecycle changes (start, stop, source loss and source switch)
+  // invalidate in-flight OCR and reset pending stability, but accepted keys
+  // and events survive: they are the user's session haul, not a property of
+  // one capture source.
   private invalidateCapture(): void {
     this.generation += 1
     this.reading = null
@@ -336,9 +338,7 @@ export class ScanSession {
       if (!stillCurrent()) return
       geneText = geneResult.text
     } catch (error) {
-      if (!this.disposed && this.generation === generation) {
-        this.recordError(error)
-      }
+      if (stillCurrent()) this.recordError(error)
       return
     }
 
@@ -371,9 +371,7 @@ export class ScanSession {
         quantityText = quantityResult.text
         quantity = parseScanText('', quantityResult.text).quantity
       } catch (error) {
-        if (!this.disposed && this.generation === generation) {
-          this.recordError(error)
-        }
+        if (stillCurrent()) this.recordError(error)
         return
       }
       // Oracle behavior: an occupied cell with no readable quantity is a

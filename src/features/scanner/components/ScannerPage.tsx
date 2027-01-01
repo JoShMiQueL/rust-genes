@@ -16,6 +16,7 @@ import {
 } from '../scanner-controller'
 import { ScannerOcrClient } from '../ocr/ocr-client'
 import { ScanSession } from '../scan-session'
+import { connectScanSessionToController } from '../scan-session-wiring'
 import { ScanAudioFeedback } from '../scan-audio'
 import '../scanner.css'
 
@@ -136,21 +137,12 @@ function ScannerView({
     audio.setMuted(muted)
   }, [audio, muted])
 
-  // Feed every completed structural scan into the scan-reading pump. The
-  // controller state changes for many reasons; frameCount increments exactly
-  // once per scanned frame, which is the tick the stability machine counts.
-  useEffect(() => {
-    let lastFrameCount = controller.getState().frameCount
-    return controller.subscribe((current) => {
-      if (current.frameCount === lastFrameCount) return
-      lastFrameCount = current.frameCount
-      session.observeFrame(
-        current.frame,
-        current.structure,
-        current.captureGeneration,
-      )
-    })
-  }, [controller, session])
+  // Feed completed structural scans and source-loss interruptions into the
+  // scan-reading pump through the production wiring helper.
+  useEffect(
+    () => connectScanSessionToController(controller, session),
+    [controller, session],
+  )
 
   useEffect(() => {
     const canvas = previewRef.current
