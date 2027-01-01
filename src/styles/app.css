@@ -871,6 +871,11 @@ p {
    Each modifier replaces only the item-card background paint; interactive
    states (border/outline/inset ring) are inherited from .item-card so the
    comparison stays about the gradient treatment alone. */
+.posterized-refine-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.25rem;
+}
 
 /* Baseline alias: the smooth current gradient, restated for labelling. */
 .item-card--smooth {
@@ -894,6 +899,80 @@ p {
     #32322e 75%,
     #2b2b28 75%,
     #2b2b28 100%
+  );
+}
+
+/* B1 tonal-close refinement: the same four broad spatial bands as the control,
+   but with smaller adjacent tonal jumps for a less abrupt transition. */
+.item-card--posterized-tonal-close {
+  background: linear-gradient(
+    180deg,
+    #383836 0%,
+    #383836 25%,
+    #353533 25%,
+    #353533 50%,
+    #323230 50%,
+    #323230 75%,
+    #2e2e2b 75%,
+    #2e2e2b 100%
+  );
+}
+
+/* B2 spatial-close refinement: ten narrower hard steps spanning nearly the
+   same endpoints as the control, so the stepping rhythm is finer while the
+   original contrast family remains recognizable. */
+.item-card--posterized-spatial-close {
+  background: linear-gradient(
+    180deg,
+    #42423e 0%,
+    #42423e 10%,
+    #3f3f3b 10%,
+    #3f3f3b 20%,
+    #3d3d39 20%,
+    #3d3d39 30%,
+    #3a3a37 30%,
+    #3a3a37 40%,
+    #383835 40%,
+    #383835 50%,
+    #363633 50%,
+    #363633 60%,
+    #343431 60%,
+    #343431 70%,
+    #32322f 70%,
+    #32322f 80%,
+    #2e2e2c 80%,
+    #2e2e2c 90%,
+    #2b2b28 90%,
+    #2b2b28 100%
+  );
+}
+
+/* B3 combined refinement: reference-like low-range quantization. Ten close
+   plateaus span only RGB(56,56,54) to RGB(46,46,43), with mostly 1-unit
+   adjacent jumps, producing subtle stepped plateaus rather than stripes. */
+.item-card--posterized-soft-close {
+  background: linear-gradient(
+    180deg,
+    #383836 0%,
+    #383836 10%,
+    #373735 10%,
+    #373735 20%,
+    #363634 20%,
+    #363634 30%,
+    #353533 30%,
+    #353533 40%,
+    #343432 40%,
+    #343432 50%,
+    #333331 50%,
+    #333331 60%,
+    #323230 60%,
+    #323230 70%,
+    #31312f 70%,
+    #31312f 80%,
+    #302f2d 80%,
+    #302f2d 90%,
+    #2e2e2b 90%,
+    #2e2e2b 100%
   );
 }
 

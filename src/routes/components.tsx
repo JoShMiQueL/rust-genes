@@ -7,19 +7,48 @@ export const Route = createFileRoute('/components')({
   component: ComponentsPage,
 })
 
-const gradientVariants = [
-  {
-    key: 'smooth',
-    label: 'A · smooth baseline',
-    modifier: 'item-card--smooth',
-    copy: 'Current continuous gradient (#40403D → #2E2E2A). Control specimen: the diffuse look the owner wants to move away from.',
-  },
+type GradientVariant = {
+  readonly key: string
+  readonly label: string
+  readonly modifier: string
+  readonly copy: string
+}
+
+const smoothGradientVariant = {
+  key: 'smooth',
+  label: 'A · smooth baseline',
+  modifier: 'item-card--smooth',
+  copy: 'Current continuous gradient (#40403D → #2E2E2A). Control specimen: the diffuse look the owner wants to move away from.',
+} as const
+
+const posterizedRefinementVariants = [
   {
     key: 'posterized',
-    label: 'B · posterized steps',
+    label: 'B · original broad steps (control)',
     modifier: 'item-card--posterized',
-    copy: 'Posterized/stepped gradient: four broad discrete tonal bands with hard stops, no interpolation between them. Tests chunky vertical stepping.',
+    copy: 'Control: four broad tonal bands with the strongest adjacent jumps. Owner feedback: closest direction, but too abrupt and too widely spaced.',
   },
+  {
+    key: 'posterized-tonal-close',
+    label: 'B1 · tonal-close broad steps',
+    modifier: 'item-card--posterized-tonal-close',
+    copy: 'Keeps four broad bands, but reduces adjacent jumps to roughly 3 RGB units inside the reference tile’s narrow warm-neutral tonal range.',
+  },
+  {
+    key: 'posterized-spatial-close',
+    label: 'B2 · spatially-close narrow steps',
+    modifier: 'item-card--posterized-spatial-close',
+    copy: 'Keeps the original contrast family and endpoints, but divides the tile into ten narrower bands for a much finer vertical rhythm.',
+  },
+  {
+    key: 'posterized-soft-close',
+    label: 'B3 · combined soft-close steps',
+    modifier: 'item-card--posterized-soft-close',
+    copy: 'Main candidate: ten reference-like quantized plateaus spanning only RGB(56,56,54) to RGB(46,46,43), mostly 1-unit adjacent jumps rather than graphic stripes.',
+  },
+] as const
+
+const additionalGradientVariants = [
   {
     key: 'banded-fine',
     label: 'C · fine banding',
@@ -109,6 +138,40 @@ const workshopStates = [
   { state: 'active', stateClass: 'is-active' },
 ] as const
 
+function GradientVariantSpecimen({ variant }: { variant: GradientVariant }) {
+  return (
+    <div>
+      <p className="mb-1 font-mono text-xs font-semibold uppercase tracking-wide text-foreground">
+        {variant.label}
+      </p>
+      <p className="specimen-note mb-2">{variant.copy}</p>
+      <div className="grid max-w-md grid-cols-2 gap-3">
+        <button type="button" className={`item-card ${variant.modifier}`}>
+          <span className="item-card__media" aria-hidden="true">
+            <span className="item-card__glyph" />
+          </span>
+          <span>
+            <span className="item-card__name">Sample</span>
+            <span className="item-card__state">live</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className={`item-card ${variant.modifier} is-hovered`}
+        >
+          <span className="item-card__media" aria-hidden="true">
+            <span className="item-card__glyph" />
+          </span>
+          <span>
+            <span className="item-card__name">Sample</span>
+            <span className="item-card__state">hover</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function ComponentsPage() {
   return (
     <section className="page">
@@ -171,45 +234,35 @@ function ComponentsPage() {
             visible stripes; a posterized/stepped gradient replaces smooth
             interpolation with discrete tonal steps; hard-stop gradients are the
             CSS technique (two color stops at the same position). Variant A is
-            the smooth control; B–E explore banding. Every card is interactive
-            and each variant also shows a simulated hover so state coherence can
-            be compared across treatments.
+            the smooth control; B is the original posterized control, B1–B3
+            refine it toward softer and closer bands, and C–E explore adjacent
+            banding ideas. Every card is interactive and each variant also shows
+            a simulated hover so state coherence can be compared across
+            treatments.
           </p>
           <div className="surface-panel p-4 sm:p-5">
             <div className="grid gap-5">
-              {gradientVariants.map((variant) => (
-                <div key={variant.key}>
-                  <p className="mb-1 font-mono text-xs font-semibold uppercase tracking-wide text-foreground">
-                    {variant.label}
-                  </p>
-                  <p className="specimen-note mb-2">{variant.copy}</p>
-                  <div className="grid max-w-md grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      className={`item-card ${variant.modifier}`}
-                    >
-                      <span className="item-card__media" aria-hidden="true">
-                        <span className="item-card__glyph" />
-                      </span>
-                      <span>
-                        <span className="item-card__name">Sample</span>
-                        <span className="item-card__state">live</span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`item-card ${variant.modifier} is-hovered`}
-                    >
-                      <span className="item-card__media" aria-hidden="true">
-                        <span className="item-card__glyph" />
-                      </span>
-                      <span>
-                        <span className="item-card__name">Sample</span>
-                        <span className="item-card__state">hover</span>
-                      </span>
-                    </button>
-                  </div>
+              <GradientVariantSpecimen variant={smoothGradientVariant} />
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">
+                  B refinement family — softer/closer steps
+                </h3>
+                <p className="specimen-note mb-3">
+                  The original B remains as the control beside three focused
+                  refinements, grouped compactly so tonal closeness and spatial
+                  closeness can be compared directly.
+                </p>
+                <div className="posterized-refine-grid">
+                  {posterizedRefinementVariants.map((variant) => (
+                    <GradientVariantSpecimen
+                      key={variant.key}
+                      variant={variant}
+                    />
+                  ))}
                 </div>
+              </div>
+              {additionalGradientVariants.map((variant) => (
+                <GradientVariantSpecimen key={variant.key} variant={variant} />
               ))}
             </div>
           </div>
