@@ -7,86 +7,240 @@ export const Route = createFileRoute('/components')({
   component: ComponentsPage,
 })
 
+const itemSpecimens = [
+  {
+    name: 'Gene sample',
+    meta: 'item tile surface',
+    state: 'default',
+    stateClass: '',
+    glyphClass: 'item-card__glyph--leaf',
+  },
+  {
+    name: 'Clone crate',
+    meta: 'item tile surface',
+    state: 'hover',
+    stateClass: 'is-hovered',
+    glyphClass: '',
+  },
+  {
+    name: 'Seed vessel',
+    meta: 'item tile surface',
+    state: 'focus',
+    stateClass: 'is-focused',
+    glyphClass: 'item-card__glyph--round',
+  },
+  {
+    name: 'Planter cache',
+    meta: 'item tile surface',
+    state: 'active',
+    stateClass: 'is-active',
+    glyphClass: 'item-card__glyph--bars',
+  },
+] as const
+
+const craftRows = [
+  {
+    label: 'Low quality bag',
+    meta: 'crafting row specimen',
+    state: 'default',
+    stateClass: '',
+    iconClass: '',
+  },
+  {
+    label: 'High quality bag',
+    meta: 'crafting row specimen',
+    state: 'hover',
+    stateClass: 'is-hovered',
+    iconClass: 'craft-row__icon--red',
+  },
+  {
+    label: 'High quality crate',
+    meta: 'crafting row specimen',
+    state: 'focus',
+    stateClass: 'is-focused',
+    iconClass: 'craft-row__icon--brass',
+  },
+  {
+    label: 'Weapon barrel',
+    meta: 'crafting row specimen',
+    state: 'active',
+    stateClass: 'is-active',
+    iconClass: 'craft-row__icon--slate',
+  },
+] as const
+
+const workshopStates = [
+  { state: 'default', stateClass: '' },
+  { state: 'hover', stateClass: 'is-hovered' },
+  { state: 'focus', stateClass: 'is-focused' },
+  { state: 'active', stateClass: 'is-active' },
+] as const
+
 function ComponentsPage() {
   return (
     <section className="page">
       <p className="eyebrow">Design system</p>
-      <h1>Surface primitives</h1>
+      <h1>Rust menu primitives</h1>
       <p className="lead">
-        Structural specimens for the Rust-inspired surface layering model,
-        iterated against in-game UI references. These are neutral test surfaces,
-        not final Rust item cards, sidebars, or buttons; final components will
-        be designed later from owner references.
+        Iterative specimens for the Rust-inspired shell and inventory visual
+        language. These are design-system primitives built from text and simple
+        CSS shapes, not final inventory functionality or copied game assets.
       </p>
 
-      <div className="grid gap-6">
-        <section aria-labelledby="specimen-grain-panel">
-          <h2
-            id="specimen-grain-panel"
-            className="mb-3 text-base font-semibold"
-          >
-            Grain-bearing container with opaque tiles
+      <div className="grid gap-8">
+        <section aria-labelledby="specimen-item-card">
+          <h2 id="specimen-item-card" className="mb-3 text-base font-semibold">
+            Item tile/card surface
           </h2>
-          <p className="mb-3 text-sm text-foreground-muted">
-            The panel paints grain inside its own background. Opaque foreground
-            tiles cover it, so no texture passes over them — matching the Rust
-            inventory reference.
+          <p className="specimen-note mb-3">
+            Exact opaque gradient: #40403D at the top to #2E2E2A at the bottom.
+            The 5px hard top/bottom treatment is implemented as inner bands,
+            which best matches the reference tiles without diffuse shadows.
+            Hover, focus, and active are live states; the visible specimens add
+            matching simulated classes so the states can be compared at once.
           </p>
           <div className="surface-panel p-4 sm:p-5">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {Array.from({ length: 8 }, (_, i) => (
-                <div
-                  key={i}
-                  className="surface-tile flex aspect-square flex-col justify-between p-3"
+            <div className="specimen-state-grid">
+              {itemSpecimens.map((item) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  className={`item-card ${item.stateClass}`}
                 >
-                  <span className="text-xs text-foreground-muted">
-                    tile {i + 1}
+                  <span className="item-card__media" aria-hidden="true">
+                    <span className={`item-card__glyph ${item.glyphClass}`} />
                   </span>
-                  <span className="text-sm font-medium text-foreground">
-                    Opaque specimen
+                  <span>
+                    <span className="item-card__name">{item.name}</span>
+                    <span className="item-card__meta">{item.meta}</span>
+                    <span className="item-card__state">{item.state}</span>
                   </span>
-                </div>
+                </button>
               ))}
             </div>
             <p className="mt-4 text-xs text-foreground-muted">
-              Grain is visible in this container area around the tiles.
+              The surrounding panel remains grain-bearing; opaque cards cover
+              the grain beneath them.
             </p>
           </div>
         </section>
 
-        <section aria-labelledby="specimen-sidebar">
-          <h2 id="specimen-sidebar" className="mb-3 text-base font-semibold">
-            Sidebar separation: color shift + cast shadow
+        <section aria-labelledby="specimen-sidebar-panel">
+          <h2
+            id="specimen-sidebar-panel"
+            className="mb-3 text-base font-semibold"
+          >
+            Sidebar panel surface
           </h2>
-          <p className="mb-3 text-sm text-foreground-muted">
-            The sidebar separates from the content surface through a slightly
-            darker shade and a black cast shadow thrown onto the content side.
+          <p className="specimen-note mb-3">
+            Exact sidebar gradient: #242424 at the top to #321410 at the bottom.
+            Separation now uses a lighter cast shadow than the previous heavy
+            black edge while keeping the sidebar visually ahead of the content
+            surface.
           </p>
-          <div className="surface-panel overflow-hidden">
-            <div className="flex min-h-48">
-              <aside className="surface-sidebar relative z-10 w-28 flex-none p-3 sm:w-36">
-                <p className="text-xs font-semibold text-foreground">
-                  Sidebar specimen
-                </p>
-                <p className="mt-1 text-xs text-foreground-muted">
-                  Darker surface
-                </p>
-              </aside>
-              <div className="flex-1 p-4">
-                <p className="text-xs text-foreground-muted">
-                  Content surface receiving the cast shadow.
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {Array.from({ length: 3 }, (_, i) => (
-                    <div key={i} className="surface-tile aspect-square p-2">
-                      <span className="text-xs text-foreground-muted">
-                        tile {i + 1}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+          <div className="sidebar-demo">
+            <aside className="sidebar-panel">
+              <p className="sidebar-panel__title">Crafting</p>
+              {craftRows.slice(0, 2).map((row) => (
+                <button key={row.label} type="button" className="craft-row">
+                  <span
+                    className={`craft-row__icon ${row.iconClass}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <span className="craft-row__label">{row.label}</span>
+                    <span className="craft-row__meta">{row.meta}</span>
+                  </span>
+                </button>
+              ))}
+              <div className="sidebar-panel__spacer" />
+              <div className="workshop-frame">
+                <button type="button" className="workshop-button">
+                  <span className="workshop-button__icon" aria-hidden="true" />
+                  Workshop
+                </button>
+              </div>
+            </aside>
+            <div className="sidebar-content">
+              <p className="text-xs text-foreground-muted">
+                Adjacent grain-bearing content surface receiving the lighter
+                cast shadow.
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {itemSpecimens.slice(0, 3).map((item) => (
+                  <div
+                    key={item.name}
+                    className="surface-tile aspect-square p-3"
+                  >
+                    <span className="text-xs text-foreground-muted">
+                      opaque tile
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="specimen-craft-row">
+          <h2 id="specimen-craft-row" className="mb-3 text-base font-semibold">
+            Sidebar crafting row/card
+          </h2>
+          <p className="specimen-note mb-3">
+            Compact rectangular rows with square icon placeholders, hard inner
+            bands, condensed uppercase labels, and visible state treatment.
+          </p>
+          <div className="sidebar-panel max-w-xl">
+            <div className="specimen-stack">
+              {craftRows.map((row) => (
+                <button
+                  key={row.label}
+                  type="button"
+                  className={`craft-row ${row.stateClass}`}
+                >
+                  <span
+                    className={`craft-row__icon ${row.iconClass}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <span className="craft-row__label">{row.label}</span>
+                    <span className="craft-row__meta">
+                      {row.state} · {row.meta}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="specimen-workshop-button">
+          <h2
+            id="specimen-workshop-button"
+            className="mb-3 text-base font-semibold"
+          >
+            Workshop-style button
+          </h2>
+          <p className="specimen-note mb-3">
+            Wide, square, muted control with a hard-edged dark frame, uppercase
+            condensed typography, and a simple crossed-tools CSS glyph. States
+            are shown side by side and remain interactive.
+          </p>
+          <div className="specimen-state-grid">
+            {workshopStates.map((button) => (
+              <div key={button.state} className="workshop-frame">
+                <button
+                  type="button"
+                  className={`workshop-button ${button.stateClass}`}
+                >
+                  <span className="workshop-button__icon" aria-hidden="true" />
+                  Workshop
+                </button>
+                <p className="mt-2 text-center font-mono text-xs uppercase tracking-wide text-foreground-muted">
+                  {button.state}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -94,28 +248,27 @@ function ComponentsPage() {
           <h2 id="specimen-tokens" className="mb-3 text-base font-semibold">
             Theme tokens
           </h2>
-          <p className="mb-3 text-sm text-foreground-muted">
-            Static Tailwind v4 theme tokens are the source of truth. Plain CSS
-            primitives consume them directly, while legacy shell/planner
-            variables alias them for compatibility.
+          <p className="specimen-note mb-3">
+            Static Tailwind v4 theme tokens now carry surfaces, accents, and
+            hard shadows. Legacy shell/planner variables only alias those
+            tokens, avoiding a second source of truth.
           </p>
           <ul className="grid gap-2 text-xs text-foreground-muted sm:grid-cols-2">
             <li className="flex items-center gap-2">
               <span className="inline-block size-5 rounded border border-edge bg-backdrop" />
-              --color-backdrop-top → --color-backdrop, with grain composited in
-              the background layer
+              --color-backdrop: flat near-black global backdrop
             </li>
             <li className="flex items-center gap-2">
-              <span className="inline-block size-5 rounded border border-edge bg-panel" />
-              --color-panel: grain-bearing container surface
+              <span className="inline-block size-5 rounded border border-edge bg-item-top" />
+              --color-item-top → --color-item-bottom plus --shadow-item-hard
             </li>
             <li className="flex items-center gap-2">
-              <span className="inline-block size-5 rounded border border-edge bg-tile" />
-              --color-tile: opaque grain-free foreground surface
+              <span className="inline-block size-5 rounded border border-edge bg-sidebar-bottom" />
+              --color-sidebar-top → --color-sidebar-bottom plus --shadow-cast
             </li>
             <li className="flex items-center gap-2">
-              <span className="inline-block size-5 rounded border border-edge bg-sidebar" />
-              --color-sidebar + --shadow-cast: shifted shade + black cast shadow
+              <span className="inline-block size-5 rounded border border-edge bg-accent" />
+              --color-accent* tokens for actions, active tabs, and focus
             </li>
           </ul>
         </section>
