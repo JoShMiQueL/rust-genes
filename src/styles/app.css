@@ -976,6 +976,29 @@ p {
   );
 }
 
+/* Live cap-opacity tuning control in /components: compact, keyboard-accessible
+   (native range input with a real label). Experiment-only styling. */
+.cap-tuning-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 22rem;
+  margin-bottom: 0.75rem;
+}
+
+.cap-tuning-control__label {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cap-tuning-control input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent-text, #c96f2e);
+}
+
 /* Square borderless B3 progressive refinement: eleven 1-unit plateaus use a
    deliberately uneven rhythm (14/13/12/11/10/9/8/7/6/5/5% of the interior), so
    upper bands stay wider while lower bands compress. Owner correction: no
@@ -1002,7 +1025,11 @@ p {
   flex: none;
   width: 100%;
   height: 4px;
-  background: #1e2021;
+  /* Design-lab tuning: --item-cap-opacity (0–1) controls cap alpha live from
+     the /components slider; defaults to fully opaque when unset. Implemented
+     as color alpha (not element opacity) so only the cap color blends with
+     whatever is behind it and geometry stays additive and stable. */
+  background: rgb(30 32 33 / var(--item-cap-opacity, 1));
 }
 
 .item-card--b3-progressive .item-card__body {

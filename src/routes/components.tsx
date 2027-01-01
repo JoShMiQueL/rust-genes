@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useState, type CSSProperties } from 'react'
 
 export const Route = createFileRoute('/components')({
   head: () => ({
@@ -230,6 +231,7 @@ function SquareB3VariantSpecimen({ variant }: { variant: GradientVariant }) {
 }
 
 function ComponentsPage() {
+  const [capOpacity, setCapOpacity] = useState(50)
   return (
     <section className="page">
       <p className="eyebrow">Design system</p>
@@ -335,7 +337,40 @@ function ComponentsPage() {
                   taller. The uniform-plateau control uses identical caps. The
                   right tile in each pair is a simulated hover.
                 </p>
-                <div className="posterized-refine-grid">
+                <div className="cap-tuning-control">
+                  <label
+                    htmlFor="cap-opacity-slider"
+                    className="cap-tuning-control__label"
+                  >
+                    Cap opacity: {capOpacity}%
+                  </label>
+                  <input
+                    id="cap-opacity-slider"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={capOpacity}
+                    onChange={(event) =>
+                      setCapOpacity(Number(event.target.value))
+                    }
+                  />
+                  <p className="specimen-note mt-1">
+                    Live visual tuning control for the additive top/bottom caps
+                    only — a design-lab experiment, not a final design-system
+                    control. It adjusts the alpha of the #1E2021 cap bands so
+                    they blend with whatever is behind them; inner surface,
+                    plateaus, and geometry are untouched.
+                  </p>
+                </div>
+                <div
+                  className="posterized-refine-grid"
+                  style={
+                    {
+                      '--item-cap-opacity': `${capOpacity / 100}`,
+                    } as CSSProperties
+                  }
+                >
                   {squareB3RefinementVariants.map((variant) => (
                     <SquareB3VariantSpecimen
                       key={variant.key}
