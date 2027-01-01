@@ -7,6 +7,39 @@ export const Route = createFileRoute('/components')({
   component: ComponentsPage,
 })
 
+const gradientVariants = [
+  {
+    key: 'smooth',
+    label: 'A · smooth baseline',
+    modifier: 'item-card--smooth',
+    copy: 'Current continuous gradient (#40403D → #2E2E2A). Control specimen: the diffuse look the owner wants to move away from.',
+  },
+  {
+    key: 'posterized',
+    label: 'B · posterized steps',
+    modifier: 'item-card--posterized',
+    copy: 'Posterized/stepped gradient: four broad discrete tonal bands with hard stops, no interpolation between them. Tests chunky vertical stepping.',
+  },
+  {
+    key: 'banded-fine',
+    label: 'C · fine banding',
+    modifier: 'item-card--banded-fine',
+    copy: 'Smooth base gradient plus fine hard horizontal banding (2px light stripe every 6px). Tests scanline-like color banding over a continuous ramp.',
+  },
+  {
+    key: 'hybrid',
+    label: 'D · hybrid steps + narrow bands',
+    modifier: 'item-card--hybrid',
+    copy: 'Hybrid: three broad posterized steps with subtle narrow bands inside each step, combining readable stepping with texture.',
+  },
+  {
+    key: 'heavy',
+    label: 'E · heavy rust treatment',
+    modifier: 'item-card--heavy',
+    copy: 'Heavier Rust-like treatment: coarse posterized steps, stronger dark band contrast, and procedural grain composited into the tile paint.',
+  },
+] as const
+
 const itemSpecimens = [
   {
     name: 'Gene sample',
@@ -122,6 +155,63 @@ function ComponentsPage() {
               The surrounding panel remains grain-bearing; opaque cards cover
               the grain beneath them.
             </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="specimen-gradient-experiment">
+          <h2
+            id="specimen-gradient-experiment"
+            className="mb-3 text-base font-semibold"
+          >
+            Experiment — banded/posterized item gradients
+          </h2>
+          <p className="specimen-note mb-3">
+            Design experiment comparing deliberate stepped treatments for the
+            item-tile vertical gradient. Terminology: color banding means the
+            visible stripes; a posterized/stepped gradient replaces smooth
+            interpolation with discrete tonal steps; hard-stop gradients are the
+            CSS technique (two color stops at the same position). Variant A is
+            the smooth control; B–E explore banding. Every card is interactive
+            and each variant also shows a simulated hover so state coherence can
+            be compared across treatments.
+          </p>
+          <div className="surface-panel p-4 sm:p-5">
+            <div className="grid gap-5">
+              {gradientVariants.map((variant) => (
+                <div key={variant.key}>
+                  <p className="mb-1 font-mono text-xs font-semibold uppercase tracking-wide text-foreground">
+                    {variant.label}
+                  </p>
+                  <p className="specimen-note mb-2">{variant.copy}</p>
+                  <div className="grid max-w-md grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      className={`item-card ${variant.modifier}`}
+                    >
+                      <span className="item-card__media" aria-hidden="true">
+                        <span className="item-card__glyph" />
+                      </span>
+                      <span>
+                        <span className="item-card__name">Sample</span>
+                        <span className="item-card__state">live</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`item-card ${variant.modifier} is-hovered`}
+                    >
+                      <span className="item-card__media" aria-hidden="true">
+                        <span className="item-card__glyph" />
+                      </span>
+                      <span>
+                        <span className="item-card__name">Sample</span>
+                        <span className="item-card__state">hover</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 

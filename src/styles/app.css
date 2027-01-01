@@ -864,3 +864,91 @@ p {
     box-shadow: 0 8px 14px rgb(0 0 0 / 20%);
   }
 }
+
+/* Experimental posterized/banded item gradients (design lane, task #1150).
+   Vocabulary: color banding = visible stripes; posterized/stepped gradient =
+   deliberate discrete tonal steps; hard-stop gradients = the CSS technique.
+   Each modifier replaces only the item-card background paint; interactive
+   states (border/outline/inset ring) are inherited from .item-card so the
+   comparison stays about the gradient treatment alone. */
+
+/* Baseline alias: the smooth current gradient, restated for labelling. */
+.item-card--smooth {
+  background: linear-gradient(
+    180deg,
+    var(--color-item-top),
+    var(--color-item-bottom)
+  );
+}
+
+/* Posterized: four broad discrete tonal steps via hard stops, no smoothing
+   between bands. Tests whether chunky vertical stepping reads as Rust-like. */
+.item-card--posterized {
+  background: linear-gradient(
+    180deg,
+    #42423e 0%,
+    #42423e 25%,
+    #393934 25%,
+    #393934 50%,
+    #32322e 50%,
+    #32322e 75%,
+    #2b2b28 75%,
+    #2b2b28 100%
+  );
+}
+
+/* Fine banding: smooth base gradient overlaid with narrow hard horizontal
+   stripes (2px light line every 6px). Tests scanline-like color banding. */
+.item-card--banded-fine {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgb(255 255 255 / 4%) 0 2px,
+      rgb(0 0 0 / 0%) 2px 6px
+    ),
+    linear-gradient(180deg, var(--color-item-top), var(--color-item-bottom));
+}
+
+/* Hybrid: broad posterized steps plus subtle narrow bands inside each step,
+   so the vertical progression reads both stepped and textured. */
+.item-card--hybrid {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgb(255 255 255 / 3%) 0 1px,
+      rgb(0 0 0 / 6%) 1px 2px,
+      rgb(0 0 0 / 0%) 2px 8px
+    ),
+    linear-gradient(
+      180deg,
+      #42423e 0%,
+      #42423e 33%,
+      #373733 33%,
+      #373733 66%,
+      #2c2c29 66%,
+      #2c2c29 100%
+    );
+}
+
+/* Heavy Rust-like: coarse posterized steps, stronger band contrast, and the
+   procedural grain composited into the opaque tile paint itself. */
+.item-card--heavy {
+  background:
+    var(--grain) 0 0 / 180px 180px,
+    repeating-linear-gradient(
+      180deg,
+      rgb(0 0 0 / 12%) 0 3px,
+      rgb(0 0 0 / 0%) 3px 10px
+    ),
+    linear-gradient(
+      180deg,
+      #464641 0%,
+      #464641 20%,
+      #3b3b36 20%,
+      #3b3b36 45%,
+      #31312d 45%,
+      #31312d 70%,
+      #292926 70%,
+      #292926 100%
+    );
+}
