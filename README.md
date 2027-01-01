@@ -27,6 +27,32 @@ ONNX, corpus, workers ni escáner funcional.
   requieren el runtime Node. No usar `bun --bun vite` como camino obligatorio;
   el build sigue siendo portable/static y apto para Cloudflare.
 
+## Flujo de PRs y CI
+
+La rama de integración es `rewrite/2027-tanstack`. Board `work` es la cola de
+tareas; lo normal es que cada tarea de implementación salga de una rama
+`task/<board-id>-slug` y un PR pequeño contra la integración (los commits
+directos quedan reservados para bootstrap/emergencias).
+
+- Workers siempre en contextos frescos: el implementador abre el PR y no
+  mergea; después el orquestador arranca un revisor fresco que solo recibe el
+  PR y revisa diff, tests y adherencia a `AGENTS.md`/`README.md`, sin mergear.
+- Merge solo con CI verde, revisión fresca y decisión del usuario/orquestador.
+  Los merges son seriales: las demás ramas se rebasan y repiten checks; al
+  terminar se borran worktrees y ramas.
+- `.github/workflows/ci.yml` ejecuta en `ubuntu-latest` (Node 24 + Bun 1.5.0):
+  `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
+  `bun run typecheck`, `bun test` y `bun run build`.
+- `.github/pull_request_template.md` recuerda incluir Board task, summary, test
+  plan, riesgo/rollback y notas para el revisor.
+- CodeRabbit puede añadirse como revisor externo adicional, pero su GitHub App
+  debe instalarla manualmente el owner en el navegador (no la instalan los
+  agentes). La decisión de activarlo debe valorar privacidad y coste.
+- La branch protection de `rewrite/2027-tanstack` se recomienda activarla
+  manualmente tras el bootstrap: PR obligatorio, check `verify` obligatorio,
+  force-push/deletion bloqueados y sin aprobaciones externas obligatorias
+  mientras no haya bot revisor independiente. Detalle en `AGENTS.md`.
+
 ## Comandos
 
 ```bash

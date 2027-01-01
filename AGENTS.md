@@ -32,7 +32,7 @@ Guía breve para agentes que trabajen en este repositorio (rama
   `claim` solo es aceptable para investigación o tareas claramente
   independientes.
 - Para trabajo secuencial sobre esta misma rama, un worker fresco puede usar el
-  workspace actual. Para trabajo paralelo o experimental con riesgo de
+  workspace actual. Para PRs, trabajo paralelo o experimental con riesgo de
   colisión, usar worktrees separados y mergear explícitamente.
 - Board no despacha trabajo por sí solo: encola y coordina. El chat/orquestador
   arranca workers frescos con `worker-start` cuando una tarea está lista y
@@ -40,6 +40,42 @@ Guía breve para agentes que trabajen en este repositorio (rama
 - Las decisiones permanentes de arquitectura, tooling o workflow deben quedar
   también aquí o en `README.md`; la bitácora de Board no sustituye a la
   documentación del repo.
+
+## Flujo de PRs y revisión
+
+- La rama de integración actual es `rewrite/2027-tanstack`. Board `work` es la
+  cola de tareas; cada tarea de implementación debe corresponder a una rama y
+  un PR pequeño.
+- Naming recomendado de rama: `task/<board-id>-slug` (por ejemplo
+  `task/373-github-pr-workflow`).
+- Los commits directos a la rama de integración quedan reservados para
+  bootstrap/emergencias; el camino normal es rama + PR.
+- El worker implementador trabaja en un contexto fresco, hace commits limpios,
+  push de su rama, abre el PR contra `rewrite/2027-tanstack` y no lo mergea.
+- Tras abrir el PR, el orquestador arranca un worker revisor completamente
+  fresco que solo recibe el número/enlace del PR y revisa diff, tests y
+  adherencia a `AGENTS.md`/`README.md` sin conocer el razonamiento del
+  implementador. El revisor tampoco mergea: reporta approve/request-changes o
+  comentarios.
+- Merge solo con CI verde + revisión fresca + decisión del usuario/orquestador.
+  Los merges son seriales; las ramas restantes se rebasan sobre la integración
+  y repiten checks.
+- Al terminar, borrar worktrees y ramas usadas.
+- CI (`.github/workflows/ci.yml`) ejecuta `bun run format`, `bun run lint`,
+  `bun run typecheck`, `bun test` y `bun run build` en cada PR/push a
+  `rewrite/2027-tanstack`.
+- CodeRabbit puede actuar como revisor externo adicional. La instalación de la
+  GitHub App requiere acción manual del usuario en el navegador: no la instales
+  tú ni simules consentimiento. Según la documentación pública actual, tiene
+  plan individual para cuenta personal con créditos mensuales y soporta repos
+  privados; la decisión de activarlo debe valorar privacidad y coste (no asumir
+  precios sin verificarlos).
+- Branch protection recomendada para `rewrite/2027-tanstack` (aplicar
+  manualmente tras el merge del bootstrap): exigir PR antes de push, exigir el
+  check del job `verify`, bloquear force-push y deletion si está disponible, y
+  no exigir aprobaciones externas mientras no exista un bot revisor
+  independiente (el mismo usuario no puede aprobar sus propios PR). No aplicar
+  `enforce_admins` inicialmente.
 
 ## Comandos de verificación
 
