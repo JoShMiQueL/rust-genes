@@ -95,25 +95,27 @@ function ComponentsPage() {
             Theme tokens
           </h2>
           <p className="mb-3 text-sm text-foreground-muted">
-            Tailwind v4 CSS-first tokens backing these primitives, defined in
-            src/styles/app.css.
+            Static Tailwind v4 theme tokens are the source of truth. Plain CSS
+            primitives consume them directly, while legacy shell/planner
+            variables alias them for compatibility.
           </p>
           <ul className="grid gap-2 text-xs text-foreground-muted sm:grid-cols-2">
             <li className="flex items-center gap-2">
               <span className="inline-block size-5 rounded border border-edge bg-backdrop" />
-              backdrop gradient #252524 → #0D0D0D with embedded grain
+              --color-backdrop-top → --color-backdrop, with grain composited in
+              the background layer
             </li>
             <li className="flex items-center gap-2">
               <span className="inline-block size-5 rounded border border-edge bg-panel" />
-              panel: grain-bearing container surface
+              --color-panel: grain-bearing container surface
             </li>
             <li className="flex items-center gap-2">
               <span className="inline-block size-5 rounded border border-edge bg-tile" />
-              tile: opaque grain-free foreground surface
+              --color-tile: opaque grain-free foreground surface
             </li>
             <li className="flex items-center gap-2">
-              <span className="inline-block size-5 rounded border border-edge bg-sidebar shadow-cast" />
-              sidebar: shifted shade + black cast shadow
+              <span className="inline-block size-5 rounded border border-edge bg-sidebar" />
+              --color-sidebar + --shadow-cast: shifted shade + black cast shadow
             </li>
           </ul>
         </section>
