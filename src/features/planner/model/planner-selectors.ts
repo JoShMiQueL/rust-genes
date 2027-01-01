@@ -11,6 +11,12 @@ import {
   validateTarget,
 } from './planner-engine'
 import type { PlannerState } from './types'
+import {
+  buildPlanTimeline,
+  buildStepDetail,
+  type PlanTimeline,
+  type StepDetail,
+} from './planner-timeline'
 
 export function selectSelectedOption(state: PlannerState): PlanOption | null {
   const result = state.result
@@ -45,6 +51,24 @@ export function selectTemporalSummary(
   const option = selectSelectedOption(state)
   if (!option) return null
   return buildTemporalSummary(option, state.inputs.plant)
+}
+
+export function selectPlanTimeline(state: PlannerState): PlanTimeline | null {
+  if (!isResultFresh(state)) return null
+  const option = selectSelectedOption(state)
+  if (!option) return null
+  return buildPlanTimeline(option)
+}
+
+export function selectStepDetail(state: PlannerState): StepDetail | null {
+  if (!isResultFresh(state)) return null
+  const option = selectSelectedOption(state)
+  if (!option || option.steps.length === 0) return null
+  const index = Math.min(
+    option.steps.length - 1,
+    Math.max(0, state.currentStepIndex),
+  )
+  return buildStepDetail(option, index)
 }
 
 export function selectHasPendingChanges(state: PlannerState): boolean {

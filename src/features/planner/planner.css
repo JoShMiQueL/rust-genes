@@ -670,3 +670,119 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+.planner-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface, #fff);
+}
+
+.planner-timeline h3 {
+  margin: 0;
+}
+
+.planner-timeline h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.planner-timeline__strip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.planner-timeline__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planner-timeline__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.planner-timeline__step--selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.planner-timeline__generation {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.planner-timeline__score {
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+}
+
+.planner-step-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.planner-step-detail__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.planner-step-detail__facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.planner-step-detail__facts dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.planner-step-detail__facts dd {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.planner-step-detail__donors {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planner-step-detail__donor-order {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.planner-step-detail__junk {
+  color: var(--text-muted);
+  font-style: italic;
+}

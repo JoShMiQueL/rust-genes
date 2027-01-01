@@ -148,7 +148,15 @@ matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
   actual) y un **resumen temporal** basado en `computeTemporalPlan` (tiempo
   total hasta la generación final, maduración/fructificación/ripeo de la
   cosecha, factores de genes verdes y el caso de cero pasos cuando el mejor
-  gen ya está en el pool). No hay aún timeline ni detalle de pasos.
+  gen ya está en el pool). Además, la opción seleccionada muestra una
+  **timeline de generaciones** navegable: cada paso es un botón con genoma
+  resultado y puntuación, y el detalle del paso activo enseña el genoma
+  central (incluido el caso de centro junk sin genoma padre), los donantes en
+  orden semántico de plantado, el genoma resultante y la puntuación `matched`
+  en el modo activo. Se puede navegar con ratón o teclado (flechas
+  izquierda/derecha, Home/End con la timeline enfocada); los planes de cero
+  pasos (gen ya en el pool) muestran un mensaje claro sin timeline. El paso
+  actual se reinicia al cambiar de opción y nunca se persiste.
 - **Invalidación y freshness**: cambiar pool, target, generaciones,
   `matchMode` o `planter` limpia resultado/selección/paso y muestra «Cambios
   sin calcular». Cambiar `plant` no invalida porque no afecta al solver.

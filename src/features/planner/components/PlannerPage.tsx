@@ -9,7 +9,9 @@ import { plannerReducer } from '../model/planner-reducer'
 import {
   isResultFresh,
   selectCanCalculate,
+  selectPlanTimeline,
   selectSelectedOption,
+  selectStepDetail,
   selectTemporalSummary,
   selectViabilitySummary,
 } from '../model/planner-selectors'
@@ -20,6 +22,7 @@ import {
 } from '../model/types'
 import { MatchModeSelector } from './MatchModeSelector'
 import { OptionsPanel } from './OptionsPanel'
+import { PlanTimelinePanel } from './PlanTimelinePanel'
 import { PlannerNotice } from './PlannerNotice'
 import { PlanterSelector } from './PlanterSelector'
 import { PlantSelector } from './PlantSelector'
@@ -53,6 +56,8 @@ export function PlannerPage() {
   const fresh = isResultFresh(state)
   const viabilitySummary = selectViabilitySummary(state)
   const temporalSummary = selectTemporalSummary(state)
+  const planTimeline = selectPlanTimeline(state)
+  const stepDetail = selectStepDetail(state)
 
   function handleCalculate() {
     if (!canCalculate.allowed) return
@@ -195,6 +200,18 @@ export function PlannerPage() {
             }
           />
           {viabilitySummary && <ViabilityPanel summary={viabilitySummary} />}
+          {planTimeline && (
+            <PlanTimelinePanel
+              timeline={planTimeline}
+              detail={stepDetail}
+              currentStepIndex={state.currentStepIndex}
+              onSelectStep={(index) => dispatch({ type: 'selectStep', index })}
+              onStepFirst={() => dispatch({ type: 'stepFirst' })}
+              onStepBackward={() => dispatch({ type: 'stepBackward' })}
+              onStepForward={() => dispatch({ type: 'stepForward' })}
+              onStepLast={() => dispatch({ type: 'stepLast' })}
+            />
+          )}
           {temporalSummary && (
             <TemporalSummaryPanel summary={temporalSummary} />
           )}
