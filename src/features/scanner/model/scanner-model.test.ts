@@ -5,6 +5,7 @@ import {
   detectChestGrid,
   detectSelectedCell,
   fillFrameRect,
+  hasGeneticsLabel,
   initialScanStabilityState,
   observeScanReading,
   observeScanSequence,
@@ -142,20 +143,47 @@ describe('OCR text parsers', () => {
     expect(parseScannedGenes('badge noise: G!G@G#Y$Y%Y')).toBe('GGGYYY')
   })
 
-  it('handles missing and extra gene letters deterministically', () => {
+  it('rejects ambiguous overlong gene readings instead of truncating them', () => {
     expect(parseScannedGenes('GGGYY')).toBeNull()
     expect(parseScannedGenes('Genetics GGGYY')).toBeNull()
     expect(parseScannedGenes('no plant here')).toBeNull()
-    expect(parseScannedGenes('Genetics GGGYYYX')).toBe('GGGYYY')
-    expect(parseScannedGenes('HHHHHHGGG')).toBe('HHHHHH')
+    expect(parseScannedGenes('Genetics GGGYYYX')).toBeNull()
+    expect(parseScannedGenes('HHHHHHGGG')).toBeNull()
+    expect(parseScannedGenes('HHHHHH GGG')).toBeNull()
+    expect(parseScannedGenes('G-G-G-Y-Y-Y-X')).toBeNull()
   })
 
-  it('parses x-prefixed and bare quantities', () => {
+  it('extracts a clearly delimited six-gene sequence from surrounding noise', () => {
+    expect(parseScannedGenes('noise [G-G-G-Y-Y-Y] trailing')).toBe('GGGYYY')
+    expect(parseScannedGenes('badge noise: G!G@G#Y$Y%Y')).toBe('GGGYYY')
+    expect(parseScannedGenes('nearby text GGGYYY trailing words')).toBe(
+      'GGGYYY',
+    )
+  })
+
+  it('strips exact and missing-space genetics labels without eating genes', () => {
+    expect(hasGeneticsLabel('GENETIC')).toBe(true)
+    expect(hasGeneticsLabel('GENETICS')).toBe(true)
+    expect(hasGeneticsLabel('gEnEtIcS')).toBe(true)
+    expect(hasGeneticsLabel('GENETICSOTHER')).toBe(false)
+    expect(parseScannedGenes('GENETICGGGYYY')).toBe('GGGYYY')
+    expect(parseScannedGenes('GENETICSGGGYYY')).toBe('GGGYYY')
+    expect(parseScannedGenes('gEnEtIcSgGgYyY')).toBe('GGGYYY')
+    expect(parseScannedGenes('GENETICS: G-G-G-Y-Y-Y')).toBe('GGGYYY')
+  })
+
+  it('uses x-prefixed quantities up to the Rust stack maximum and conservative bare quantities', () => {
     expect(parseScannedQuantity('x1')).toBe(1)
     expect(parseScannedQuantity('X 2')).toBe(2)
     expect(parseScannedQuantity('x10+')).toBe(10)
+    expect(parseScannedQuantity('x999')).toBe(999)
+    expect(parseScannedQuantity('x1000')).toBe(1000)
+    expect(parseScannedQuantity('x1001')).toBeNull()
+    expect(parseScannedQuantity('x0')).toBeNull()
     expect(parseScannedQuantity('quantity 7')).toBe(7)
     expect(parseScannedQuantity('12')).toBe(12)
+    expect(parseScannedQuantity('99')).toBe(99)
+    expect(parseScannedQuantity('100')).toBeNull()
     expect(parseScannedQuantity('empty')).toBeNull()
     expect(parseScannedQuantity('123')).toBeNull()
   })
@@ -218,7 +246,7 @@ describe('chest lattice detection', () => {
       cols: 6,
       pitchX: 44,
       contrast: 30,
-      noise: 5,
+      noise: 10,
     })
     const grid = detectChestGrid(synthetic.frame)
     expect(grid).not.toBeNull()
@@ -275,6 +303,34 @@ describe('blue selection and cell occupancy', () => {
       expect(structure.selectedCell?.row).toBe(row)
       expect(structure.selectedCell?.col).toBe(col)
     }
+  })
+
+  it('skips a larger blue distractor outside the grid and keeps scanning', () => {
+    const synthetic = makeSyntheticGrid({
+      width: 1280,
+      height: 720,
+      rows: 3,
+      cols: 6,
+      pitchX: 44,
+      selected: [2, 3],
+      occupied: true,
+    })
+    fillFrameRect(
+      synthetic.frame,
+      { x: 80, y: 260, width: 96, height: 90 },
+      [30, 95, 165, 255],
+    )
+    const grid = detectChestGrid(synthetic.frame)
+    expect(grid).not.toBeNull()
+    if (grid === null) return
+
+    const regions = detectBlueRegions(synthetic.frame)
+    expect(regions.length).toBeGreaterThanOrEqual(2)
+    expect(regions[0]?.bounds.x).toBe(80)
+    const cell = detectSelectedCell(synthetic.frame, grid)
+    expect(cell?.row).toBe(2)
+    expect(cell?.col).toBe(3)
+    expect(cell?.blue.center.x ?? 0).toBeGreaterThan(grid.bounds.x0)
   })
 
   it('distinguishes occupied and empty cells with the occupancy heuristic', () => {
