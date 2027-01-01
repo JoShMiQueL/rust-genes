@@ -14,7 +14,10 @@ workers ni escáner funcional.
   `noUnusedParameters`, `exactOptionalPropertyTypes`).
 - React 19 + Vite 8 + TanStack Start/Router en modo **SPA-first**
   (`tanstackStart({ spa: { enabled: true } })`), sin SSR en runtime.
-- Estilos CSS propios ligeros (sin Tailwind ni shadcn todavía).
+- Estilos CSS propios + **Tailwind CSS 4** (integración oficial
+  `@tailwindcss/vite`, setup CSS-first) para el design system iterativo con
+  referencia Rust; el planner conserva su CSS propio y ambos coexisten. Hay un
+  laboratorio de componentes en la ruta `/components`. Sin shadcn todavía.
 - Toolchain Bun-first híbrido: `bun install`, `bun fmt`, `bun lint`,
   `bun check` y `bun test` integrados. No hay ESLint ni Vitest.
 - Dominio puro y portable en `src/domain/`, sin DOM, almacenamiento, fechas ni

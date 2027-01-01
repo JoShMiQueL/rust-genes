@@ -34,6 +34,7 @@ describe('findNavItem', () => {
   it('resolves the section for a path', () => {
     expect(findNavItem('/')?.label).toBe('Home')
     expect(findNavItem('/planner/genes')?.label).toBe('Planner')
+    expect(findNavItem('/components')?.label).toBe('Components')
     expect(findNavItem('/health')?.label).toBe('Health')
     expect(findNavItem('/unknown')).toBeUndefined()
   })
@@ -43,6 +44,7 @@ describe('findNavItem', () => {
     expect(new Set(paths).size).toBe(paths.length)
     expect(paths).toContain('/planner')
     expect(paths).toContain('/scanner')
+    expect(paths).toContain('/components')
     expect(navItems.every((item) => item.label.trim().length > 0)).toBe(true)
   })
 })

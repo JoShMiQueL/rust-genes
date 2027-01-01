@@ -1,20 +1,24 @@
+@import 'tailwindcss';
+
 :root {
-  color-scheme: light;
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --surface-muted: #eef0f4;
-  --border: #d8dce3;
-  --text: #1c222b;
-  --text-muted: #58616f;
-  --accent: #9a3412;
-  --accent-hover: #7c2d12;
-  --accent-soft: #fff1e7;
-  --ok: #166534;
-  --ok-soft: #e8f7ee;
-  --warn: #92400e;
-  --warn-soft: #fef3c7;
+  color-scheme: dark;
+  --bg: #0d0d0d;
+  --bg-top: #252524;
+  --surface: #1e1e1d;
+  --surface-muted: #2a2a28;
+  --border: #3b3b38;
+  --text: #ece9e4;
+  --text-muted: #a39e95;
+  --accent: #c2410c;
+  --accent-hover: #ea580c;
+  --accent-text: #f1965b;
+  --accent-soft: rgb(194 65 12 / 18%);
+  --ok: #4ade80;
+  --ok-soft: rgb(74 222 128 / 10%);
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 10%);
   --radius: 12px;
-  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 8px 24px rgb(16 24 40 / 5%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
   --font-sans:
     "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
@@ -34,15 +38,39 @@ body {
 
 body {
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg) 100%) fixed,
+    var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Subtle procedural grain overlay (SVG turbulence noise, no raster asset). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: 0.045;
+}
+
 a {
   color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(194 65 12 / 45%);
+  color: #fff;
 }
 
 .app-shell {
@@ -55,7 +83,7 @@ a {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgb(255 255 255 / 92%);
+  background: rgb(20 20 19 / 88%);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(8px);
 }
@@ -119,7 +147,7 @@ a {
 
 .nav-link.is-active {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .site-main {
@@ -150,7 +178,7 @@ a {
 
 .eyebrow {
   margin: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 600;
@@ -268,7 +296,7 @@ p {
 
 .card__cta {
   margin-top: auto;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.88rem;
   font-weight: 600;
 }
@@ -306,12 +334,12 @@ p {
 }
 
 .status-banner--ok {
-  border-color: #b7e4c7;
+  border-color: rgb(74 222 128 / 35%);
   background: var(--ok-soft);
 }
 
 .status-banner--warn {
-  border-color: #f3d08a;
+  border-color: rgb(251 191 36 / 35%);
   background: var(--warn-soft);
 }
 

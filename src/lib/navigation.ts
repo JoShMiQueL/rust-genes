@@ -1,4 +1,10 @@
-export const APP_ROUTE_PATHS = ['/', '/planner', '/scanner', '/health'] as const
+export const APP_ROUTE_PATHS = [
+  '/',
+  '/planner',
+  '/scanner',
+  '/components',
+  '/health',
+] as const
 export type AppRoutePath = (typeof APP_ROUTE_PATHS)[number]
 
 export interface NavItem {
@@ -22,6 +28,11 @@ export const navItems: readonly NavItem[] = [
     to: '/scanner',
     label: 'Scanner',
     description: 'Inventory and gene scanner (planned for a later milestone).',
+  },
+  {
+    to: '/components',
+    label: 'Components',
+    description: 'Component lab for the Tailwind design system.',
   },
   {
     to: '/health',
