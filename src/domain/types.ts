@@ -13,14 +13,13 @@ export type MatchMode = (typeof MATCH_MODES)[number]
 export const DEFAULT_MATCH_MODE: MatchMode = 'exact'
 
 export const MATCH_MODE_LABELS = {
-  exact: 'Exacto por posición',
-  'any-order': 'Cualquier orden',
+  exact: 'Exact by position',
+  'any-order': 'Any order',
 } as const satisfies Record<MatchMode, string>
 
 export const MATCH_MODE_DESCRIPTIONS = {
-  exact: 'Prioriza que cada letra quede en su slot exacto.',
-  'any-order':
-    'Prioriza el multiconjunto de letras: el orden de los slots no importa.',
+  exact: 'Prioritizes each letter landing in its exact slot.',
+  'any-order': 'Prioritizes the letter multiset: slot order does not matter.',
 } as const satisfies Record<MatchMode, string>
 
 export const GENE_INDICES: readonly GeneIndex[] = [0, 1, 2, 3, 4]

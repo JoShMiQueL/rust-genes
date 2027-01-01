@@ -4,7 +4,7 @@ import { buildMetadata } from '../lib/build-metadata'
 
 export const Route = createFileRoute('/health')({
   head: () => ({
-    meta: [{ title: 'Estado · Rust Genes' }],
+    meta: [{ title: 'Health · Rust Genes' }],
   }),
   component: HealthPage,
 })
@@ -14,11 +14,11 @@ function HealthPage() {
 
   return (
     <section className="page">
-      <p className="eyebrow">Diagnóstico</p>
-      <h1>Estado del scaffold</h1>
+      <p className="eyebrow">Diagnostics</p>
+      <h1>Scaffold health</h1>
       <p className="lead">
-        Ruta de salud y desarrollo para confirmar que la aplicación arranca y
-        que los metadatos de build llegan al cliente.
+        Health and development route to confirm that the application starts and
+        that build metadata reaches the client.
       </p>
 
       <div
@@ -36,26 +36,26 @@ function HealthPage() {
 
       <dl className="meta-grid">
         <div className="meta-card">
-          <dt>Versión de la app</dt>
+          <dt>App version</dt>
           <dd>{buildMetadata.version}</dd>
         </div>
         <div className="meta-card">
-          <dt>Hora de build (UTC)</dt>
+          <dt>Build time (UTC)</dt>
           <dd>{formatBuildTime(buildMetadata.buildTime)}</dd>
         </div>
         <div className="meta-card">
-          <dt>Antigüedad del build</dt>
+          <dt>Build age</dt>
           <dd>{health.buildAge}</dd>
         </div>
         <div className="meta-card">
-          <dt>Entorno</dt>
+          <dt>Environment</dt>
           <dd>{buildMetadata.environment}</dd>
         </div>
       </dl>
 
       {health.issues.length > 0 && (
         <div className="card">
-          <h2>Incidencias</h2>
+          <h2>Issues</h2>
           <ul className="check-list">
             {health.issues.map((issue) => (
               <li key={issue}>{issue}</li>
@@ -65,11 +65,11 @@ function HealthPage() {
       )}
 
       <div className="card">
-        <h2>Comprobaciones</h2>
+        <h2>Checks</h2>
         <ul className="check-list">
-          <li>Cliente React montado en el navegador (SPA-first, sin SSR).</li>
-          <li>Router de TanStack operativo y navegación entre rutas.</li>
-          <li>Metadatos de build inyectados por Vite.</li>
+          <li>React client mounted in the browser (SPA-first, no SSR).</li>
+          <li>TanStack Router operational and navigation between routes.</li>
+          <li>Build metadata injected by Vite.</li>
         </ul>
       </div>
     </section>

@@ -144,10 +144,10 @@ export const PLANTER_KINDS = [
 export type PlanterKind = (typeof PLANTER_KINDS)[number]
 
 export const PLANTER_LABELS: Readonly<Record<PlanterKind, string>> = {
-  Large3x3: 'Caja grande 3×3',
-  Triangle: 'Triángulo',
-  Small: 'Caja pequeña',
-  Minecart: 'Vagoneta',
+  Large3x3: 'Large 3×3 planter',
+  Triangle: 'Triangle',
+  Small: 'Small planter',
+  Minecart: 'Minecart',
 }
 
 export const PLANTER_NEIGHBOURS: Readonly<Record<PlanterKind, number>> = {

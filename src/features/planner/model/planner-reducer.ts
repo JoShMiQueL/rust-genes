@@ -38,7 +38,7 @@ export type PlannerAction =
 const STALE_NOTICE: PlannerNotice = {
   tone: 'info',
   message:
-    'Cambios sin calcular. Pulsa «Calcular plan» para actualizar los resultados.',
+    'Uncalculated changes. Select "Calculate plan" to update the results.',
 }
 
 function clearResult(
@@ -75,12 +75,12 @@ function generationsAdjustmentNotice(
   if (!adjusted) return null
   const numeric = typeof raw === 'number' ? raw : Number(raw)
   if (Number.isFinite(numeric) && numeric < GENERATIONS_MIN) {
-    return `Ajustado a ${GENERATIONS_MIN} (mínimo).`
+    return `Adjusted to ${GENERATIONS_MIN} (minimum).`
   }
   if (Number.isFinite(numeric) && numeric > GENERATIONS_MAX) {
-    return `Ajustado a ${GENERATIONS_MAX} (máximo).`
+    return `Adjusted to ${GENERATIONS_MAX} (maximum).`
   }
-  return `Ajustado a ${value}.`
+  return `Adjusted to ${value}.`
 }
 
 export function plannerReducer(
@@ -146,8 +146,8 @@ export function plannerReducer(
           tone: 'info',
           message:
             state.inputs.pool.length > 0
-              ? 'Pool vaciado. Los resultados se han limpiado.'
-              : 'El pool ya estaba vacío.',
+              ? 'Pool cleared. Results have been cleared.'
+              : 'The pool was already empty.',
         },
         { poolDraft: '', poolError: null },
       )

@@ -73,7 +73,7 @@ describe('planner selectors', () => {
   it('decides whether calculation is allowed', () => {
     expect(selectCanCalculate(createInitialPlannerState())).toEqual({
       allowed: false,
-      reason: 'Añade al menos un gen al pool para calcular.',
+      reason: 'Add at least one gene to the pool to calculate.',
     })
     const invalidTarget = plannerReducer(createInitialPlannerState(), {
       type: 'hydrate',
@@ -81,7 +81,7 @@ describe('planner selectors', () => {
     })
     const targetCheck = selectCanCalculate(invalidTarget)
     expect(targetCheck.allowed).toBe(false)
-    expect(targetCheck.reason).toContain('6 letras')
+    expect(targetCheck.reason).toContain('6 letters')
     expect(selectCanCalculate(stateWithResult())).toEqual({
       allowed: true,
       reason: null,

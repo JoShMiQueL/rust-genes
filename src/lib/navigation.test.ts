@@ -7,7 +7,7 @@ import {
 } from './navigation'
 
 describe('normalizePathname', () => {
-  it('normaliza barras iniciales, finales y rutas vacías', () => {
+  it('normalizes leading and trailing slashes and empty paths', () => {
     expect(normalizePathname('')).toBe('/')
     expect(normalizePathname('/')).toBe('/')
     expect(normalizePathname('planner/')).toBe('/planner')
@@ -17,28 +17,28 @@ describe('normalizePathname', () => {
 })
 
 describe('isActivePath', () => {
-  it('solo activa la raíz en la ruta exacta', () => {
+  it('only activates the root on the exact path', () => {
     expect(isActivePath('/', '/')).toBe(true)
     expect(isActivePath('/planner', '/')).toBe(false)
   })
 
-  it('activa secciones también en subrutas', () => {
+  it('activates sections on subpaths too', () => {
     expect(isActivePath('/planner', '/planner')).toBe(true)
-    expect(isActivePath('/planner/cruces/42', '/planner')).toBe(true)
+    expect(isActivePath('/planner/crosses/42', '/planner')).toBe(true)
     expect(isActivePath('/planner-extra', '/planner')).toBe(false)
     expect(isActivePath('/health', '/scanner')).toBe(false)
   })
 })
 
 describe('findNavItem', () => {
-  it('resuelve la sección correspondiente a una ruta', () => {
-    expect(findNavItem('/')?.label).toBe('Inicio')
+  it('resolves the section for a path', () => {
+    expect(findNavItem('/')?.label).toBe('Home')
     expect(findNavItem('/planner/genes')?.label).toBe('Planner')
-    expect(findNavItem('/health')?.label).toBe('Estado')
-    expect(findNavItem('/desconocida')).toBeUndefined()
+    expect(findNavItem('/health')?.label).toBe('Health')
+    expect(findNavItem('/unknown')).toBeUndefined()
   })
 
-  it('mantiene rutas únicas y con etiqueta en la navegación', () => {
+  it('keeps routes unique and labeled in navigation', () => {
     const paths = navItems.map((item) => item.to)
     expect(new Set(paths).size).toBe(paths.length)
     expect(paths).toContain('/planner')

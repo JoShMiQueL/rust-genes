@@ -17,7 +17,7 @@ export const Route = createRootRoute({
       { title: 'Rust Genes' },
       {
         name: 'description',
-        content: 'Planner de cruce de genes y escáner para Rust Genes.',
+        content: 'Gene crossbreeding planner and scanner for Rust Genes.',
       },
     ],
   }),
@@ -34,7 +34,7 @@ function RootComponent() {
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="es">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
@@ -45,14 +45,14 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               <Link
                 to="/"
                 className="brand"
-                aria-label="Rust Genes, ir al inicio"
+                aria-label="Rust Genes, go to home"
               >
                 <span className="brand__mark" aria-hidden="true">
                   RG
                 </span>
                 <span className="brand__text">Rust Genes</span>
               </Link>
-              <nav className="site-nav" aria-label="Navegación principal">
+              <nav className="site-nav" aria-label="Main navigation">
                 {navItems.map((item) => (
                   <Link
                     key={item.to}
@@ -69,7 +69,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
           </header>
           <main className="site-main">{children}</main>
           <footer className="site-footer">
-            <p>Rust Genes · reescritura 2027 · scaffold M1</p>
+            <p>Rust Genes · 2027 rewrite · M1 scaffold</p>
           </footer>
         </div>
         <Scripts />

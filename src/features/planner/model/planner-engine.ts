@@ -62,18 +62,18 @@ export function normalizeGeneInput(raw: string): string {
 
 function validateGeneLetters(
   normalized: string,
-  kind: 'gen' | 'objetivo',
+  kind: 'gene' | 'target',
 ): string | null {
   if (normalized.length === 0) {
-    return kind === 'gen'
-      ? 'Introduce un gen de 6 letras.'
-      : 'Introduce un objetivo de 6 letras.'
+    return kind === 'gene'
+      ? 'Enter a gene with 6 letters.'
+      : 'Enter a target with 6 letters.'
   }
   if (normalized.length !== 6) {
-    return `El ${kind} debe tener exactamente 6 letras (tiene ${normalized.length}).`
+    return `The ${kind} must be exactly 6 letters long (got ${normalized.length}).`
   }
   if (tryParseGenome(normalized) === null) {
-    return `Solo se permiten las letras G, Y, H, W y X en el ${kind}.`
+    return `Only the letters G, Y, H, W, and X are allowed in the ${kind}.`
   }
   return null
 }
@@ -83,17 +83,17 @@ export function validatePoolGene(
   existingPool: readonly string[],
 ): GeneValidation {
   const normalized = normalizeGeneInput(raw)
-  const error = validateGeneLetters(normalized, 'gen')
+  const error = validateGeneLetters(normalized, 'gene')
   if (error) return { genome: null, error }
   if (existingPool.some((gene) => normalizeGeneInput(gene) === normalized)) {
-    return { genome: null, error: 'Ese gen ya está en el pool.' }
+    return { genome: null, error: 'That gene is already in the pool.' }
   }
   return { genome: normalized, error: null }
 }
 
 export function validateTarget(raw: string): TargetValidation {
   const normalized = normalizeGeneInput(raw)
-  const error = validateGeneLetters(normalized, 'objetivo')
+  const error = validateGeneLetters(normalized, 'target')
   return { target: error ? null : normalized, normalized, error }
 }
 
@@ -104,7 +104,7 @@ export function clampGenerationsValue(
     return {
       value: DEFAULT_GENERATIONS,
       adjusted: false,
-      error: 'Introduce un número entero entre 1 y 12.',
+      error: 'Enter a whole number between 1 and 12.',
     }
   }
   const numeric = typeof raw === 'number' ? raw : Number(raw)
@@ -112,7 +112,7 @@ export function clampGenerationsValue(
     return {
       value: DEFAULT_GENERATIONS,
       adjusted: false,
-      error: 'Introduce un número entero entre 1 y 12.',
+      error: 'Enter a whole number between 1 and 12.',
     }
   }
   const truncated = Math.trunc(numeric)
@@ -152,7 +152,7 @@ function validatePoolInputs(pool: readonly string[]): {
     return {
       ok: false,
       normalized: [],
-      error: 'Añade al menos un gen al pool.',
+      error: 'Add at least one gene to the pool.',
     }
   }
   const normalized: string[] = []
@@ -162,7 +162,7 @@ function validatePoolInputs(pool: readonly string[]): {
       return {
         ok: false,
         normalized: [],
-        error: check.error ?? 'El pool contiene un gen no válido.',
+        error: check.error ?? 'The pool contains an invalid gene.',
       }
     }
     normalized.push(check.genome)
@@ -181,7 +181,7 @@ export function calculatePlan(inputs: PlannerInputs): CalculationOutcome {
       targetError: targetValidation.error,
       notice: {
         tone: 'error',
-        message: 'Revisa los campos marcados antes de calcular.',
+        message: 'Review the highlighted fields before calculating.',
       },
     }
   }
@@ -221,14 +221,14 @@ export function calculatePlan(inputs: PlannerInputs): CalculationOutcome {
       ? {
           tone: 'info',
           message:
-            'Cálculo completado sin opciones. Prueba a añadir donantes, subir las generaciones o cambiar el objetivo o el modo.',
+            'Calculation completed with no options. Try adding donors, increasing generations, or changing the target or mode.',
         }
       : {
           tone: 'success',
           message:
             options.length === 1
-              ? 'Cálculo completado: 1 opción disponible.'
-              : `Cálculo completado: ${options.length} opciones disponibles.`,
+              ? 'Calculation completed: 1 option available.'
+              : `Calculation completed: ${options.length} options available.`,
         }
 
   return { ok: true, result, notice }

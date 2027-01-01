@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "packageManager": "bun@1.5.0",
-  "description": "Rust Genes — planner de cruce de genes y escáner (reescritura 2027 en TypeScript + React + TanStack Start)",
+  "description": "Rust Genes — gene crossbreeding planner and scanner (2027 rewrite in TypeScript + React + TanStack Start)",
   "engines": {
     "node": ">=24"
   },

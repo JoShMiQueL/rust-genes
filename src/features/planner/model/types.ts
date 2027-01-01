@@ -27,17 +27,17 @@ export const TARGET_PRESETS: readonly TargetPreset[] = [
   {
     value: 'GGGYYY',
     label: 'God clone',
-    description: 'Objetivo clásico: 3 G y 3 Y.',
+    description: 'Classic target: 3 G and 3 Y.',
   },
   {
     value: 'GGYYYY',
-    label: 'Más cosecha',
-    description: 'Prioriza G y Y para producción.',
+    label: 'More harvest',
+    description: 'Prioritizes G and Y for production.',
   },
   {
     value: 'GGGGYY',
-    label: 'Más rápido',
-    description: 'Más G para acelerar el crecimiento.',
+    label: 'Faster',
+    description: 'More G to speed up growth.',
   },
 ]
 

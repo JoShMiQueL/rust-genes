@@ -13,7 +13,7 @@ export function GeneChip({ value, onRemove }: GeneChipProps) {
         type="button"
         className="planner-gene-chip__remove"
         onClick={onRemove}
-        aria-label={`Eliminar ${value}`}
+        aria-label={`Remove ${value}`}
       >
         ×
       </button>

@@ -19,11 +19,11 @@ export function TargetPanel({
   return (
     <section className="planner-panel" aria-labelledby="planner-target-title">
       <div className="planner-panel__head">
-        <h2 id="planner-target-title">Objetivo</h2>
+        <h2 id="planner-target-title">Target</h2>
       </div>
-      <p className="planner-hint">Gen de 6 letras que quieres conseguir.</p>
+      <p className="planner-hint">6-letter gene you want to obtain.</p>
       <label className="planner-label" htmlFor="planner-target-input">
-        Objetivo personalizado
+        Custom target
       </label>
       <input
         id="planner-target-input"
@@ -43,7 +43,7 @@ export function TargetPanel({
         }
       />
       <p id="planner-target-hint" className="planner-hint">
-        Solo G, Y, H, W y X.
+        Only G, Y, H, W, and X.
       </p>
       {error && (
         <p
@@ -54,11 +54,7 @@ export function TargetPanel({
           {error}
         </p>
       )}
-      <div
-        className="planner-presets"
-        role="group"
-        aria-label="Presets de objetivo"
-      >
+      <div className="planner-presets" role="group" aria-label="Target presets">
         {TARGET_PRESETS.map((preset) => (
           <button
             key={preset.value}

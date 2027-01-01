@@ -14,7 +14,7 @@ export function MatchModeSelector({ mode, onChange }: MatchModeSelectorProps) {
   return (
     <section className="planner-panel" aria-labelledby="planner-mode-title">
       <div className="planner-panel__head">
-        <h2 id="planner-mode-title">Modo de objetivo</h2>
+        <h2 id="planner-mode-title">Target mode</h2>
       </div>
       <div
         className="planner-segmented"
