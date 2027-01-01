@@ -1,10 +1,13 @@
 import type { KeyboardEvent } from 'react'
 import type { PlanTimeline, StepDetail } from '../model/planner-timeline'
+import type { PlanterDiagram as PlanterDiagramModel } from '../model/planter-diagram'
 import { GeneSequence } from './GeneSequence'
+import { PlanterDiagram } from './PlanterDiagram'
 
 interface PlanTimelinePanelProps {
   readonly timeline: PlanTimeline
   readonly detail: StepDetail | null
+  readonly diagram: PlanterDiagramModel | null
   readonly currentStepIndex: number
   readonly onSelectStep: (index: number) => void
   readonly onStepFirst: () => void
@@ -16,6 +19,7 @@ interface PlanTimelinePanelProps {
 export function PlanTimelinePanel({
   timeline,
   detail,
+  diagram,
   currentStepIndex,
   onSelectStep,
   onStepFirst,
@@ -171,6 +175,19 @@ export function PlanTimelinePanel({
               <dd>{detail.matchedLabel}</dd>
             </div>
           </dl>
+          {diagram && (
+            <div className="planner-step-detail__diagram">
+              <h5 className="planner-step-detail__diagram-title">
+                Planting layout for this step
+              </h5>
+              <PlanterDiagram diagram={diagram} showGenomes />
+              <p className="planner-hint">
+                Each cell shows where to plant: the centre first, then the
+                donors following the numbers. Slots marked unused stay empty in
+                this step.
+              </p>
+            </div>
+          )}
           <p className="planner-hint">
             Donor order matters: crossing is positional, so plant the centre
             first and then the donors in the order shown.

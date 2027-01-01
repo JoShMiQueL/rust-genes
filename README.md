@@ -156,7 +156,18 @@ matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
   en el modo activo. Se puede navegar con ratón o teclado (flechas
   izquierda/derecha, Home/End con la timeline enfocada); los planes de cero
   pasos (gen ya en el pool) muestran un mensaje claro sin timeline. El paso
-  actual se reinicia al cambiar de opción y nunca se persiste.
+  actual se reinicia al cambiar de opción y nunca se persiste. Además, cada
+  parterre tiene un **diagrama de plantado accesible** construido a partir de
+  `PLANTER_LAYOUTS` del dominio (sin duplicar layouts en componentes): el
+  selector de parterre muestra la disposición de referencia y el detalle de
+  cada paso muestra el mismo diagrama con los genomas exactos a plantar
+  (centro primero, donantes en orden numerado, huecos vacíos y slots no
+  usados marcados). El diagrama no depende solo del color: cada celda tiene
+  caption de texto, numeración visible, nombre accesible completo vía
+  `aria-label` en un `role="img"` con resumen en texto plano, y leyenda.
+  Los helpers puros de vista (`planter-diagram.ts` en `model/`) traducen el
+  layout del dominio a un view-model con geometría de filas/columnas y texto
+  accesible, y están cubiertos por tests para los cuatro tipos de parterre.
 - **Invalidación y freshness**: cambiar pool, target, generaciones,
   `matchMode` o `planter` limpia resultado/selección/paso y muestra «Cambios
   sin calcular». Cambiar `plant` no invalida porque no afecta al solver.

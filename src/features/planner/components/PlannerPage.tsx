@@ -10,6 +10,7 @@ import {
   isResultFresh,
   selectCanCalculate,
   selectPlanTimeline,
+  selectStepPlanterDiagram,
   selectSelectedOption,
   selectStepDetail,
   selectTemporalSummary,
@@ -58,6 +59,7 @@ export function PlannerPage() {
   const temporalSummary = selectTemporalSummary(state)
   const planTimeline = selectPlanTimeline(state)
   const stepDetail = selectStepDetail(state)
+  const stepDiagram = selectStepPlanterDiagram(state)
 
   function handleCalculate() {
     if (!canCalculate.allowed) return
@@ -204,6 +206,7 @@ export function PlannerPage() {
             <PlanTimelinePanel
               timeline={planTimeline}
               detail={stepDetail}
+              diagram={stepDiagram}
               currentStepIndex={state.currentStepIndex}
               onSelectStep={(index) => dispatch({ type: 'selectStep', index })}
               onStepFirst={() => dispatch({ type: 'stepFirst' })}

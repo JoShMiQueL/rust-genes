@@ -17,6 +17,7 @@ import {
   type PlanTimeline,
   type StepDetail,
 } from './planner-timeline'
+import { buildPlanterDiagram, type PlanterDiagram } from './planter-diagram'
 
 export function selectSelectedOption(state: PlannerState): PlanOption | null {
   const result = state.result
@@ -69,6 +70,18 @@ export function selectStepDetail(state: PlannerState): StepDetail | null {
     Math.max(0, state.currentStepIndex),
   )
   return buildStepDetail(option, index)
+}
+
+export function selectPlanterDiagram(state: PlannerState): PlanterDiagram {
+  return buildPlanterDiagram(state.inputs.planter)
+}
+
+export function selectStepPlanterDiagram(
+  state: PlannerState,
+): PlanterDiagram | null {
+  const detail = selectStepDetail(state)
+  if (!detail) return null
+  return buildPlanterDiagram(state.inputs.planter, detail)
 }
 
 export function selectHasPendingChanges(state: PlannerState): boolean {

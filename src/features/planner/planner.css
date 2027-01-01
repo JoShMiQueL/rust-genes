@@ -786,3 +786,157 @@
   color: var(--text-muted);
   font-style: italic;
 }
+
+.planner-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  max-width: 22rem;
+}
+
+.planner-diagram__grid {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.planner-diagram__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 3rem;
+  padding: 0.35rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.planner-diagram__cell--centre {
+  border-width: 2px;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-weight: 600;
+}
+
+.planner-diagram__cell--donor {
+  background: color-mix(in srgb, var(--border) 25%, transparent);
+}
+
+.planner-diagram__cell--empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.planner-diagram__cell--unused {
+  border-style: dotted;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.planner-diagram__caption {
+  font-weight: 600;
+}
+
+.planner-diagram__order {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.planner-diagram__genome {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+}
+
+.planner-diagram__unused-label {
+  font-size: 0.7rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.planner-diagram__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.planner-diagram__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.planner-diagram__swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.2rem;
+}
+
+.planner-diagram__swatch--centre {
+  border-width: 2px;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.planner-diagram__swatch--donor {
+  background: color-mix(in srgb, var(--border) 25%, transparent);
+}
+
+.planner-diagram__swatch--empty {
+  border-style: dashed;
+  background: transparent;
+}
+
+.planner-planter-reference {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.planner-planter-reference__title {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.planner-step-detail__diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border);
+}
+
+.planner-step-detail__diagram-title {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 520px) {
+  .planner-diagram {
+    max-width: 100%;
+  }
+
+  .planner-diagram__cell {
+    min-height: 2.6rem;
+    font-size: 0.7rem;
+  }
+}
