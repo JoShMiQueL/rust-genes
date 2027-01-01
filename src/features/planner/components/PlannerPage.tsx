@@ -10,6 +10,8 @@ import {
   isResultFresh,
   selectCanCalculate,
   selectSelectedOption,
+  selectTemporalSummary,
+  selectViabilitySummary,
 } from '../model/planner-selectors'
 import {
   GENERATIONS_MAX,
@@ -23,6 +25,8 @@ import { PlanterSelector } from './PlanterSelector'
 import { PlantSelector } from './PlantSelector'
 import { PoolPanel } from './PoolPanel'
 import { TargetPanel } from './TargetPanel'
+import { TemporalSummaryPanel } from './TemporalSummaryPanel'
+import { ViabilityPanel } from './ViabilityPanel'
 import '../planner.css'
 
 export function PlannerPage() {
@@ -47,6 +51,8 @@ export function PlannerPage() {
   const canCalculate = selectCanCalculate(state)
   const selectedOption = selectSelectedOption(state)
   const fresh = isResultFresh(state)
+  const viabilitySummary = selectViabilitySummary(state)
+  const temporalSummary = selectTemporalSummary(state)
 
   function handleCalculate() {
     if (!canCalculate.allowed) return
@@ -188,6 +194,10 @@ export function PlannerPage() {
               dispatch({ type: 'selectOption', index })
             }
           />
+          {viabilitySummary && <ViabilityPanel summary={viabilitySummary} />}
+          {temporalSummary && (
+            <TemporalSummaryPanel summary={temporalSummary} />
+          )}
         </div>
       </div>
     </section>

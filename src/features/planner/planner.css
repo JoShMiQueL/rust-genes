@@ -537,6 +537,94 @@
   font-weight: 600;
 }
 
+.planner-viability,
+.planner-temporal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.planner-viability h3,
+.planner-temporal h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.planner-viability__headline {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.planner-viability--achieved .planner-viability__headline {
+  color: var(--ok);
+}
+
+.planner-viability--unreachable .planner-viability__headline {
+  color: var(--warn);
+}
+
+.planner-viability__explanation {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.planner-viability__facts,
+.planner-temporal__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.planner-viability__facts dt,
+.planner-temporal__facts dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.planner-viability__facts dd,
+.planner-temporal__facts dd {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.planner-temporal__steps {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.planner-temporal__steps th,
+.planner-temporal__steps td {
+  padding: 0.3rem 0.45rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.planner-temporal__steps thead th {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.planner-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .planner-suggestions {
   display: flex;
   flex-direction: column;

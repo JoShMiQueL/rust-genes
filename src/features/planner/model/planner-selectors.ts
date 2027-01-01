@@ -1,5 +1,11 @@
 import { planterNeighbours, type PlanOption } from '../../../domain'
 import {
+  buildTemporalSummary,
+  buildViabilitySummary,
+  type TemporalSummary,
+  type ViabilitySummary,
+} from './planner-insights'
+import {
   PLANNER_SOLVER_VERSION,
   buildInputKey,
   validateTarget,
@@ -21,6 +27,24 @@ export function isResultFresh(state: PlannerState): boolean {
   if (!result) return false
   if (result.solverVersion !== PLANNER_SOLVER_VERSION) return false
   return result.inputKey === buildInputKey(state.inputs)
+}
+
+export function selectViabilitySummary(
+  state: PlannerState,
+): ViabilitySummary | null {
+  if (!isResultFresh(state)) return null
+  const option = selectSelectedOption(state)
+  if (!option) return null
+  return buildViabilitySummary(state.inputs, option)
+}
+
+export function selectTemporalSummary(
+  state: PlannerState,
+): TemporalSummary | null {
+  if (!isResultFresh(state)) return null
+  const option = selectSelectedOption(state)
+  if (!option) return null
+  return buildTemporalSummary(option, state.inputs.plant)
 }
 
 export function selectHasPendingChanges(state: PlannerState): boolean {

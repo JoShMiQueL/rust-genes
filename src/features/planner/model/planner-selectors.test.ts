@@ -12,6 +12,8 @@ import {
   selectHasPendingChanges,
   selectMaxNeighbours,
   selectSelectedOption,
+  selectTemporalSummary,
+  selectViabilitySummary,
 } from './planner-selectors'
 import type { PlannerInputs, PlannerState } from './types'
 
@@ -148,5 +150,50 @@ describe('planner selectors', () => {
     ).toBe(true)
     expect(isResultFresh({ ...state, result: null })).toBe(false)
     expect(selectHasPendingChanges({ ...state, result: null })).toBe(false)
+  })
+
+  it('selects viability and temporal summaries for a fresh result', () => {
+    const state = stateWithResult()
+    const viability = selectViabilitySummary(state)
+    const temporal = selectTemporalSummary(state)
+    expect(viability).not.toBeNull()
+    expect(temporal).not.toBeNull()
+    expect(viability?.mode).toBe(state.inputs.matchMode)
+    expect(temporal?.plant).toBe(state.inputs.plant)
+    expect(temporal?.totalToGenLabel).toMatch(/\d/)
+  })
+
+  it('returns null summaries when the result is stale or missing', () => {
+    const state = stateWithResult()
+    const stale = {
+      ...state,
+      inputs: { ...state.inputs, target: 'GGYYYY' },
+    }
+    expect(selectViabilitySummary(stale)).toBeNull()
+    expect(selectTemporalSummary(stale)).toBeNull()
+    expect(selectViabilitySummary(createInitialPlannerState())).toBeNull()
+    expect(selectTemporalSummary(createInitialPlannerState())).toBeNull()
+    const emptyResult: PlannerState = {
+      ...state,
+      result: state.result ? { ...state.result, options: [] } : null,
+    }
+    expect(selectViabilitySummary(emptyResult)).toBeNull()
+    expect(selectTemporalSummary(emptyResult)).toBeNull()
+  })
+
+  it('summaries follow the selected option', () => {
+    const state = stateWithResult()
+    const option = selectSelectedOption(state)
+    const temporal = selectTemporalSummary(state)
+    expect(temporal?.steps.length).toBe(option?.steps.length ?? -1)
+  })
+
+  it('viability summary reflects the exact/any-order reachability of inputs', () => {
+    // Pool with the exact letters in exact positions: reachable in both modes.
+    const exactState = stateWithResult(
+      inputs({ pool: ['GGGYYY'], matchMode: 'exact' }),
+    )
+    const viability = selectViabilitySummary(exactState)
+    expect(viability?.targetReachable).toBe(true)
   })
 })

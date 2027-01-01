@@ -142,8 +142,13 @@ matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
   any-order), el genoma con letras verdes/rojas como texto real,
   generaciones, marca de ruta extra y de «ya está en el pool». La opción
   seleccionada muestra un resumen mínimo con resultado final y número de
-  pasos. No hay aún panel de viabilidad, resumen temporal, timeline ni
-  detalle de pasos.
+  pasos. Para la opción seleccionada se muestran además un **panel de
+  viabilidad** (coherente con el modo `exact`/`any-order`, que explica en
+  texto plano si el target es alcanzable, logrado o inalcanzable con el pool
+  actual) y un **resumen temporal** basado en `computeTemporalPlan` (tiempo
+  total hasta la generación final, maduración/fructificación/ripeo de la
+  cosecha, factores de genes verdes y el caso de cero pasos cuando el mejor
+  gen ya está en el pool). No hay aún timeline ni detalle de pasos.
 - **Invalidación y freshness**: cambiar pool, target, generaciones,
   `matchMode` o `planter` limpia resultado/selección/paso y muestra «Cambios
   sin calcular». Cambiar `plant` no invalida porque no afecta al solver.
