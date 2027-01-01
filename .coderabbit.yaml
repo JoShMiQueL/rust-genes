@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+language: en-US
+early_access: false
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+  path_instructions:
+    - path: 'src/domain/**'
+      instructions: >-
+        Keep the domain layer pure: no DOM, localStorage, dates or global
+        randomness, and preserve the game rules documented in AGENTS.md.
+    - path: 'src/**'
+      instructions: >-
+        Follow AGENTS.md conventions: strict TypeScript without enums, no new
+        dependencies without milestone agreement, and keep changes small.

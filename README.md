@@ -29,10 +29,28 @@ ONNX, corpus, workers ni escáner funcional.
 
 ## Flujo de PRs y CI
 
-La rama de integración es `rewrite/2027-tanstack`. Board `work` es la cola de
-tareas; lo normal es que cada tarea de implementación salga de una rama
-`task/<board-id>-slug` y un PR pequeño contra la integración (los commits
-directos quedan reservados para bootstrap/emergencias).
+### Modelo de ramas y política de merge
+
+- Ningún PR de tarea va directamente a `main` ni a `master`.
+- `rewrite/2027-tanstack` es la rama de integración temporal actual de la
+  reescritura. Board `work` es la cola de tareas; lo normal es que cada tarea
+  de implementación salga de una rama `task/<board-id>-slug` y un PR pequeño
+  contra esta integración (los commits directos quedan reservados para
+  bootstrap/emergencias).
+- `master` es solo histórica/de referencia: no recibe PRs de tarea ni se usa
+  como base del desarrollo activo.
+- `main` está reservada para una futura integración estable/pública; no hace
+  falta crearla todavía.
+- Cuando la reescritura se acepte, el PR/merge final desde la rama de
+  integración hacia `main` es un punto de control de release; la revisión
+  detallada ya se hizo de forma incremental en PRs pequeños. Después podrá
+  introducirse una rama permanente `develop`/integración si hace falta.
+- Los merges normales de PR usan merge commit salvo que el owner indique
+  explícitamente lo contrario (nada de squash/rebase por defecto).
+- Los merges siguen siendo seriales y requieren CI verde + revisión fresca +
+  decisión del owner/orquestador.
+
+### Procedimiento
 
 - Workers siempre en contextos frescos: el implementador abre el PR y no
   mergea; después el orquestador arranca un revisor fresco y de solo lectura
@@ -40,17 +58,19 @@ directos quedan reservados para bootstrap/emergencias).
   commit/push/merge y no aprueba en nombre del usuario; inspecciona con
   `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr checkout` en su propio
   worktree fresco y reporta approve/request-changes o comentarios.
-- Merge solo con CI verde, revisión fresca y decisión del usuario/orquestador.
-  Los merges son seriales: las demás ramas se rebasan y repiten checks; al
+- Los merges son seriales: las demás ramas se rebasan y repiten checks; al
   terminar se borran worktrees y ramas.
 - `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
   `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build`.
 - `.github/pull_request_template.md` recuerda incluir Board task, summary, test
-  plan, riesgo/rollback y notas para el revisor.
-- CodeRabbit puede añadirse como revisor externo adicional, pero su GitHub App
-  debe instalarla manualmente el owner en el navegador (no la instalan los
-  agentes). La decisión de activarlo debe valorar privacidad y coste.
+  plan, riesgo/rollback y notas para el revisor (en inglés).
+- CodeRabbit está configurado como revisor externo adicional mediante
+  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
+  `chill`, sin auto-aprobación ni early access). Su GitHub App debe instalarla
+  y autorizarla manualmente el owner en el navegador, seleccionando
+  `JoShMiQueL/rust-genes`; los agentes nunca la instalan, autorizan ni simulan
+  consentimiento. La decisión de activarlo debe valorar privacidad y coste.
 - Branch protection/rulesets: este repositorio es privado en GitHub Free y la
   API devuelve HTTP 403, así que no se pueden activar de verdad salvo que el
   repo pase a público o el plan lo soporte. El gating de merge es por tanto

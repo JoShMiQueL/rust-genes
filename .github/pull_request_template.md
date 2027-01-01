@@ -1,10 +1,10 @@
 ## Board task
 
-- Ref: <!-- Board task, por ejemplo #373 -->
+- Ref: <!-- Board task, for example #373 -->
 
 ## Summary
 
-<!-- Qué cambia y por qué. Mantén el PR pequeño y enfocado. -->
+<!-- What changes and why. Keep the PR small and focused. -->
 
 ## Test plan / checks
 
@@ -13,12 +13,12 @@
 - [ ] `bun run typecheck`
 - [ ] `bun test`
 - [ ] `bun run build`
-- [ ] Verificación manual (si aplica):
+- [ ] Manual verification (if applicable):
 
 ## Risk / rollback
 
-<!-- Riesgos, impacto y cómo revertir (revert del commit/PR o rama de rollback). -->
+<!-- Risks, impact and how to revert (revert the commit/PR or a rollback branch). -->
 
 ## Reviewer notes
 
-<!-- Contexto para el revisor fresco: archivos clave, decisiones, dudas abiertas. -->
+<!-- Context for the fresh reviewer: key files, decisions, open questions. -->

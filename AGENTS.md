@@ -43,9 +43,27 @@ Guía breve para agentes que trabajen en este repositorio (rama
 
 ## Flujo de PRs y revisión
 
-- La rama de integración actual es `rewrite/2027-tanstack`. Board `work` es la
-  cola de tareas; cada tarea de implementación debe corresponder a una rama y
-  un PR pequeño.
+### Modelo de ramas y política de merge
+
+- Ningún PR de tarea va directamente a `main` ni a `master`.
+- `rewrite/2027-tanstack` es la rama de integración temporal actual de la
+  reescritura. Board `work` es la cola de tareas; cada tarea de implementación
+  debe corresponder a una rama y un PR pequeño contra esta integración.
+- `master` es solo histórica/de referencia: no recibe PRs de tarea ni se usa
+  como base del desarrollo activo.
+- `main` está reservada para una futura integración estable/pública; no hace
+  falta crearla todavía.
+- Cuando la reescritura se acepte, el PR/merge final desde la rama de
+  integración hacia `main` es un punto de control de release; la revisión
+  detallada ya se hizo de forma incremental en PRs pequeños. Después podrá
+  introducirse una rama permanente `develop`/integración si hace falta.
+- Los merges normales de PR usan merge commit salvo que el owner indique
+  explícitamente lo contrario (nada de squash/rebase por defecto).
+- Los merges siguen siendo seriales y requieren CI verde + revisión fresca +
+  decisión del owner/orquestador.
+
+### Procedimiento
+
 - Naming recomendado de rama: `task/<board-id>-slug` (por ejemplo
   `task/373-github-pr-workflow`).
 - Los commits directos a la rama de integración quedan reservados para
@@ -72,10 +90,13 @@ Guía breve para agentes que trabajen en este repositorio (rama
 - CI (`.github/workflows/ci.yml`) ejecuta `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build` en cada PR/push a
   `rewrite/2027-tanstack`.
-- CodeRabbit puede actuar como revisor externo adicional. La instalación de la
-  GitHub App requiere acción manual del usuario en el navegador: no la instales
-  tú ni simules consentimiento. Según la documentación pública actual, tiene
-  plan individual para cuenta personal con créditos mensuales y soporta repos
+- CodeRabbit está configurado como revisor externo adicional mediante
+  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
+  `chill`, sin auto-aprobación ni early access). La instalación/autorización de
+  la GitHub App es una acción manual del owner en el navegador, seleccionando
+  `JoShMiQueL/rust-genes`: los agentes nunca deben instalarla, autorizarla ni
+  simular consentimiento. Según la documentación pública actual, tiene plan
+  individual para cuenta personal con créditos mensuales y soporta repos
   privados; la decisión de activarlo debe valorar privacidad y coste (no asumir
   precios sin verificarlos).
 - Branch protection/rulesets para `rewrite/2027-tanstack`: este repositorio es
