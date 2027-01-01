@@ -8,7 +8,9 @@ import {
   formatGenome,
   genomeKey,
   genomesEqual,
+  isGoalReached,
   isGreen,
+  matchScore,
   matches,
   multisetOverlap,
   parseGenome,
@@ -81,6 +83,23 @@ describe('genome helpers', () => {
     expect(genomeKey(g('GGGYYY'))).toBe(73)
     expect(genomeKey(g('GGGYYY'))).toBe(genomeKey(g('GGGYYY')))
     expect(genomeKey(g('GGGYYY'))).not.toBe(genomeKey(g('YYYGGG')))
+  })
+
+  it('evaluates exact and any-order goals with different primary semantics', () => {
+    const target = g('GGGYYY')
+    const permuted = g('YYYGGG')
+    expect(matches(permuted, target)).toBe(0)
+    expect(multisetOverlap(permuted, target)).toBe(6)
+    expect(matchScore(permuted, target)).toBe(0)
+    expect(matchScore(permuted, target, 'any-order')).toBe(6)
+    expect(isGoalReached(permuted, target)).toBe(false)
+    expect(isGoalReached(permuted, target, 'any-order')).toBe(true)
+    expect(isGoalReached(target, target)).toBe(true)
+    expect(isGoalReached(target, target, 'any-order')).toBe(true)
+
+    const partial = g('GGYYYY')
+    expect(matchScore(partial, target)).toBe(5)
+    expect(matchScore(partial, target, 'any-order')).toBe(5)
   })
 })
 

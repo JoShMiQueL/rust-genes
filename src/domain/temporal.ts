@@ -8,6 +8,8 @@ import {
 } from './plants'
 import type { Genome } from './types'
 
+export type MinuteRounding = 'floor' | 'round' | 'ceil'
+
 export interface TemporalStepInput {
   readonly centre: string | Genome
   readonly centreIsJunk: boolean
@@ -57,11 +59,28 @@ export function countG(value: string | Genome): number {
   return countLetter(value, 0)
 }
 
-export function fmtMinutes(minutes: number): string {
-  const m = Math.max(0, Math.trunc(minutes))
-  if (m === 0) return '0 min'
-  if (m < 60) return `${m} min`
-  return `${Math.floor(m / 60)}h ${m % 60}m`
+export function greenFactor(greenGenes: number): number {
+  return 1 + 0.25 * greenGenes
+}
+
+export function roundMinutes(
+  minutes: number,
+  rounding: MinuteRounding = 'round',
+): number {
+  const safe = Number.isFinite(minutes) ? Math.max(0, minutes) : 0
+  if (rounding === 'floor') return Math.floor(safe)
+  if (rounding === 'ceil') return Math.ceil(safe)
+  return Math.round(safe)
+}
+
+export function fmtMinutes(
+  minutes: number,
+  rounding: MinuteRounding = 'round',
+): string {
+  const total = roundMinutes(minutes, rounding)
+  if (total === 0) return '0 min'
+  if (total < 60) return `${total} min`
+  return `${Math.floor(total / 60)}h ${total % 60}m`
 }
 
 export function computeTemporalPlan(
@@ -73,9 +92,9 @@ export function computeTemporalPlan(
   const fruitingPlant = plantFruitingMinutes(plant)
 
   const bestGreen = countG(plan.best)
-  const finalFactor = 100 + 25 * bestGreen
-  const matureDuration = Math.floor((maturePlant * 100) / finalFactor)
-  const fruitingDuration = Math.floor((fruitingPlant * 100) / finalFactor)
+  const finalFactor = greenFactor(bestGreen)
+  const matureDuration = maturePlant / finalFactor
+  const fruitingDuration = fruitingPlant / finalFactor
   const harvest: TemporalHarvest = {
     greenGenes: bestGreen,
     factor: finalFactor,
@@ -85,10 +104,7 @@ export function computeTemporalPlan(
   }
 
   if (plan.steps.length === 0) {
-    const ripeAt = Math.floor(
-      (2100 + crossPlant * 100 + maturePlant * 100 + fruitingPlant * 100) /
-        finalFactor,
-    )
+    const ripeAt = (21 + crossPlant + maturePlant + fruitingPlant) / finalFactor
     return {
       steps: [],
       totalToGen: 0,
@@ -102,11 +118,11 @@ export function computeTemporalPlan(
   let t = 0
   for (const [index, step] of plan.steps.entries()) {
     const greenGenes = step.centreIsJunk ? 0 : countG(step.centre)
-    const factor = 100 + 25 * greenGenes
-    const toCross = Math.floor((21 * 100) / factor)
-    const donorAt = t + Math.floor((16 * 100) / factor)
+    const factor = greenFactor(greenGenes)
+    const toCross = 21 / factor
+    const donorAt = t + 16 / factor
     const crossAt = t + toCross
-    const crossDuration = Math.floor((crossPlant * 100) / factor)
+    const crossDuration = crossPlant / factor
     const matureAt = crossAt + crossDuration
     steps.push({
       index,

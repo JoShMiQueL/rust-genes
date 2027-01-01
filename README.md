@@ -1,10 +1,10 @@
 # Rust Genes
 
 Reescritura 2027 de Rust Genes: planner de cruce de genes y escáner. El
-repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5**, la
-librería de dominio pura **M2** y su revisión de higiene/arquitectura **M2.1**.
-Todavía no hay integración de UI con el dominio, OCR, ONNX, corpus, workers ni
-persistencia.
+repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5** y la
+librería de dominio pura **M2** con sus revisiones de diseño **M2.1** y
+**M2.2**. Todavía no hay integración de UI con el dominio, OCR, ONNX, corpus,
+workers ni persistencia.
 
 ## Stack
 
@@ -25,7 +25,7 @@ persistencia.
 - **Node.js >= 24** (desarrollado con Node 26.12.1): requisito secundario para
   Vite, TanStack, wrangler y Playwright cuando sus binarios o shebangs
   requieren el runtime Node. No usar `bun --bun vite` como camino obligatorio;
-  el build sigue siendo portable/static y compatible con Cloudflare.
+  el build sigue siendo portable/static y apto para Cloudflare.
 
 ## Comandos
 
@@ -54,65 +54,109 @@ configuración de la máquina de desarrollo.
 | `/scanner` | Placeholder del escáner de inventario/genes.                      |
 | `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold. |
 
-## Dominio (M2 / M2.1)
+## Dominio (M2 / M2.1 / M2.2)
 
 La API pública está en `src/domain/index.ts`:
 
 - `types.ts`: `SLOTS = 6`, `GENE_COUNT = 5`, `MAX_NEIGHBOURS = 8`,
-  `GeneChar`, `GeneIndex` y `Genome` (tupla de 6 slots).
+  `GeneChar`, `GeneIndex`, `Genome` (tupla de 6 slots) y
+  `MatchMode = 'exact' | 'any-order'`.
 - `genetics.ts`: `parseGenome`/`tryParseGenome`/`formatGenome`,
   `crossbreedSlot`/`crossbreed`, `matches`, `countLetter`, `multisetOverlap`,
-  `genomeKey`, `weight10`, `isGreen` y `JUNK_GENOME`.
+  `matchScore`, `isGoalReached`, `genomeKey`, `weight10`, `isGreen` y
+  `JUNK_GENOME`.
 - `rng.ts`: SplitMix64 exacto con BigInt (`Rng.next`, `below`, `shuffle`),
   `wrapU64` y `addU64`.
 - `solver.ts`: `fitness`, `poolFitness`, `greedyNeighbours`, `greedyCross`,
-  `randomCross`, `mutateCross`, `evalCross`, `nodePoolKey`, `runBeam`, `solve`
-  y `solveOptions`. Ninguna función muta sus entradas.
+  `randomCross`, `mutateCross`, `evalCross`, `nodePoolKey`,
+  `canonicalizePool`, `unorderedCoverage`, `runBeam`, `solve` y `solveOptions`.
+  Todas aceptan `MatchMode` donde corresponde y ninguna muta sus entradas.
 - `planner.ts`: `parsePool`, `targetReachableExact`,
-  `targetReachableUnordered`, `resolveOption`, `buildOptions`, constantes de
-  semillas/offsets y tipos `PlanStep`/`PlanOption`.
+  `targetReachableUnordered`, `targetReachable`, `resolveOption`,
+  `buildOptions`, constantes de semillas/offsets y tipos
+  `PlanStep`/`PlanOption` (con `mode`).
 - `plants.ts`: 13 `PlantKind` y 4 `PlanterKind` con etiquetas, tiempos,
   capacidades y layouts de celdas puros.
-- `temporal.ts`: `computeTemporalPlan`, `countG` y `fmtMinutes`.
+- `temporal.ts`: `computeTemporalPlan`, `greenFactor`, `countG`,
+  `roundMinutes` y `fmtMinutes`.
 
-`PlanStep` usa nombres camelCase (`centreIsJunk`). El fixture de paridad
-`src/domain/fixtures/solve-js.json` conserva la clave `centre_is_junk` del
-formato de datos histórico; el test mapea ese único campo para comparar el
-snapshot exacto. El nuevo diseño es el contrato: si una salida histórica choca
-con un modelo mejor, se rompe la salida antigua.
+### Modos de objetivo
+
+- **`exact`**: el objetivo es la posición exacta de los 6 slots; la calidad
+  principal es `matches(genome, target)`.
+- **`any-order`**: el objetivo es el multiconjunto de letras del target en
+  cualquier orden; la calidad principal es `multisetOverlap(genome, target)`.
+  El cruce sigue siendo posicional (cada slot vota por separado), pero el
+  solver construye una disposición deseada del multiconjunto alineada con el
+  centro y la disponibilidad de donantes, y puntúa cada resultado por overlap.
+- `Solution` y `PlanOption` exponen `mode`; `matched` es la puntuación del
+  objetivo en ese modo (posiciones exactas o solapamiento de multiconjunto).
+  `resolveOption` calcula `matched` de cada paso con el modo de la solución.
+
+### Orden del pool
+
+`parsePool` conserva el orden de inserción solo para presentación. El solver
+canonicaliza internamente el pool por `genomeKey` ascendente y sin duplicados
+(`canonicalizePool`), y `resolveOption` canonicaliza igual antes de resolver
+índices. Permutar el pool de entrada produce la misma solución, opciones y
+pasos resueltos; el orden físico de los donantes dentro de un paso sí es
+semántico porque desempata votos.
+
+### Modelo temporal
+
+Los tiempos se calculan en minutos continuos con
+`factor = 1 + 0.25*G = (4 + G) / 4`: `toCross = 21 / factor`,
+`donorAt = t + 16 / factor`, `crossDuration = crossPlant / factor`,
+`matureDuration = maturePlant / finalFactor`,
+`fruitingDuration = fruitingPlant / finalFactor`. No se truncan intermedios
+en el modelo; el redondeo es solo de presentación en `fmtMinutes` /
+`roundMinutes` (`floor`, `round` por defecto o `ceil`). No hay evidencia de
+ticks discretos en el juego, así que el modelo continuo es el valor por
+defecto.
 
 ### Reglas, heurísticas y correcciones
 
-- **Reglas del juego/modelo (se conservan):** genes G/Y/H verdes (peso 6) y
-  W/X rojos (peso 10); el centro no vota; solo un total estrictamente mayor
-  sustituye; los empates los gana el primer líder por orden de plantado;
-  tablas de plantas, parterres, layouts y fórmula temporal; validación
-  estricta de genomas y `parsePool` (ignora inválidos, minúsculas y
-  duplicados).
-- **Heurísticas provisionales (se mantienen sin llamarlas contrato):**
-  pesos de `fitness` (1000/40/60), construcción greedy de vecinos y su
-  puntuación 10/20 + bonus verde, centro junk modelado como `XXXXXX`, beam
-  width 12 y 24 muestras, seeds/offsets de `solveOptions` y `buildOptions`,
-  criterio de deduplicado y orden de opciones extra.
-- **Corrección intencional M2.1:** `poolFitness(pool, target, maxN)` usa ahora
-  la capacidad real del parterre (`maxN`, con `MAX_NEIGHBOURS = 8` por
-  defecto) en lugar de evaluar siempre con 8 vecinos. Evidencia: comparación
-  sobre 232 casos de `solve` y 54 de `solveOptions` (pools aleatorios y
-  estructurados, `maxN` 1/2/3/8) sin diferencias de calidad y ~7% menos tiempo
-  total de `solve` en el lote (3936 ms → 3651 ms); el fixture con `maxN = 8`
-  no cambia y con `maxN = 1` el score baja de 14240 a 12240, reflejando la
-  capacidad real. También se añadieron guardas para pool vacío en
-  `buildOptions`/`solve`.
+- **Reglas reales del juego (se conservan):** genes G/Y/H/W/X y 6 slots;
+  verdes G/Y/H con peso 6 y rojos W/X con peso 10; el centro no vota; una
+  letra solo reemplaza si supera estrictamente el peso del centro; empates por
+  orden físico de plantado; capacidades/geometría de parterres, tablas de
+  plantas y fórmula temporal; validación estricta de genomas y `parsePool`.
+- **Heurísticas provisionales del solver (decisiones de diseño, no
+  contrato):** pesos de `fitness` (1000/40/60), construcción greedy de
+  vecinos (10/20 + bonus verde y relleno protegido para no empeorar el
+  resultado), centro junk modelado como `XXXXXX`, beam width 12 y 24
+  muestras, cartera de `solveOptions` (3 seeds + half/quarter), ruta extra de
+  `buildOptions` (+4 generaciones, seed+99991, límite 3) y deduplicado.
+- **Correcciones intencionales:**
+  - `poolFitness(pool, target, maxN, mode)` evalúa con la capacidad real del
+    parterre (`maxN`, default 8). Comparación M2.1: 232 casos de `solve` y 54
+    de `solveOptions` sin diferencias de calidad y ~7% menos tiempo total.
+  - El relleno greedy solo añade un donante si mejora el resultado real del
+    cruce; evita el sabotaje de rellenos rojos y hace coherente `any-order`.
+  - Auditoría M2.2 de variantes: `beam 8/16` perdió calidad (-14 matched en
+    336 casos, 0.44x tiempo); `beam 16/32` ganó +4 matched con 1.81x tiempo;
+    `beam 16/24` +2 matched con 1.30x; cambios de pesos de `fitness` no
+    alteraron resultados; quitar el bonus verde empeoró (-1 matched, +6
+    generaciones). Se mantienen 12/24 y 1000/40/60 como decisión de diseño
+    provisional. La cartera de `solveOptions` mejoró el mejor resultado frente
+    a una sola seed en 31/288 casos (0 peores, ~3.2x coste) y la ruta extra de
+    `buildOptions` mejoró 7/288 casos (0 peores, 9 opciones extra, ~2.8x
+    coste); se mantienen provisionalmente.
+  - Guardas para pool vacío en `buildOptions`/`solve`; `targetReachable`
+    elige cobertura exacta o matching bipartito según el modo.
 
-## Estado y compatibilidad
+## Estado y alcance
 
-- No hay compatibilidad con estado local v1 ni migración prevista. No se
-  implementa migración `localStorage`; cuando exista persistencia en el
-  planner se usará únicamente un formato v2 nuevo.
-- La rama `reference/blood-2026` es solo una referencia histórica/oráculo de
-  consulta. No es un contrato de compatibilidad ni se copia código de ella.
-- No hay que preservar salidas antiguas por inercia: el nuevo diseño manda y
-  romper una salida previa es aceptable si mejora el modelo.
+- No existe compatibilidad con la implementación anterior ni con estado
+  persistido antiguo. No se implementa migración de `localStorage`; la futura
+  persistencia del planner usará solo un formato v2 nuevo.
+- La rama `reference/blood-2026` solo documenta reglas del juego y sirve como
+  oráculo histórico de consulta; no se copia código de ella.
+- El nuevo diseño manda: romper una salida previa es aceptable si mejora el
+  modelo.
+- Los tests de dominio son vectores de reglas del juego, regresión del solver
+  actual y la suite de benchmarks `src/domain/solver-benchmark.test.ts`; no se
+  mantienen snapshots de salidas arbitrarias antiguas.
 
 ## Decisiones del scaffold
 
@@ -160,4 +204,5 @@ con un modelo mejor, se rompe la salida antigua.
 4. Redimensionar a ancho móvil y comprobar que la navegación y las tarjetas se
    apilan correctamente.
 5. `bun run format && bun run lint && bun run typecheck && bun test && bun run build`.
-6. `bun test src/domain` para ejecutar solo la suite de dominio.
+6. `bun test src/domain` para ejecutar solo la suite de dominio y
+   `bun test src/domain/solver-benchmark.test.ts` para el benchmark.

@@ -7,6 +7,7 @@ export const GENE_CHARS = ['G', 'Y', 'H', 'W', 'X'] as const
 export type GeneChar = (typeof GENE_CHARS)[number]
 export type GeneIndex = 0 | 1 | 2 | 3 | 4
 export type SlotIndex = 0 | 1 | 2 | 3 | 4 | 5
+export type MatchMode = 'exact' | 'any-order'
 
 export const GENE_INDICES: readonly GeneIndex[] = [0, 1, 2, 3, 4]
 export const SLOT_INDICES: readonly SlotIndex[] = [0, 1, 2, 3, 4, 5]

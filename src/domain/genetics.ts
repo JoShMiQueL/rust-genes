@@ -7,6 +7,7 @@ import {
   type GeneChar,
   type GeneIndex,
   type Genome,
+  type MatchMode,
   type SlotIndex,
 } from './types'
 
@@ -105,6 +106,24 @@ export function genomeKey(genome: Genome): number {
     key = key * 8 + genome[slot]
   }
   return key
+}
+
+export function matchScore(
+  genome: Genome,
+  target: Genome,
+  mode: MatchMode = 'exact',
+): number {
+  return mode === 'any-order'
+    ? multisetOverlap(genome, target)
+    : matches(genome, target)
+}
+
+export function isGoalReached(
+  genome: Genome,
+  target: Genome,
+  mode: MatchMode = 'exact',
+): boolean {
+  return matchScore(genome, target, mode) === SLOTS
 }
 
 export function isGreen(index: GeneIndex): boolean {

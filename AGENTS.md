@@ -28,7 +28,8 @@ bun run build
   recursivamente el script `lint` de `package.json`.
 - `bun run typecheck` ejecuta `bun check` (type checker integrado de Bun).
 - `bun test` ejecuta los tests con `bun:test` (`src/**/*.test.ts`);
-  `bun test src/domain` ejecuta solo la suite de dominio.
+  `bun test src/domain` ejecuta solo dominio y
+  `bun test src/domain/solver-benchmark.test.ts` el benchmark/regresión.
 - `bun run build` también regenera `src/routeTree.gen.ts` cuando se añaden o
   cambian rutas en `src/routes/`; si `typecheck` falla tras crear una ruta
   nueva, ejecuta `bun run build` (o `bun run dev` brevemente) y vuelve a
@@ -44,18 +45,19 @@ bun run build
   configura el formato (`semi = false`, `singleQuote = true`) e ignora
   `src/routeTree.gen.ts` en formato y lint.
 
-## Referencia histórica y compatibilidad
+## Referencia histórica y alcance
 
-- La rama `reference/blood-2026` es solo una referencia histórica/oráculo de
-  consulta. No es un contrato de compatibilidad ni se copia código de ella.
-- No existe compatibilidad con estado local v1 ni migración prevista; no
-  implementar migración `localStorage`. La futura persistencia del planner
-  usará solo un formato v2 nuevo.
-- El nuevo diseño manda: romper una salida antigua es aceptable si mejora el
-  modelo; no mantener compatibilidad por inercia.
-- Evitar terminología de compatibilidad con la etapa anterior en código y
-  documentación activos; usar `reference`, `oracle`, `baseline`, `game rules`,
-  `fixture` o una descripción concreta.
+- La rama `reference/blood-2026` solo documenta reglas del juego y sirve como
+  oráculo histórico de consulta; no es un contrato de comportamiento ni se
+  copia código de ella.
+- No existe compatibilidad con la implementación anterior ni con estado
+  persistido antiguo. No se implementa migración de `localStorage`; la futura
+  persistencia del planner usará solo un formato v2 nuevo.
+- El nuevo diseño manda: romper una salida previa es aceptable si mejora el
+  modelo; no preservar comportamiento por inercia.
+- Evitar terminología de la etapa anterior en código y documentación activos;
+  usar `reference`, `oracle`, `baseline`, `game rules`, `fixture` o una
+  descripción concreta.
 
 ## Convenciones del scaffold y dominio
 
@@ -63,14 +65,24 @@ bun run build
 - Dominio puro en `src/domain/`: sin DOM, sin HTML strings, sin localStorage,
   sin fechas ni aleatoriedad global. La API pública sale de
   `src/domain/index.ts`.
-- `PlanStep` usa camelCase (`centreIsJunk`); el fixture
-  `src/domain/fixtures/solve-js.json` conserva `centre_is_junk` y el test mapea
-  ese único campo para el snapshot.
-- `poolFitness(pool, target, maxN = MAX_NEIGHBOURS)` usa la capacidad real del
-  parterre; es una corrección intencional de M2.1, no un contrato histórico.
+- `MatchMode = 'exact' | 'any-order'`: en `exact` la calidad principal es
+  `matches`; en `any-order` es `multisetOverlap`. El cruce sigue siendo
+  posicional; el solver alinea el multiconjunto objetivo con el centro y los
+  donantes. `Solution`/`PlanOption` llevan `mode` y `matched` es la puntuación
+  del objetivo en ese modo.
+- El pool se canonicaliza internamente por `genomeKey` ascendente y sin
+  duplicados (`canonicalizePool`); `parsePool` conserva el orden de inserción
+  solo para presentación. Permutar el pool no debe cambiar solución, opciones
+  ni pasos resueltos. El orden de donantes dentro de un paso sí es semántico.
+- Temporal en minutos continuos con `factor = 1 + 0.25*G`; no truncar
+  intermedios. El redondeo es solo presentación (`fmtMinutes`/`roundMinutes`
+  con `floor`, `round` o `ceil`).
 - Las reglas del juego (pesos, cruce, empates, plantas/parterres/tiempos) se
-  conservan; las heurísticas del solver (fitness, greedy, beam 12/24,
-  seeds/offsets) son provisionales y pueden revisarse con evidencia.
+  conservan; las heurísticas del solver (fitness 1000/40/60, greedy 10/20 +
+  bonus verde, beam 12/24, seeds/offsets y cartera de opciones) son decisiones
+  de diseño provisionales y deben revisarse con evidencia del benchmark.
+- `poolFitness(pool, target, maxN = MAX_NEIGHBOURS, mode = 'exact')` usa la
+  capacidad real del parterre y el modo de objetivo.
 - No añadir Tailwind/shadcn, OCR, ONNX ni corpus sin acuerdo de milestone.
 - Las versiones de `package.json` están fijadas sin rangos; antes de subir una
   dependencia, comprobar `npm view <pkg> time` y evitar versiones publicadas

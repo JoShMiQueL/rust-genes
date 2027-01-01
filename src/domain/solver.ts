@@ -5,14 +5,17 @@ import {
   genomeKey,
   genomesEqual,
   isGreen,
-  matches,
+  matchScore,
 } from './genetics'
 import { Rng, addU64, wrapU64 } from './rng'
 import {
+  GENE_INDICES,
   MAX_NEIGHBOURS,
   SLOTS,
   SLOT_INDICES,
+  type GeneIndex,
   type Genome,
+  type MatchMode,
   type SlotIndex,
 } from './types'
 
@@ -37,6 +40,7 @@ export interface Solution {
   readonly best: Genome
   readonly matched: number
   readonly generations: number
+  readonly mode: MatchMode
 }
 
 export interface BeamNode {
@@ -47,15 +51,65 @@ export interface BeamNode {
   readonly bestFit: number
 }
 
-export function fitness(genome: Genome, target: Genome): number {
-  let score = matches(genome, target) * 1000
+export function canonicalizePool(pool: readonly Genome[]): Genome[] {
+  const byKey = new Map<number, Genome>()
+  for (const genome of pool) {
+    const key = genomeKey(genome)
+    if (!byKey.has(key)) byKey.set(key, genome)
+  }
+  return [...byKey.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, genome]) => genome)
+}
+
+export function fitness(
+  genome: Genome,
+  target: Genome,
+  mode: MatchMode = 'exact',
+): number {
+  let score = matchScore(genome, target, mode) * 1000
   for (const slot of SLOT_INDICES) {
     if (countLetter(target, genome[slot]) > 0) score += 40
   }
-  for (const slot of SLOT_INDICES) {
-    if (genome[slot] === target[slot]) score += 60
+  if (mode === 'exact') {
+    for (const slot of SLOT_INDICES) {
+      if (genome[slot] === target[slot]) score += 60
+    }
   }
   return score
+}
+
+export function unorderedCoverage(
+  pool: readonly Genome[],
+  target: Genome,
+): number {
+  let masks: boolean[] = new Array<boolean>(64).fill(false)
+  masks[0] = true
+  for (const targetSlot of SLOT_INDICES) {
+    const letter = target[targetSlot]
+    const next = [...masks]
+    for (let mask = 0; mask < 64; mask++) {
+      if (!masks[mask]) continue
+      for (const slot of SLOT_INDICES) {
+        const bit = 1 << slot
+        if ((mask & bit) !== 0) continue
+        if (pool.some((genome) => genome[slot] === letter)) {
+          next[mask | bit] = true
+        }
+      }
+    }
+    masks = next
+  }
+  let best = 0
+  for (let mask = 0; mask < 64; mask++) {
+    if (!masks[mask]) continue
+    let count = 0
+    for (const slot of SLOT_INDICES) {
+      if ((mask & (1 << slot)) !== 0) count += 1
+    }
+    if (count > best) best = count
+  }
+  return best
 }
 
 function slotCovered(
@@ -66,10 +120,27 @@ function slotCovered(
   return pool.some((genome) => genome[slot] === target[slot])
 }
 
-export function bestInPool(pool: readonly Genome[], target: Genome): number {
+function coverageScore(
+  pool: readonly Genome[],
+  target: Genome,
+  mode: MatchMode,
+): number {
+  if (mode === 'any-order') return unorderedCoverage(pool, target)
+  let covered = 0
+  for (const slot of SLOT_INDICES) {
+    if (slotCovered(pool, target, slot)) covered += 1
+  }
+  return covered
+}
+
+export function bestInPool(
+  pool: readonly Genome[],
+  target: Genome,
+  mode: MatchMode = 'exact',
+): number {
   let best = 0
   for (const genome of pool) {
-    const score = fitness(genome, target)
+    const score = fitness(genome, target, mode)
     if (score > best) best = score
   }
   return best
@@ -78,14 +149,18 @@ export function bestInPool(pool: readonly Genome[], target: Genome): number {
 export function bestGenomeInPool(
   pool: readonly Genome[],
   target: Genome,
+  mode: MatchMode = 'exact',
 ): Genome {
   let best = pool[0] ?? JUNK_GENOME
-  let bestFit = fitness(best, target)
+  let bestFit = fitness(best, target, mode)
+  let bestKey = genomeKey(best)
   for (const genome of pool) {
-    const score = fitness(genome, target)
-    if (score > bestFit) {
+    const score = fitness(genome, target, mode)
+    const key = genomeKey(genome)
+    if (score > bestFit || (score === bestFit && key < bestKey)) {
       best = genome
       bestFit = score
+      bestKey = key
     }
   }
   return best
@@ -98,12 +173,67 @@ export function containsGenome(
   return pool.some((candidate) => genomesEqual(candidate, genome))
 }
 
+function arrangeTargetForCentre(
+  pool: readonly Genome[],
+  centre: Genome,
+  target: Genome,
+): Genome {
+  const remaining: [number, number, number, number, number] = [0, 0, 0, 0, 0]
+  for (const letter of GENE_INDICES) {
+    remaining[letter] = countLetter(target, letter)
+  }
+  const desired: GeneIndex[] = new Array<GeneIndex>(SLOTS).fill(0)
+  const assigned: boolean[] = new Array<boolean>(SLOTS).fill(false)
+
+  for (const slot of SLOT_INDICES) {
+    const letter = centre[slot]
+    if (remaining[letter] > 0) {
+      desired[slot] = letter
+      remaining[letter] -= 1
+      assigned[slot] = true
+    }
+  }
+
+  for (const slot of SLOT_INDICES) {
+    if (assigned[slot]) continue
+    let bestLetter: GeneIndex | null = null
+    let bestSupport = -1
+    for (const letter of GENE_INDICES) {
+      if (remaining[letter] <= 0) continue
+      let support = 0
+      for (const genome of pool) {
+        if (genome[slot] === letter) support += 1
+      }
+      if (support > bestSupport) {
+        bestSupport = support
+        bestLetter = letter
+      }
+    }
+    const letter = bestLetter ?? 0
+    desired[slot] = letter
+    remaining[letter] -= 1
+    assigned[slot] = true
+  }
+
+  return [
+    desired[0] ?? 0,
+    desired[1] ?? 0,
+    desired[2] ?? 0,
+    desired[3] ?? 0,
+    desired[4] ?? 0,
+    desired[5] ?? 0,
+  ]
+}
+
 export function greedyNeighbours(
   pool: readonly Genome[],
   centre: Genome,
   target: Genome,
   maxN: number,
+  mode: MatchMode = 'exact',
 ): number[] {
+  const goal =
+    mode === 'any-order' ? arrangeTargetForCentre(pool, centre, target) : target
   const picked: number[] = []
   const tally: [number, number, number, number, number, number] = [
     0, 0, 0, 0, 0, 0,
@@ -113,6 +243,7 @@ export function greedyNeighbours(
   while (count < maxN) {
     let bestPi = 0
     let bestScore = 0
+    let bestKey = Number.POSITIVE_INFINITY
     let found = false
 
     for (let pi = 0; pi < pool.length; pi++) {
@@ -121,8 +252,8 @@ export function greedyNeighbours(
       let score = 0
       for (const slot of SLOT_INDICES) {
         if (
-          centre[slot] !== target[slot] &&
-          genome[slot] === target[slot] &&
+          centre[slot] !== goal[slot] &&
+          genome[slot] === goal[slot] &&
           tally[slot] < 2
         ) {
           score += tally[slot] === 1 ? 20 : 10
@@ -130,14 +261,19 @@ export function greedyNeighbours(
       }
       if (score > 0) {
         for (const slot of SLOT_INDICES) {
-          if (genome[slot] !== target[slot] && isGreen(genome[slot])) {
+          if (genome[slot] !== goal[slot] && isGreen(genome[slot])) {
             score += 1
           }
         }
       }
-      if (score > bestScore) {
+      const key = genomeKey(genome)
+      if (
+        score > bestScore ||
+        (score === bestScore && score > 0 && key < bestKey)
+      ) {
         bestScore = score
         bestPi = pi
+        bestKey = key
         found = true
       }
     }
@@ -145,20 +281,37 @@ export function greedyNeighbours(
     if (!found) {
       let bestFill = 0
       let bestFillScore = 0
+      let bestFillKey = Number.POSITIVE_INFINITY
       for (let pi = 0; pi < pool.length; pi++) {
         const genome = pool[pi]
         if (!genome) continue
         let score = 0
         for (const slot of SLOT_INDICES) {
-          if (genome[slot] === target[slot]) score += 2
+          if (genome[slot] === goal[slot]) score += 2
           else if (isGreen(genome[slot])) score += 1
         }
-        if (score > bestFillScore) {
+        const key = genomeKey(genome)
+        if (
+          score > bestFillScore ||
+          (score === bestFillScore && score > 0 && key < bestFillKey)
+        ) {
           bestFillScore = score
           bestFill = pi
+          bestFillKey = key
         }
       }
       if (bestFillScore === 0) break
+      const currentScore = matchScore(
+        crossbreed(centre, genomesAt(pool, picked)),
+        target,
+        mode,
+      )
+      const nextScore = matchScore(
+        crossbreed(centre, genomesAt(pool, [...picked, bestFill])),
+        target,
+        mode,
+      )
+      if (nextScore <= currentScore) break
       picked.push(bestFill)
       count += 1
       continue
@@ -168,7 +321,7 @@ export function greedyNeighbours(
     const genome = pool[bestPi]
     if (genome) {
       for (const slot of SLOT_INDICES) {
-        if (genome[slot] === target[slot]) {
+        if (genome[slot] === goal[slot]) {
           tally[slot] += 1
         }
       }
@@ -195,15 +348,17 @@ export function greedyCross(
   pool: readonly Genome[],
   target: Genome,
   maxN: number,
+  mode: MatchMode = 'exact',
 ): RandomCross {
   let best: RandomCross = { centre: 0, centreIsJunk: true, neighbours: [] }
   let bestMatches = 0
+  let bestCentreKey = Number.POSITIVE_INFINITY
   const minNeighbours = maxN < 2 ? 1 : 2
 
-  const junkNeighbours = greedyNeighbours(pool, JUNK_GENOME, target, maxN)
+  const junkNeighbours = greedyNeighbours(pool, JUNK_GENOME, target, maxN, mode)
   if (junkNeighbours.length >= minNeighbours) {
     const result = crossbreed(JUNK_GENOME, genomesAt(pool, junkNeighbours))
-    const matched = matches(result, target)
+    const matched = matchScore(result, target, mode)
     if (matched > bestMatches) {
       bestMatches = matched
       best = {
@@ -211,19 +366,27 @@ export function greedyCross(
         centreIsJunk: true,
         neighbours: junkNeighbours,
       }
+      bestCentreKey = Number.POSITIVE_INFINITY
     }
   }
 
   for (let ci = 0; ci < pool.length; ci++) {
     const centre = pool[ci]
     if (!centre) continue
-    const neighbours = greedyNeighbours(pool, centre, target, maxN)
+    const neighbours = greedyNeighbours(pool, centre, target, maxN, mode)
     if (neighbours.length < minNeighbours) continue
     const result = crossbreed(centre, genomesAt(pool, neighbours))
-    const matched = matches(result, target)
-    if (matched > bestMatches) {
+    const matched = matchScore(result, target, mode)
+    const centreKey = genomeKey(centre)
+    if (
+      matched > bestMatches ||
+      (matched === bestMatches &&
+        !best.centreIsJunk &&
+        centreKey < bestCentreKey)
+    ) {
       bestMatches = matched
       best = { centre: ci, centreIsJunk: false, neighbours }
+      bestCentreKey = centreKey
     }
   }
 
@@ -287,14 +450,13 @@ export function poolFitness(
   pool: readonly Genome[],
   target: Genome,
   maxN: number = MAX_NEIGHBOURS,
+  mode: MatchMode = 'exact',
 ): number {
-  let score = bestInPool(pool, target)
-  const greedy = greedyCross(pool, target, maxN)
+  let score = bestInPool(pool, target, mode)
+  const greedy = greedyCross(pool, target, maxN, mode)
   const result = evalCross(greedy, pool)
-  score += matches(result, target) * 2000
-  for (const slot of SLOT_INDICES) {
-    if (slotCovered(pool, target, slot)) score += 300
-  }
+  score += matchScore(result, target, mode) * 2000
+  score += coverageScore(pool, target, mode) * 300
   return score
 }
 
@@ -322,14 +484,15 @@ function makeNode(
   steps: readonly CrossStep[],
   target: Genome,
   maxN: number,
+  mode: MatchMode,
 ): BeamNode {
-  const best = bestGenomeInPool(pool, target)
+  const best = bestGenomeInPool(pool, target, mode)
   return {
     pool,
     steps,
-    poolFit: poolFitness(pool, target, maxN),
+    poolFit: poolFitness(pool, target, maxN, mode),
     best,
-    bestFit: fitness(best, target),
+    bestFit: fitness(best, target, mode),
   }
 }
 
@@ -339,29 +502,27 @@ export function runBeam(
   maxGenerations: number,
   seed: bigint,
   maxN: number,
+  mode: MatchMode = 'exact',
 ): BeamNode[] {
   const rng = new Rng(seed)
-  const initialPool: Genome[] = []
-  for (const genome of initial) {
-    if (!containsGenome(initialPool, genome)) initialPool.push(genome)
-  }
+  const initialPool = canonicalizePool(initial)
 
-  const start = makeNode(initialPool, [], target, maxN)
+  const start = makeNode(initialPool, [], target, maxN, mode)
   let beam: BeamNode[] = [start]
 
   for (let generation = 0; generation < maxGenerations; generation++) {
     const candidates: BeamNode[] = []
     for (const node of beam) {
-      if (matches(node.best, target) === SLOTS) {
+      if (matchScore(node.best, target, mode) === SLOTS) {
         candidates.push(node)
         continue
       }
       for (let sample = 0; sample < SAMPLES_PER_NODE; sample++) {
         let cross: RandomCross
         if (sample === 0) {
-          cross = greedyCross(node.pool, target, maxN)
+          cross = greedyCross(node.pool, target, maxN, mode)
         } else if (sample < SAMPLES_PER_NODE / 2) {
-          const greedy = greedyCross(node.pool, target, maxN)
+          const greedy = greedyCross(node.pool, target, maxN, mode)
           cross = mutateCross(rng, greedy, node.pool.length, maxN)
         } else {
           cross = randomCross(rng, node.pool.length, maxN)
@@ -378,7 +539,7 @@ export function runBeam(
             result,
           },
         ]
-        candidates.push(makeNode(newPool, newSteps, target, maxN))
+        candidates.push(makeNode(newPool, newSteps, target, maxN, mode))
       }
     }
 
@@ -395,7 +556,7 @@ export function runBeam(
     if (nextBeam.length === 0) break
     beam = nextBeam
     const first = beam[0]
-    if (first && matches(first.best, target) === SLOTS) break
+    if (first && matchScore(first.best, target, mode) === SLOTS) break
   }
 
   return beam
@@ -406,12 +567,14 @@ export function trimSolution(
   target: Genome,
   solution: Solution,
 ): Solution {
+  const { mode } = solution
   if (containsGenome(initial, solution.best)) {
     return {
       steps: [],
       best: solution.best,
-      matched: matches(solution.best, target),
+      matched: matchScore(solution.best, target, mode),
       generations: 0,
+      mode,
     }
   }
   let keep = solution.steps.length
@@ -425,8 +588,9 @@ export function trimSolution(
   return {
     steps: solution.steps.slice(0, keep),
     best: solution.best,
-    matched: matches(solution.best, target),
+    matched: matchScore(solution.best, target, mode),
     generations: keep,
+    mode,
   }
 }
 
@@ -436,19 +600,21 @@ function solveTrimmed(
   maxGenerations: number,
   seed: bigint,
   maxN: number,
+  mode: MatchMode,
 ): Solution {
   if (initial.length === 0) {
     return {
       steps: [],
       best: JUNK_GENOME,
-      matched: matches(JUNK_GENOME, target),
+      matched: matchScore(JUNK_GENOME, target, mode),
       generations: 0,
+      mode,
     }
   }
-  const beam = runBeam(initial, target, maxGenerations, seed, maxN)
+  const beam = runBeam(initial, target, maxGenerations, seed, maxN, mode)
   const sorted = stableSort(beam, (a, b) => {
-    const scoreA = matches(a.best, target) * 100000 + a.poolFit
-    const scoreB = matches(b.best, target) * 100000 + b.poolFit
+    const scoreA = matchScore(a.best, target, mode) * 100000 + a.poolFit
+    const scoreB = matchScore(b.best, target, mode) * 100000 + b.poolFit
     return scoreB - scoreA
   })
   const winner = sorted[0] ?? beam[0]
@@ -458,8 +624,9 @@ function solveTrimmed(
   return trimSolution(initial, target, {
     steps: winner.steps,
     best: winner.best,
-    matched: matches(winner.best, target),
+    matched: matchScore(winner.best, target, mode),
     generations: winner.steps.length,
+    mode,
   })
 }
 
@@ -469,8 +636,9 @@ export function solve(
   maxGenerations: number,
   seed: bigint,
   maxN: number,
+  mode: MatchMode = 'exact',
 ): Solution {
-  return solveTrimmed(initial, target, maxGenerations, seed, maxN)
+  return solveTrimmed(initial, target, maxGenerations, seed, maxN, mode)
 }
 
 export function solveOptions(
@@ -480,15 +648,30 @@ export function solveOptions(
   seed: bigint,
   limit: number,
   maxN: number,
+  mode: MatchMode = 'exact',
 ): Solution[] {
   const half = maxGenerations > 1 ? Math.floor(maxGenerations / 2) : 1
   const quarter = maxGenerations > 2 ? Math.floor(maxGenerations / 4) : 1
   const candidates: Solution[] = [
-    solveTrimmed(initial, target, maxGenerations, seed, maxN),
-    solveTrimmed(initial, target, maxGenerations, addU64(seed, 7919n), maxN),
-    solveTrimmed(initial, target, maxGenerations, addU64(seed, 15838n), maxN),
-    solveTrimmed(initial, target, half, seed, maxN),
-    solveTrimmed(initial, target, quarter, addU64(seed, 7919n), maxN),
+    solveTrimmed(initial, target, maxGenerations, seed, maxN, mode),
+    solveTrimmed(
+      initial,
+      target,
+      maxGenerations,
+      addU64(seed, 7919n),
+      maxN,
+      mode,
+    ),
+    solveTrimmed(
+      initial,
+      target,
+      maxGenerations,
+      addU64(seed, 15838n),
+      maxN,
+      mode,
+    ),
+    solveTrimmed(initial, target, half, seed, maxN, mode),
+    solveTrimmed(initial, target, quarter, addU64(seed, 7919n), maxN, mode),
   ]
 
   const sorted = stableSort(candidates, (a, b) => {

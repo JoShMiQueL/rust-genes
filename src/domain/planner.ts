@@ -2,12 +2,17 @@ import {
   JUNK_GENOME,
   formatGenome,
   genomesEqual,
-  matches,
+  matchScore,
   tryParseGenome,
 } from './genetics'
 import { addU64 } from './rng'
-import { solveOptions, type Solution } from './solver'
-import { SLOTS, SLOT_INDICES, type Genome } from './types'
+import {
+  canonicalizePool,
+  solveOptions,
+  unorderedCoverage,
+  type Solution,
+} from './solver'
+import { SLOTS, SLOT_INDICES, type Genome, type MatchMode } from './types'
 
 export const BASE_SEED = 88172645463325252n
 export const EXTRA_SEED_OFFSET = 99991n
@@ -29,6 +34,7 @@ export interface PlanOption {
   readonly generations: number
   readonly steps: readonly PlanStep[]
   readonly extra: boolean
+  readonly mode: MatchMode
 }
 
 export function parsePool(raw: string): Genome[] {
@@ -62,24 +68,17 @@ export function targetReachableUnordered(
   pool: readonly Genome[],
   target: Genome,
 ): boolean {
-  let masks: boolean[] = new Array<boolean>(64).fill(false)
-  masks[0] = true
-  for (const targetSlot of SLOT_INDICES) {
-    const letter = target[targetSlot]
-    const next = new Array<boolean>(64).fill(false)
-    for (let mask = 0; mask < 64; mask++) {
-      if (!masks[mask]) continue
-      for (const slot of SLOT_INDICES) {
-        const bit = 1 << slot
-        if ((mask & bit) !== 0) continue
-        if (pool.some((genome) => genome[slot] === letter)) {
-          next[mask | bit] = true
-        }
-      }
-    }
-    masks = next
-  }
-  return masks[63] ?? false
+  return unorderedCoverage(pool, target) === SLOTS
+}
+
+export function targetReachable(
+  pool: readonly Genome[],
+  target: Genome,
+  mode: MatchMode = 'exact',
+): boolean {
+  return mode === 'any-order'
+    ? targetReachableUnordered(pool, target)
+    : targetReachableExact(pool, target)
 }
 
 export function resolveOption(
@@ -88,7 +87,8 @@ export function resolveOption(
   solution: Solution,
   extra: boolean,
 ): PlanOption {
-  const evolving: Genome[] = [...initial]
+  const { mode } = solution
+  const evolving: Genome[] = canonicalizePool(initial)
   const steps: PlanStep[] = []
 
   for (const step of solution.steps) {
@@ -104,7 +104,7 @@ export function resolveOption(
       centreIsJunk: step.centreIsJunk,
       neighbours,
       result: formatGenome(step.result),
-      matched: matches(step.result, target),
+      matched: matchScore(step.result, target, mode),
     })
   }
 
@@ -114,6 +114,7 @@ export function resolveOption(
     generations: solution.generations,
     steps,
     extra,
+    mode,
   }
 }
 
@@ -122,9 +123,19 @@ export function buildOptions(
   target: Genome,
   gens: number,
   maxN: number,
+  mode: MatchMode = 'exact',
 ): PlanOption[] {
   if (pool.length === 0) return []
-  const base = solveOptions(pool, target, gens, BASE_SEED, OPTIONS_LIMIT, maxN)
+  const canonicalPool = canonicalizePool(pool)
+  const base = solveOptions(
+    canonicalPool,
+    target,
+    gens,
+    BASE_SEED,
+    OPTIONS_LIMIT,
+    maxN,
+    mode,
+  )
   const out: PlanOption[] = []
   const firstBase = base[0]
   if (!firstBase) return out
@@ -132,29 +143,30 @@ export function buildOptions(
   if (
     firstBase.matched < SLOTS &&
     gens < MAX_OPTION_GENERATIONS &&
-    targetReachableExact(pool, target)
+    targetReachable(canonicalPool, target, mode)
   ) {
     const extraGens =
       gens + EXTRA_GENERATIONS > MAX_OPTION_GENERATIONS
         ? MAX_OPTION_GENERATIONS
         : gens + EXTRA_GENERATIONS
     const extras = solveOptions(
-      pool,
+      canonicalPool,
       target,
       extraGens,
       addU64(BASE_SEED, EXTRA_SEED_OFFSET),
       OPTIONS_LIMIT,
       maxN,
+      mode,
     )
     for (const extraSolution of extras) {
       if (extraSolution.matched > firstBase.matched) {
-        out.push(resolveOption(pool, target, extraSolution, true))
+        out.push(resolveOption(canonicalPool, target, extraSolution, true))
       }
     }
   }
 
   for (const option of base) {
-    out.push(resolveOption(pool, target, option, false))
+    out.push(resolveOption(canonicalPool, target, option, false))
   }
   return out
 }
