@@ -31,5 +31,6 @@ export function createInitialPlannerState(): PlannerState {
     currentStepIndex: 0,
     notice: null,
     hydrated: false,
+    pendingRecalculate: false,
   }
 }

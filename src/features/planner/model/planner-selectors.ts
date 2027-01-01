@@ -88,6 +88,42 @@ export function selectHasPendingChanges(state: PlannerState): boolean {
   return state.result !== null && !isResultFresh(state)
 }
 
+export interface StepSaveAvailability {
+  readonly allowed: boolean
+  readonly duplicate: boolean
+  readonly genome: string | null
+  readonly reason: string | null
+}
+
+export function selectStepSave(state: PlannerState): StepSaveAvailability {
+  const unavailable = (reason: string): StepSaveAvailability => ({
+    allowed: false,
+    duplicate: false,
+    genome: null,
+    reason,
+  })
+  if (!isResultFresh(state)) {
+    return unavailable('Calculate the plan before saving step results.')
+  }
+  const option = selectSelectedOption(state)
+  if (!option) {
+    return unavailable('There is no calculated plan to save from.')
+  }
+  if (option.steps.length === 0) {
+    return unavailable(
+      'No crossbreeding steps are needed: the target is already in the pool, so there is nothing to save.',
+    )
+  }
+  const detail = selectStepDetail(state)
+  if (!detail) return unavailable('Select a generation step to save.')
+  return {
+    allowed: true,
+    duplicate: state.inputs.pool.includes(detail.result),
+    genome: detail.result,
+    reason: null,
+  }
+}
+
 export function selectCanCalculate(state: PlannerState): {
   readonly allowed: boolean
   readonly reason: string | null

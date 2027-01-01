@@ -180,3 +180,38 @@ describe('planner persistence v2', () => {
     expect(storage.setCalls).toEqual([])
   })
 })
+
+describe('persistence boundaries for save-to-pool', () => {
+  it('persists only durable inputs after a step result is saved to the pool', () => {
+    const memory = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        memory.set(key, value)
+      },
+    }
+    const inputs = {
+      ...createDefaultPlannerInputs(),
+      pool: ['YYYGGG', 'GGYYYY'],
+    }
+    expect(savePlannerInputs(inputs, storage)).toBe(true)
+    const raw = memory.get(PLANNER_STORAGE_KEY)
+    expect(raw).toBeDefined()
+    const envelope = JSON.parse(raw ?? '{}') as Record<string, unknown>
+    const planner = envelope.planner as Record<string, unknown>
+    expect(Object.keys(planner).sort()).toEqual([
+      'generations',
+      'matchMode',
+      'plant',
+      'planter',
+      'pool',
+      'target',
+    ])
+    expect(envelope.schemaVersion).toBe(2)
+    expect(raw).not.toContain('result')
+    expect(raw).not.toContain('notice')
+    expect(raw).not.toContain('currentStepIndex')
+    expect(raw).not.toContain('selectedOptionIndex')
+    expect(raw).not.toContain('pendingRecalculate')
+  })
+})

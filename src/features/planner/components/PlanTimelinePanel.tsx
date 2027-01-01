@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react'
+import type { StepSaveAvailability } from '../model/planner-selectors'
 import type { PlanTimeline, StepDetail } from '../model/planner-timeline'
 import type { PlanterDiagram as PlanterDiagramModel } from '../model/planter-diagram'
 import { GeneSequence } from './GeneSequence'
@@ -14,6 +15,9 @@ interface PlanTimelinePanelProps {
   readonly onStepBackward: () => void
   readonly onStepForward: () => void
   readonly onStepLast: () => void
+  readonly stepSave: StepSaveAvailability | null
+  readonly onSaveStepResult?: () => void
+  readonly onSaveStepResultAndRecalculate?: () => void
 }
 
 export function PlanTimelinePanel({
@@ -26,6 +30,9 @@ export function PlanTimelinePanel({
   onStepBackward,
   onStepForward,
   onStepLast,
+  stepSave,
+  onSaveStepResult,
+  onSaveStepResultAndRecalculate,
 }: PlanTimelinePanelProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'ArrowRight') {
@@ -186,6 +193,60 @@ export function PlanTimelinePanel({
                 donors following the numbers. Slots marked unused stay empty in
                 this step.
               </p>
+            </div>
+          )}
+          {stepSave && onSaveStepResult && onSaveStepResultAndRecalculate && (
+            <div className="planner-step-save">
+              <h5 className="planner-step-save__title">Save to pool</h5>
+              <div className="planner-step-save__actions">
+                <button
+                  type="button"
+                  className="button button--subtle"
+                  disabled={!stepSave.allowed}
+                  aria-describedby="planner-step-save-hint"
+                  onClick={onSaveStepResult}
+                >
+                  Save result to pool
+                </button>
+                <button
+                  type="button"
+                  className="button button--subtle"
+                  disabled={!stepSave.allowed}
+                  aria-describedby="planner-step-save-hint"
+                  onClick={onSaveStepResultAndRecalculate}
+                >
+                  Save &amp; recalculate
+                </button>
+              </div>
+              <p id="planner-step-save-hint" className="planner-hint">
+                Adds{' '}
+                {stepSave.genome ? (
+                  <GeneSequence
+                    value={stepSave.genome}
+                    className="planner-gene-sequence--small"
+                  />
+                ) : (
+                  'this genome'
+                )}{' '}
+                to the pool as inventory. Genomes already in the pool are not
+                added twice. "Save result to pool" clears the current results
+                because the pool changed; "Save &amp; recalculate" saves and
+                immediately recalculates with the updated inventory.
+              </p>
+              {stepSave.duplicate && (
+                <p
+                  className="planner-hint planner-hint--warn"
+                  data-testid="planner-step-save-duplicate"
+                >
+                  {stepSave.genome} is already in the pool: saving will not add
+                  it again or change the results.
+                </p>
+              )}
+              {!stepSave.allowed && stepSave.reason && (
+                <p className="planner-hint planner-hint--warn">
+                  {stepSave.reason}
+                </p>
+              )}
             </div>
           )}
           <p className="planner-hint">

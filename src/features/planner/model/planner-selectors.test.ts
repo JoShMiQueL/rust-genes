@@ -12,6 +12,7 @@ import {
   selectHasPendingChanges,
   selectMaxNeighbours,
   selectSelectedOption,
+  selectStepSave,
   selectTemporalSummary,
   selectViabilitySummary,
 } from './planner-selectors'
@@ -195,5 +196,100 @@ describe('planner selectors', () => {
     )
     const viability = selectViabilitySummary(exactState)
     expect(viability?.targetReachable).toBe(true)
+  })
+})
+
+describe('selectStepSave', () => {
+  function steppedState(pool: readonly string[] = ['YYYGGG']): PlannerState {
+    const state = stateWithResult(inputs({ pool }))
+    const option = {
+      best: 'GGYYYY',
+      matched: 5,
+      generations: 1,
+      extra: false,
+      mode: 'exact' as const,
+      steps: [
+        {
+          centre: 'YYYGGG',
+          centreIsJunk: false,
+          neighbours: ['YYYGGG'],
+          result: 'GGYYYY',
+          matched: 5,
+        },
+      ],
+    }
+    return {
+      ...state,
+      result: state.result
+        ? { ...state.result, options: [option] }
+        : state.result,
+      selectedOptionIndex: 0,
+      currentStepIndex: 0,
+    }
+  }
+
+  it('is unavailable before any calculation', () => {
+    const state = plannerReducer(createInitialPlannerState(), {
+      type: 'hydrate',
+      inputs: inputs(),
+    })
+    const save = selectStepSave(state)
+    expect(save.allowed).toBe(false)
+    expect(save.reason).toContain('Calculate')
+  })
+
+  it('allows saving a step result of a fresh plan with steps', () => {
+    const state = steppedState()
+    const save = selectStepSave(state)
+    expect(save.allowed).toBe(true)
+    expect(save.genome).toBe('GGYYYY')
+    expect(save.duplicate).toBe(false)
+    expect(save.reason).toBeNull()
+  })
+
+  it('flags duplicates when the genome is already in the pool', () => {
+    // The pool already contained the step genome when the plan was
+    // calculated, so the inputs are unchanged and the result stays fresh.
+    const state = steppedState(['YYYGGG', 'GGYYYY'])
+    const save = selectStepSave(state)
+    expect(save.allowed).toBe(true)
+    expect(save.duplicate).toBe(true)
+    expect(save.genome).toBe('GGYYYY')
+  })
+
+  it('is unavailable for zero-step already-owned plans', () => {
+    const owned = inputs({ pool: ['GGGYYY'], target: 'GGGYYY' })
+    const state = stateWithResult(owned)
+    if (!state.result) throw new Error('expected result')
+    const zeroStep = {
+      ...state,
+      result: {
+        ...state.result,
+        options: [
+          {
+            best: 'GGGYYY',
+            matched: 6,
+            generations: 0,
+            extra: false,
+            mode: 'exact' as const,
+            steps: [],
+          },
+        ],
+      },
+    }
+    const save = selectStepSave(zeroStep)
+    expect(save.allowed).toBe(false)
+    expect(save.reason).toContain('already in the pool')
+  })
+
+  it('is unavailable when the result is stale', () => {
+    const state = steppedState()
+    const changed = plannerReducer(state, {
+      type: 'setGenerations',
+      value: 8,
+    })
+    const save = selectStepSave(changed)
+    expect(save.allowed).toBe(false)
+    expect(save.reason).toContain('Calculate')
   })
 })

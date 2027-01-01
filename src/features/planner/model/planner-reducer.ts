@@ -3,6 +3,7 @@ import type { CalculationOutcome } from './planner-engine'
 import {
   clampGenerationsValue,
   normalizeGeneInput,
+  tryParseGenome,
   validatePoolGene,
   validateTarget,
 } from './planner-engine'
@@ -38,6 +39,8 @@ export type PlannerAction =
       readonly type: 'calculationCompleted'
       readonly outcome: CalculationOutcome
     }
+  | { readonly type: 'saveStepResult' }
+  | { readonly type: 'saveStepResultAndRecalculate' }
   | { readonly type: 'dismissNotice' }
 
 const STALE_NOTICE: PlannerNotice = {
@@ -88,6 +91,32 @@ function generationsAdjustmentNotice(
   return `Adjusted to ${value}.`
 }
 
+export interface StepResultSave {
+  readonly ok: boolean
+  readonly genome: string | null
+  readonly duplicate: boolean
+}
+
+export function resolveStepResultSave(state: PlannerState): StepResultSave {
+  const none: StepResultSave = { ok: false, genome: null, duplicate: false }
+  const result = state.result
+  if (!result) return none
+  const option = result.options[state.selectedOptionIndex]
+  if (!option || option.steps.length === 0) return none
+  const index = Math.min(
+    option.steps.length - 1,
+    Math.max(0, state.currentStepIndex),
+  )
+  const raw = option.steps[index]?.result
+  if (!raw) return none
+  const genome = normalizeGeneInput(raw)
+  if (tryParseGenome(genome) === null) return none
+  const duplicate = state.inputs.pool.some(
+    (gene) => normalizeGeneInput(gene) === genome,
+  )
+  return { ok: true, genome, duplicate }
+}
+
 export function plannerReducer(
   state: PlannerState,
   action: PlannerAction,
@@ -106,6 +135,7 @@ export function plannerReducer(
         currentStepIndex: 0,
         notice: null,
         hydrated: true,
+        pendingRecalculate: false,
       }
 
     case 'setPoolDraft':
@@ -287,6 +317,7 @@ export function plannerReducer(
           selectedOptionIndex: 0,
           currentStepIndex: 0,
           notice: outcome.notice,
+          pendingRecalculate: false,
         }
       }
       return {
@@ -298,7 +329,40 @@ export function plannerReducer(
         selectedOptionIndex: 0,
         currentStepIndex: 0,
         notice: outcome.notice,
+        pendingRecalculate: false,
       }
+    }
+
+    case 'saveStepResult':
+    case 'saveStepResultAndRecalculate': {
+      const save = resolveStepResultSave(state)
+      if (!save.ok || save.genome === null) return state
+      const genome: string = save.genome
+      if (save.duplicate) {
+        return {
+          ...state,
+          notice: {
+            tone: 'info',
+            message: `${genome} is already in the pool. Duplicates are not added, so nothing changed.`,
+          },
+        }
+      }
+      const inputs: PlannerInputs = {
+        ...state.inputs,
+        pool: [...state.inputs.pool, genome],
+      }
+      if (action.type === 'saveStepResultAndRecalculate') {
+        return {
+          ...state,
+          inputs,
+          notice: null,
+          pendingRecalculate: true,
+        }
+      }
+      return clearResult(state, inputs, {
+        tone: 'success',
+        message: `${genome} was saved to the pool. Because the pool changed, the previous results were cleared; select "Calculate plan" to recalculate with the updated inventory.`,
+      })
     }
 
     case 'dismissNotice':
