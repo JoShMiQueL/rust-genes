@@ -1,4 +1,0 @@
-export const FIXTURE_POOL = "GWXWHH XGGHHH WHYWXH GYXWHX WHHYYY GYHYYY";
-export const FIXTURE_TARGET = "GGGYYY";
-export const FIXTURE_GENS = 6;
-export const FIXTURE_MAX_N = 8;

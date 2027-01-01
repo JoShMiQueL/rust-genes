@@ -1,8 +1,0 @@
-localStorage: "{\"tab\":\"Planner\",\"pool\":[],\"new_gene\":\"\",\"target\":\"GGGYYY\",\"generations\":\"6\",\"plant\":\"Hemp\",\"planter\":\"Large3x3\",\"dev\":false,\"match_mode\":\"Exact\",\"options\":[],\"sele
-chips now: 0
-inputs: ["GYYXWX","","","","",""]
-buttons: ["Planificador","Simulador (debug)","Escáner (debug)","＋ Añadir","🗑 Vaciar","▶ Iniciar captura","■ Detener","➕ Añadir escaneados a mi lista","🗑 Vaciar","GGGYYY · God clone","GGYYYY · Más cosecha","GGGGYY · Más rápido","Exacto por posición","Da igual el orden","Calcular breeding","Hemp / Cloth","Red Berry","Blue Berry","Green Berry","Yellow Berry","White Berry","Corn","Pumpkin","Wheat","Potato"]
-after set value, buttons: ["＋ Añadir","➕ Añadir escaneados a mi lista"]
-chips after click: 1
-chip text: ["GWXWHH✕"]
-state dump pool: {"tab":"Planner","pool":[{"g0":0,"g1":3,"g2":4,"g3":3,"g4":2,"g5":2}],"new_gene":"","target":"GGGYYY","generations":"6","plant":"Hemp","planter":"Large3x3","dev":false,"match_mode":"Exact","options":[],"selected_option":0,"current_step":0,"message":"GWXWHH añadida a tu lista","save_msg":"","scan_gen
