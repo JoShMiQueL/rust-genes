@@ -153,7 +153,8 @@ describe('ScannerController', () => {
     expect(controller.getState().error).toBe('denied')
     await controller.reset()
     expect(controller.getState().error).toBeNull()
-    expect(controller.getState().phase).toBe('error')
+    // With no source active the orphaned error phase resets to idle.
+    expect(controller.getState().phase).toBe('idle')
     await controller.dispose()
   })
 
@@ -161,10 +162,14 @@ describe('ScannerController', () => {
     const { controller } = makeController()
     const source = new FakeSource('display')
     await controller.start(source)
+    const activeGeneration = controller.getState().captureGeneration
     source.events?.ended()
     await flush()
     expect(source.stopped).toBe(1)
     expect(controller.getState().phase).toBe('idle')
+    expect(controller.getState().captureGeneration).toBeGreaterThan(
+      activeGeneration,
+    )
     expect(controller.getState().notice).toContain('stream stopped')
     await controller.dispose()
   })

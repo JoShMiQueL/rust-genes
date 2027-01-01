@@ -5,10 +5,11 @@ repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5**, la
 librería de dominio pura **M2** con sus revisiones de diseño **M2.1** y
 **M2.2**, y el planner completo **M3a**/**M3b** (inputs, opciones, viabilidad,
 resumen temporal, timeline de generaciones con detalle de paso, diagramas de
-parterre y acciones de guardar/recalcular), el núcleo puro del scanner **M4.1**
-y el shell de captura/controlador **M4.2**, más el harness diagnóstico de OCR
-**M4.3** en worker. Todavía no hay corpus, localización automática de bandas de
-genes, aceptación de resultados escaneados ni integración con el planner.
+parterre y acciones de guardar/recalcular), el núcleo puro del scanner **M4.1**,
+el shell de captura/controlador **M4.2**, el motor OCR **M4.3** en worker y la
+lectura end-to-end diagnóstica **M4.4** (estructura + OCR + parsers +
+estabilidad/dedup). Todavía no hay harness de corpus, validación golden ni
+integración con el planner.
 
 ## Stack
 
@@ -100,12 +101,12 @@ configuración de la máquina de desarrollo.
 
 ## Rutas del scaffold
 
-| Ruta       | Contenido                                                                 |
-| ---------- | ------------------------------------------------------------------------- |
-| `/`        | Inicio con cabecera "Rust Genes" y accesos a las secciones.               |
-| `/planner` | Planner completo M3b: inputs, cálculo, opciones y resultados.             |
-| `/scanner` | Shell local del scanner: captura, upload, simulación y debug estructural. |
-| `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold.         |
+| Ruta       | Contenido                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| `/`        | Inicio con cabecera "Rust Genes" y accesos a las secciones.                                     |
+| `/planner` | Planner completo M3b: inputs, cálculo, opciones y resultados.                                   |
+| `/scanner` | Scanner local: captura, upload, simulación, lectura end-to-end diagnóstica y debug estructural. |
+| `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold.                               |
 
 ## Planner (M3a/M3b)
 
@@ -193,17 +194,20 @@ matchMode } }`. Solo se persisten inputs durables (nunca resultados,
   `try/catch` en `getItem`/`setItem`. No se leen claves antiguas ni hay
   migración.
 
-## Scanner (M4.1/M4.2/M4.3 diagnóstico)
+## Scanner (M4.1/M4.2/M4.3/M4.4 diagnóstico)
 
-`/scanner` es un shell funcional de captura y diagnóstico estructural en
-`src/features/scanner/`, con un harness OCR manual limitado y sin integración
-con el planner:
+`/scanner` es un shell funcional de captura y lectura end-to-end en
+`src/features/scanner/`: estructura + OCR + parsers + estabilidad/dedup, aún
+sin integración con el planner ni validación golden de corpus:
 
 - **Fuentes**: `frame-source.ts` define la abstracción `ScannerFrameSource` y
   tres fuentes: captura display-media iniciada solo por gesto explícito
   (`getDisplayMedia`, objetivo ~8 fps y ciclo start/stop), imagen subida para
   verificación manual y simulación determinística con frames sintéticos
-  generados en código (sin corpus).
+  generados en código (sin corpus). La simulación sigue siendo solo
+  estructural: los frames sintéticos no llevan texto renderizado, así que el
+  camino OCR end-to-end se ejercita como lecturas en blanco; la evidencia
+  real viene de uploads/capturas manuales.
 - **Controlador**: `scanner-controller.ts` mantiene el estado
   idle/requesting-permission/capture-active/scanning/simulation/error, consume
   un frame por tick (~125 ms), evita solapar scans de estructura con
@@ -216,18 +220,38 @@ con el planner:
   suben ni persisten), overlay/depuración de lattice/selección/ocupación y
   anuncios `aria-live`. Los resultados y frames son transitorios: no hay
   persistencia ni aceptación al pool.
-- **OCR diagnóstico M4.3**: `ocr/` implementa un Web Worker de módulo con
+- **OCR M4.3**: `ocr/` implementa un Web Worker de módulo con
   `onnxruntime-web` 1.31.1 y artefactos PP-OCRv6 tiny oficiales Apache-2.0
   servidos desde `public/models`. La inicialización descarga los artefactos
   locales, verifica byte size y SHA-256 contra el manifiesto, carga el
   diccionario, crea detector+recognizer probando WebGPU y cayendo a WASM, y
   reporta progreso/backend/error. `ort.env.wasm.numThreads = 1`; los binarios
   WASM de ORT se consumen mediante imports de assets npm/Vite y no se
-  commitean como artefactos sueltos. La UI solo permite cargar/reintentar el
-  motor y ejecutar OCR manual sobre un crop numérico del frame actual, con
-  texto/regiones/tiempos crudos para depuración. No localiza bandas de genes,
-  no parsea genes/cantidades, no alimenta estabilidad/dedup ni planner, y no
-  persiste resultados.
+  commitean como artefactos sueltos. Un worker que falla de forma fatal se
+  descarta y se recrea al reintentar; la confianza CTC es una probabilidad
+  softmax real y el ancho de entrada del recognizer está acotado (320 px)
+  para evitar tensores sin límite en regiones fusionadas muy anchas.
+- **Lectura end-to-end M4.4**: `scan-session.ts` conecta las piezas en una
+  bomba de lectura. La estructura sigue escaneando cada tick sin bloquearse;
+  la OCR corre asíncrona con un solo ciclo en vuelo (banda de genes, luego
+  cantidad), sin colas. La geometría de crops vive centralizada en
+  `model/crops.ts`: la banda de genes es geometría proporcional al frame de
+  referencia 1920x1080 — **provisional**, validada solo con corpus 1080p y
+  pendiente de re-medición con corpus multi-resolución en M4.5 — y la crop de
+  cantidad se deriva de los bounds de la celda seleccionada, no de
+  coordenadas fijas. Los resultados OCR se validan al volver: se descartan
+  tras cambio de fuente, movimiento de celda, pérdida de grid o reset de
+  sesión. Las bandas en blanco (sin etiqueta "Genetics" ni genes parseables)
+  limpian la lectura para que la estabilidad se reinicie. La cantidad asume
+  1 solo cuando la celda está ocupada y no se lee número (comportamiento del
+  oracle). La UI muestra lectura actual, progreso de estabilidad, texto OCR
+  crudo de depuración, errores de scan/motor separados de los errores de
+  captura, scans aceptados de la sesión, control de mute y feedback de audio
+  WebAudio local (tono de aceptado, tono distinto para duplicados). El botón
+  "Reset scan session" limpia pending/accepted/lecturas: `acceptedKeys` son
+  de sesión, así que tras un reset la misma planta puede aceptarse de nuevo.
+  Los scans aceptados son solo display: no hay integración con planner, no
+  hay persistencia ni inserción automática al pool.
 - **Proveniencia de modelos**: `public/models/ppocrv6-tiny-manifest.json` y
   `src/features/scanner/ocr/model-manifest.ts` registran nombres, tamaños,
   SHA-256, repositorios upstream PaddlePaddle, revisiones exactas y notas de

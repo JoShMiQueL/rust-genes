@@ -27,6 +27,7 @@ export interface ScannerControllerState {
   readonly scanCount: number
   readonly emptyFrameCount: number
   readonly lastScanDurationMs: number | null
+  readonly captureGeneration: number
   readonly notice: string
 }
 
@@ -42,6 +43,7 @@ export const initialScannerControllerState: ScannerControllerState = {
   scanCount: 0,
   emptyFrameCount: 0,
   lastScanDurationMs: null,
+  captureGeneration: 0,
   notice: 'Scanner idle.',
 }
 
@@ -104,10 +106,11 @@ export class ScannerController {
     if (this.disposed) return
     await this.stopActiveSource('idle')
     const generation = (this.generation += 1)
+    const captureGeneration = this.state.captureGeneration + 1
     this.source = source
     source.setEventHandler({
       ended: () => void this.handleSourceEnded(source, generation),
-      error: (message) => this.fail(`Capture source error: ${message}`),
+      error: (message) => this.handleSourceError(source, generation, message),
     })
     this.setState({
       ...this.state,
@@ -124,6 +127,7 @@ export class ScannerController {
       scanCount: 0,
       emptyFrameCount: 0,
       lastScanDurationMs: null,
+      captureGeneration,
       notice:
         source.kind === 'display'
           ? 'Requesting screen capture permission.'
@@ -158,12 +162,18 @@ export class ScannerController {
   }
 
   async stop(): Promise<void> {
-    await this.stopActiveSource('idle', 'Scanner stopped.')
+    const hadSource = this.source !== null
+    await this.stopActiveSource(
+      'idle',
+      hadSource ? 'Scanner stopped.' : 'Scanner idle.',
+    )
   }
 
   reset(): Promise<void> {
+    const orphanedError = this.source === null && this.state.phase === 'error'
     this.setState({
       ...this.state,
+      phase: orphanedError ? 'idle' : this.state.phase,
       frame: null,
       structure: null,
       frameCount: 0,
@@ -237,6 +247,7 @@ export class ScannerController {
           : 'No chest structure detected in the current frame.',
       })
     } catch (error) {
+      if (this.source !== source || this.disposed) return
       const message = error instanceof Error ? error.message : String(error)
       this.fail(`Scan failed: ${message}`)
     } finally {
@@ -255,6 +266,15 @@ export class ScannerController {
     )
   }
 
+  private handleSourceError(
+    source: ScannerFrameSource,
+    generation: number,
+    message: string,
+  ): void {
+    if (this.source !== source || generation !== this.generation) return
+    this.fail(`Capture source error: ${message}`)
+  }
+
   private fail(message: string): void {
     this.stopTimer()
     const source = this.source
@@ -270,6 +290,10 @@ export class ScannerController {
       sourceLabel: null,
       scanning: false,
       error: message,
+      captureGeneration:
+        source === null
+          ? this.state.captureGeneration
+          : this.state.captureGeneration + 1,
       notice: message,
     })
   }
@@ -282,18 +306,23 @@ export class ScannerController {
     this.stopTimer()
     const source = this.source
     this.source = null
-    if (source !== null) {
-      source.setEventHandler(null)
-      await source.stop()
-    }
+    if (source !== null) source.setEventHandler(null)
+    // Publish source cessation before awaiting the source's asynchronous
+    // stop: listeners must be able to invalidate in-flight scan/OCR work
+    // immediately, not only after the capture device finishes tearing down.
     this.setState({
       ...this.state,
       phase,
       sourceKind: null,
       sourceLabel: null,
       scanning: false,
+      captureGeneration:
+        source === null
+          ? this.state.captureGeneration
+          : this.state.captureGeneration + 1,
       notice,
     })
+    if (source !== null) await source.stop()
   }
 
   private stopTimer(): void {

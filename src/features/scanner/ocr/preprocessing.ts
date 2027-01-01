@@ -7,6 +7,11 @@ export interface PixelDimensions {
 
 export const OCR_DETECTOR_MAX_SIDE = 960
 export const OCR_RECOGNITION_HEIGHT = 48
+// Wide merged text regions would otherwise produce unbounded recognition
+// tensor widths (width scales with region aspect ratio). PP-OCR recognition
+// models are trained around 48x320 inputs; beyond this cap the image is
+// squeezed horizontally, which is preferable to unbounded memory use.
+export const OCR_RECOGNITION_MAX_WIDTH = 320
 
 const DETECTOR_MEAN = [0.485, 0.456, 0.406] as const
 const DETECTOR_STD = [0.229, 0.224, 0.225] as const
@@ -20,9 +25,11 @@ export function detectorInputDimensions(
     throw new Error('Detector input dimensions must be positive.')
   }
   const scale = Math.min(1, maxSide / Math.max(width, height))
+  // Upstream PaddleOCR DetResizeForTest truncates with int(h * ratio) before
+  // rounding to a multiple of 32; mirror that floor-then-round ordering.
   return {
-    width: Math.max(32, Math.round((width * scale) / 32) * 32),
-    height: Math.max(32, Math.round((height * scale) / 32) * 32),
+    width: Math.max(32, Math.round(Math.floor(width * scale) / 32) * 32),
+    height: Math.max(32, Math.round(Math.floor(height * scale) / 32) * 32),
   }
 }
 
@@ -35,7 +42,13 @@ export function recognitionInputDimensions(
     throw new Error('Recognition input dimensions must be positive.')
   }
   return {
-    width: Math.max(8, Math.round((width * targetHeight) / height)),
+    width: Math.max(
+      8,
+      Math.min(
+        OCR_RECOGNITION_MAX_WIDTH,
+        Math.round((width * targetHeight) / height),
+      ),
+    ),
     height: targetHeight,
   }
 }

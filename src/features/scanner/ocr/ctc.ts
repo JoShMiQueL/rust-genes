@@ -31,7 +31,15 @@ export function ctcGreedyDecode(
         bestIndex = classIndex
       }
     }
-    const bestProbability = Math.max(0, Math.min(1, bestValue))
+    // Softmax probability of the winning class: exponentiate relative to the
+    // maximum logit for numerical stability. Raw logits clamped to [0,1]
+    // would not be a probability at all.
+    let exponentiatedSum = 0
+    for (let classIndex = 0; classIndex < classCount; classIndex += 1) {
+      const value = logits[offset + classIndex] ?? Number.NEGATIVE_INFINITY
+      exponentiatedSum += Math.exp(value - bestValue)
+    }
+    const bestProbability = exponentiatedSum > 0 ? 1 / exponentiatedSum : 0
     if (bestIndex !== 0 && bestIndex !== previousIndex) {
       const character = dictionary[bestIndex - 1]
       if (character !== undefined) {

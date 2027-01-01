@@ -134,6 +134,77 @@ function makeSyntheticGrid(options: SyntheticGridOptions): {
   return { frame, x0, y0, x1, y1, pitchX, pitchY }
 }
 
+interface RawLatticeOptions {
+  readonly width: number
+  readonly height: number
+  readonly rows: number
+  readonly cols: number
+  readonly pitch: number
+  readonly x0: number
+  readonly y0: number
+  readonly verticals: boolean
+  readonly horizontals: boolean
+  // Real Rust inventory lines are dark valleys on a lighter panel, unlike
+  // the bright ideal lines of makeSyntheticGrid.
+  readonly darkLines?: boolean
+  readonly blueCell?: readonly [number, number]
+  readonly blueFill?: boolean
+}
+
+function makeRawLattice(options: RawLatticeOptions): PixelFrame {
+  const frame = createPixelFrame(
+    options.width,
+    options.height,
+    [70, 68, 64, 255],
+  )
+  const x1 = options.x0 + options.cols * options.pitch
+  const y1 = options.y0 + options.rows * options.pitch
+  const line: readonly [number, number, number, number] =
+    options.darkLines === true ? [22, 21, 20, 255] : [150, 152, 158, 255]
+  if (options.verticals) {
+    for (let col = 0; col <= options.cols; col += 1) {
+      fillFrameRect(
+        frame,
+        {
+          x: options.x0 + col * options.pitch - 1,
+          y: options.y0,
+          width: 2,
+          height: y1 - options.y0 + 1,
+        },
+        line,
+      )
+    }
+  }
+  if (options.horizontals) {
+    for (let row = 0; row <= options.rows; row += 1) {
+      fillFrameRect(
+        frame,
+        {
+          x: options.x0,
+          y: options.y0 + row * options.pitch - 1,
+          width: x1 - options.x0 + 1,
+          height: 2,
+        },
+        line,
+      )
+    }
+  }
+  if (options.blueCell !== undefined) {
+    const [row, col] = options.blueCell
+    fillFrameRect(
+      frame,
+      {
+        x: options.x0 + (col - 1) * options.pitch + 3,
+        y: options.y0 + (row - 1) * options.pitch + 3,
+        width: options.pitch - 6,
+        height: options.pitch - 6,
+      },
+      [28, 91, 158, 255],
+    )
+  }
+  return frame
+}
+
 describe('OCR text parsers', () => {
   it('parses exact, noisy, separated and labelled gene text', () => {
     expect(parseScannedGenes('GGGYYY')).toBe('GGGYYY')
@@ -210,14 +281,19 @@ describe('chest lattice detection', () => {
   const cases = [
     { width: 1280, height: 720, rows: 3, cols: 6, pitchX: 42 },
     { width: 1920, height: 1080, rows: 8, cols: 6, pitchX: 58 },
-    { width: 2560, height: 1440, rows: 4, cols: 7, pitchX: 78 },
+    // 7 columns exceeds the game container cap, so this case opts out of
+    // the default maxCols=6 limit explicitly.
+    { width: 2560, height: 1440, rows: 4, cols: 7, pitchX: 78, maxCols: 7 },
     { width: 1600, height: 1000, rows: 5, cols: 5, pitchX: 52, pitchY: 58 },
   ] as const
 
   it('detects synthetic grids at multiple pitches, scales and aspect ratios', () => {
     for (const testCase of cases) {
       const synthetic = makeSyntheticGrid(testCase)
-      const grid = detectChestGrid(synthetic.frame)
+      const grid = detectChestGrid(
+        synthetic.frame,
+        'maxCols' in testCase ? { maxCols: testCase.maxCols } : {},
+      )
       expect(grid, `${testCase.width}x${testCase.height}`).not.toBeNull()
       expect(grid?.rows).toBe(testCase.rows)
       expect(grid?.cols).toBe(testCase.cols)
@@ -272,6 +348,77 @@ describe('chest lattice detection', () => {
       }
     }
     expect(detectChestGrid(noisy)).toBeNull()
+  })
+})
+
+describe('lattice negative-space rejection', () => {
+  const base = {
+    width: 960,
+    height: 540,
+    rows: 3,
+    cols: 6,
+    pitch: 42,
+    x0: 565,
+    y0: 90,
+  } as const
+
+  it('rejects vertical-only structure instead of fabricating horizontal lines', () => {
+    // Regression: the detector used to synthesize evenly spaced horizontal
+    // positions from vertical-line support when horizontal fitting failed,
+    // manufacturing a 3x6 grid (confidence ~0.015) out of nothing.
+    const frame = makeRawLattice({
+      ...base,
+      verticals: true,
+      horizontals: false,
+    })
+    expect(detectChestGrid(frame)).toBeNull()
+    expect(scanFrameStructure(frame).grid).toBeNull()
+  })
+
+  it('rejects vertical lines plus a bare blue selection with no horizontal lattice lines', () => {
+    // The selection is itself a rectangle: its hard top/bottom edges must
+    // not masquerade as horizontal lattice lines.
+    const frame = makeRawLattice({
+      ...base,
+      verticals: true,
+      horizontals: false,
+      blueCell: [2, 3],
+    })
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('rejects blue rectangle edge patterns with no real lattice lines', () => {
+    const frame = createPixelFrame(960, 540, [70, 68, 64, 255])
+    for (let row = 0; row < 3; row += 1) {
+      for (let col = 0; col < 6; col += 1) {
+        fillFrameRect(
+          frame,
+          {
+            x: 565 + col * 42 + 3,
+            y: 90 + row * 42 + 3,
+            width: 36,
+            height: 36,
+          },
+          [28, 91, 158, 255],
+        )
+      }
+    }
+    expect(detectChestGrid(frame)).toBeNull()
+  })
+
+  it('still detects real-style dark valley lines on a lighter panel', () => {
+    const frame = makeRawLattice({
+      ...base,
+      verticals: true,
+      horizontals: true,
+      darkLines: true,
+      blueCell: [1, 1],
+    })
+    const grid = detectChestGrid(frame)
+    expect(grid).not.toBeNull()
+    expect(grid?.rows).toBe(3)
+    expect(grid?.cols).toBe(6)
+    expect(grid?.confidence ?? 0).toBeGreaterThan(0.5)
   })
 })
 
@@ -428,7 +575,7 @@ describe('scan stability state machine', () => {
     expect(sequence.events).toHaveLength(0)
   })
 
-  it('suppresses repeat sightings of an accepted key', () => {
+  it('surfaces repeat sightings of an accepted key as duplicates', () => {
     const sequence = observeScanSequence([
       reading(),
       reading(),
@@ -438,7 +585,25 @@ describe('scan stability state machine', () => {
       reading(),
       reading(),
     ])
-    expect(sequence.events).toHaveLength(1)
+    expect(sequence.events.map((event) => event.type)).toEqual([
+      'accepted',
+      'duplicate',
+    ])
+  })
+
+  it('emits a duplicate only once per continuous sighting', () => {
+    const sequence = observeScanSequence([
+      reading(),
+      reading(),
+      reading(),
+      null,
+      reading(),
+      reading(),
+      reading(),
+      reading(),
+      reading(),
+    ])
+    expect(sequence.events).toHaveLength(2)
   })
 
   it('accepts the same genes in a different cell as a different key', () => {
