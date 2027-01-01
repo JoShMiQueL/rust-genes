@@ -290,6 +290,118 @@ describe('ScanSession', () => {
     session.dispose()
   })
 
+  // Regression harness for the post-completion freshness race: the first
+  // OCR cycle completes uninterrupted and writes a reading, stability
+  // starts pending and a second OCR cycle is in flight, then the sighting
+  // is interrupted and restored before that second cycle resolves. The old
+  // completed reading must never feed stability, acceptance, duplicate
+  // events or the validated scan state in the new sighting; only a fresh
+  // OCR cycle in the new sighting may validate.
+  async function expectPostCompletionInterruptionStale(
+    interruption: FrameStructure | null,
+  ): Promise<void> {
+    const fake = scriptedOcr()
+    const events: string[] = []
+    const session = new ScanSession({
+      ocr: fake.engine,
+      onEvent: (event) => events.push(event.type),
+    })
+    const frame = blankFrame()
+    const plant = structureWithCell(1, 1)
+
+    // First OCR cycle completes uninterrupted at row 1/col 1.
+    session.observeFrame(frame, plant, 0)
+    fake.respond(GENE_TEXT)
+    fake.respond('x2')
+    await session.whenIdle()
+    expect(session.getState().reading?.genes).toBe('GYXWWX')
+
+    // Stability starts pending; a second OCR cycle is now in flight.
+    session.observeFrame(frame, plant, 0)
+    expect(session.getState().pendingCount).toBe(1)
+    expect(fake.pendingCount()).toBe(1)
+
+    // The sighting is interrupted and the same row/col returns before the
+    // second OCR cycle resolves.
+    session.observeFrame(frame, interruption, 0)
+    session.observeFrame(frame, plant, 0)
+
+    // The stale completed reading must not feed stability in the new
+    // sighting, must not be presented as the current validated reading,
+    // and must not emit accepted/duplicate events — even after enough
+    // ticks to accept three times over.
+    for (let tick = 0; tick < 6; tick += 1) {
+      session.observeFrame(frame, plant, 0)
+    }
+    expect(events).toEqual([])
+    expect(session.getState().pendingCount).toBe(0)
+    expect(session.getState().reading).toBeNull()
+
+    // The interrupted second cycle is epoch-invalidated on resolution.
+    fake.respond(GENE_TEXT)
+    await session.whenIdle()
+    expect(session.getState().reading).toBeNull()
+    expect(events).toEqual([])
+
+    // Positive control: a fresh uninterrupted OCR cycle in the new
+    // sighting validates and accepts normally.
+    session.observeFrame(frame, plant, 0)
+    fake.respond(GENE_TEXT)
+    fake.respond('x2')
+    await session.whenIdle()
+    expect(session.getState().reading?.genes).toBe('GYXWWX')
+    expect(session.getState().reading?.quantity).toBe(2)
+    for (let tick = 0; tick < 3; tick += 1) {
+      session.observeFrame(frame, plant, 0)
+    }
+    expect(events).toEqual(['accepted'])
+    session.dispose()
+  }
+
+  test('stale completed reading does not feed stability after deselect-reselect', async () => {
+    const deselected: FrameStructure = {
+      grid: fakeGrid(),
+      selectedCell: null,
+    }
+    await expectPostCompletionInterruptionStale(deselected)
+  })
+
+  test('stale completed reading does not feed stability after move-away-back', async () => {
+    await expectPostCompletionInterruptionStale(structureWithCell(2, 3))
+  })
+
+  test('stale completed reading does not feed stability after grid-loss-regain', async () => {
+    await expectPostCompletionInterruptionStale(null)
+  })
+
+  test('stale completed reading does not feed stability after a one-tick grid flicker', async () => {
+    // A single-tick flicker (structure present, grid momentarily absent)
+    // is still an interruption: the sighting epoch must change.
+    const flicker: FrameStructure = { grid: null, selectedCell: null }
+    await expectPostCompletionInterruptionStale(flicker)
+  })
+
+  test('discards OCR interrupted during the quantity stage', async () => {
+    const fake = scriptedOcr()
+    const session = new ScanSession({ ocr: fake.engine })
+    const frame = blankFrame()
+    const plant = structureWithCell(1, 1)
+
+    session.observeFrame(frame, plant, 0)
+    // Gene OCR resolves uninterrupted; the quantity OCR is now in flight.
+    fake.respond(GENE_TEXT)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fake.pendingCount()).toBe(1)
+    // Deselect and reselect before the quantity OCR resolves.
+    session.observeFrame(frame, { grid: fakeGrid(), selectedCell: null }, 0)
+    session.observeFrame(frame, plant, 0)
+    fake.respond('x2')
+    await session.whenIdle()
+    expect(session.getState().reading).toBeNull()
+    expect(session.getState().pendingCount).toBe(0)
+    session.dispose()
+  })
+
   test('accepts an uninterrupted sighting once OCR resolves', async () => {
     const fake = scriptedOcr()
     const events: string[] = []
@@ -401,9 +513,17 @@ describe('ScanSession', () => {
     expect(events).toEqual(['accepted'])
     await session.whenIdle()
 
-    // Move away (blank resets pending) then return to the same plant.
+    // Move away (blank resets pending) then return to the same plant. The
+    // pre-interruption reading is stale and must not feed stability: only
+    // after a fresh OCR cycle completes in the new sighting can the
+    // stability machine progress.
     session.observeFrame(frame, blank, 0)
     await session.whenIdle()
+    session.observeFrame(frame, plant, 0)
+    // The fresh OCR cycle is still in flight: no stability progress yet.
+    expect(session.getState().pendingCount).toBe(0)
+    await session.whenIdle()
+    expect(session.getState().reading?.genes).toBe('GYXWWX')
     for (let tick = 0; tick < 3; tick += 1) {
       session.observeFrame(frame, plant, 0)
     }

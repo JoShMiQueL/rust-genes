@@ -76,6 +76,12 @@ export interface ScanSessionOptions {
 interface ReadingProvenance {
   readonly row: number
   readonly col: number
+  // Continuous-sighting epoch in which the OCR evidence for this reading
+  // was produced. A reading whose epoch differs from the current sighting
+  // epoch is stale: inventory contents may have changed during the
+  // interruption, so it must never feed stability, acceptance, duplicate
+  // events or the validated scan state again.
+  readonly epoch: number
 }
 
 // Scan-session orchestration: connects structural scanning, the OCR worker,
@@ -93,6 +99,11 @@ interface ReadingProvenance {
 //   lost, sighting resumed), so a result is discarded even when the same
 //   row/col is visible again by the time OCR resolves: the captured frame
 //   may no longer correspond to the current inventory contents.
+// - Completed readings are bound to the sighting epoch in which their OCR
+//   evidence was produced. Once the sighting is interrupted, the reading is
+//   permanently stale: it never feeds stability, acceptance, duplicate
+//   events or the exposed current reading again, even when the same row/col
+//   returns. Only a fresh OCR cycle inside the new sighting can validate.
 // - Blank gene bands (no "Genetics" label, no parseable genes) clear the
 //   current reading so the stability machine resets instead of dragging the
 //   previous plant along.
@@ -116,7 +127,10 @@ export class ScanSession {
   private ocrCycleActive = false
   private reading: ScanReading | null = null
   private readingProvenance: ReadingProvenance | null = null
-  private cellProvenance: ReadingProvenance | null = null
+  private cellProvenance: {
+    readonly row: number
+    readonly col: number
+  } | null = null
   private sightingEpoch = 0
   private sightingKey: string | null = null
   private readonly idleResolvers: (() => void)[] = []
@@ -250,6 +264,11 @@ export class ScanSession {
     ) {
       return null
     }
+    // Freshness invariant: the reading is only valid inside the continuous
+    // sighting in which its OCR evidence was produced. Any interruption
+    // (deselect, move, grid loss, source loss) bumps the sighting epoch and
+    // permanently retires the reading, even when the same row/col returns.
+    if (this.readingProvenance.epoch !== this.sightingEpoch) return null
     return this.reading
   }
 
@@ -363,7 +382,10 @@ export class ScanSession {
     }
 
     this.reading = { genes: parsed.genes, row, col, quantity }
-    this.readingProvenance = { row, col }
+    // stillCurrent() above guarantees the sighting epoch is unchanged since
+    // the OCR evidence was captured, so binding the reading to the request
+    // epoch binds it to the continuous sighting that produced it.
+    this.readingProvenance = { row, col, epoch: sightingEpoch }
     this.setState({
       ...this.derivedState(),
       lastGeneText: geneText,
@@ -380,7 +402,12 @@ export class ScanSession {
   private derivedState(): ScanSessionState {
     return {
       ...this.state,
-      reading: this.reading,
+      // Only a reading that is valid for the current continuous sighting is
+      // exposed as the current reading. Stale readings (interrupted
+      // sighting, cell moved away, cell lost) are never presented as
+      // validated scan state; the raw lastGeneText/lastQuantityText remain
+      // available as diagnostic OCR output.
+      reading: this.validatedReading(this.cellProvenance),
       pendingKey: this.stability.pendingKey,
       pendingCount: this.stability.pendingCount,
       acceptedKeys: this.stability.acceptedKeys,
