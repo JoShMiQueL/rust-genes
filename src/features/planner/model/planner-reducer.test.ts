@@ -80,7 +80,7 @@ describe('pool actions', () => {
     state = plannerReducer(state, { type: 'setPoolDraft', value: 'GGG' })
     state = plannerReducer(state, { type: 'addGene' })
     expect(state.inputs.pool).toEqual(['GGGYYY'])
-    expect(state.poolError).toContain('6 letras')
+    expect(state.poolError).toContain('6 letters')
     expect(state.poolDraft).toBe('GGG')
 
     state = plannerReducer(state, {
@@ -88,7 +88,7 @@ describe('pool actions', () => {
       value: 'GGGYYZ',
     })
     state = plannerReducer(state, { type: 'addGene' })
-    expect(state.poolError).toContain('G, Y, H, W y X')
+    expect(state.poolError).toContain('G, Y, H, W, and X')
 
     state = plannerReducer(state, {
       type: 'setPoolDraft',
@@ -96,16 +96,16 @@ describe('pool actions', () => {
     })
     state = plannerReducer(state, { type: 'addGene' })
     expect(state.inputs.pool).toEqual(['GGGYYY'])
-    expect(state.poolError).toBe('Ese gen ya está en el pool.')
+    expect(state.poolError).toBe('That gene is already in the pool.')
 
     state = plannerReducer(state, { type: 'setPoolDraft', value: '' })
     state = plannerReducer(state, { type: 'addGene' })
-    expect(state.poolError).toContain('Introduce un gen')
+    expect(state.poolError).toContain('Enter a gene')
   })
 
   it('clears pool errors while editing the draft without invalidating results', () => {
     const state = stateWithResult()
-    const withError = { ...state, poolError: 'error previo' }
+    const withError = { ...state, poolError: 'previous error' }
     const next = plannerReducer(withError, {
       type: 'setPoolDraft',
       value: 'GGGYYY',
@@ -122,7 +122,7 @@ describe('pool actions', () => {
     expect(state.result).toBeNull()
     expect(state.selectedOptionIndex).toBe(0)
     expect(state.currentStepIndex).toBe(0)
-    expect(state.notice?.message).toContain('Cambios sin calcular')
+    expect(state.notice?.message).toContain('Uncalculated changes')
 
     const unchanged = plannerReducer(state, {
       type: 'removeGene',
@@ -147,13 +147,13 @@ describe('pool actions', () => {
     expect(cleared.currentStepIndex).toBe(0)
     expect(cleared.notice).toEqual({
       tone: 'info',
-      message: 'Pool vaciado. Los resultados se han limpiado.',
+      message: 'Pool cleared. Results have been cleared.',
     })
 
     const alreadyEmpty = plannerReducer(createInitialPlannerState(), {
       type: 'clearPool',
     })
-    expect(alreadyEmpty.notice?.message).toBe('El pool ya estaba vacío.')
+    expect(alreadyEmpty.notice?.message).toBe('The pool was already empty.')
   })
 })
 
@@ -177,7 +177,7 @@ describe('target, generations and modes', () => {
     state = plannerReducer(state, { type: 'setTarget', value: 'ggg' })
     expect(state.inputs.target).toBe('GGG')
     state = plannerReducer(state, { type: 'validateTarget' })
-    expect(state.targetError).toContain('6 letras')
+    expect(state.targetError).toContain('6 letters')
     state = plannerReducer(state, { type: 'setTarget', value: 'GGGYYY' })
     expect(state.targetError).toBeNull()
   })
@@ -188,11 +188,11 @@ describe('target, generations and modes', () => {
       value: 0,
     })
     expect(state.inputs.generations).toBe(1)
-    expect(state.generationsNotice).toBe('Ajustado a 1 (mínimo).')
+    expect(state.generationsNotice).toBe('Adjusted to 1 (minimum).')
 
     state = plannerReducer(state, { type: 'setGenerations', value: 99 })
     expect(state.inputs.generations).toBe(12)
-    expect(state.generationsNotice).toBe('Ajustado a 12 (máximo).')
+    expect(state.generationsNotice).toBe('Adjusted to 12 (maximum).')
 
     state = plannerReducer(state, { type: 'setGenerations', value: '8' })
     expect(state.inputs.generations).toBe(8)
@@ -200,7 +200,7 @@ describe('target, generations and modes', () => {
 
     state = plannerReducer(state, { type: 'setGenerations', value: 'abc' })
     expect(state.inputs.generations).toBe(8)
-    expect(state.generationsNotice).toContain('1 y 12')
+    expect(state.generationsNotice).toContain('1 and 12')
 
     const outOfRange = {
       ...createInitialPlannerState(),
@@ -223,7 +223,7 @@ describe('target, generations and modes', () => {
     })
     expect(changedMode.inputs.matchMode).toBe('any-order')
     expect(changedMode.result).toBeNull()
-    expect(changedMode.notice?.message).toContain('Cambios sin calcular')
+    expect(changedMode.notice?.message).toContain('Uncalculated changes')
 
     const changedPlanter = plannerReducer(state, {
       type: 'setPlanter',
@@ -231,7 +231,7 @@ describe('target, generations and modes', () => {
     })
     expect(changedPlanter.inputs.planter).toBe('Triangle')
     expect(changedPlanter.result).toBeNull()
-    expect(changedPlanter.notice?.message).toContain('Cambios sin calcular')
+    expect(changedPlanter.notice?.message).toContain('Uncalculated changes')
 
     const changedPlant = plannerReducer(state, {
       type: 'setPlant',
@@ -323,7 +323,7 @@ describe('selection, calculation and hydration', () => {
       outcome: failureOutcome,
     })
     expect(failed.result).toBeNull()
-    expect(failed.poolError).toContain('Añade al menos un gen')
+    expect(failed.poolError).toContain('Add at least one gene')
     expect(failed.notice?.tone).toBe('error')
   })
 
@@ -341,7 +341,7 @@ describe('selection, calculation and hydration', () => {
       poolDraft: 'GGG',
       poolError: 'error',
       targetError: 'error',
-      generationsNotice: 'aviso',
+      generationsNotice: 'notice',
     }
     const hydrated = plannerReducer(dirty, {
       type: 'hydrate',
@@ -363,7 +363,7 @@ describe('selection, calculation and hydration', () => {
     const state = stateWithResult()
     const withNotice = {
       ...state,
-      notice: { tone: 'info' as const, message: 'hola' },
+      notice: { tone: 'info' as const, message: 'hello' },
     }
     expect(
       plannerReducer(withNotice, { type: 'dismissNotice' }).notice,

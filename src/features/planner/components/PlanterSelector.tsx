@@ -15,7 +15,7 @@ export function PlanterSelector({ planter, onChange }: PlanterSelectorProps) {
   return (
     <section className="planner-panel" aria-labelledby="planner-planter-title">
       <div className="planner-panel__head">
-        <h2 id="planner-planter-title">Parterre</h2>
+        <h2 id="planner-planter-title">Planter</h2>
       </div>
       <div
         className="planner-planter-grid"
@@ -36,8 +36,8 @@ export function PlanterSelector({ planter, onChange }: PlanterSelectorProps) {
                 {planterLabel(kind)}
               </span>
               <span className="planner-planter-option__meta">
-                {neighbours} {neighbours === 1 ? 'donante' : 'donantes'} ·{' '}
-                {planterSlots(kind)} huecos
+                {neighbours} {neighbours === 1 ? 'donor' : 'donors'} ·{' '}
+                {planterSlots(kind)} slots
               </span>
             </button>
           )

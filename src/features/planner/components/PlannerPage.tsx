@@ -58,11 +58,11 @@ export function PlannerPage() {
     <section className="planner-page">
       <header className="planner-intro">
         <p className="eyebrow">Planner</p>
-        <h1>Planificador de cruces</h1>
+        <h1>Crossbreeding planner</h1>
         <p className="lead">
-          Añade los genes de tu inventario, elige el objetivo y las condiciones
-          del parterre, y calcula las mejores rutas de cruce con las reglas del
-          juego.
+          Add the genes from your inventory, choose the target and planter
+          conditions, and calculate the best crossbreeding routes using the game
+          rules.
         </p>
       </header>
 
@@ -91,10 +91,10 @@ export function PlannerPage() {
             aria-labelledby="planner-generations-title"
           >
             <div className="planner-panel__head">
-              <h2 id="planner-generations-title">Generaciones</h2>
+              <h2 id="planner-generations-title">Generations</h2>
             </div>
             <label className="planner-label" htmlFor="planner-generations">
-              Número de generaciones
+              Number of generations
             </label>
             <input
               id="planner-generations"
@@ -118,8 +118,8 @@ export function PlannerPage() {
               }
             />
             <p id="planner-generations-hint" className="planner-hint">
-              Entre {GENERATIONS_MIN} y {GENERATIONS_MAX}. Más generaciones
-              amplían la búsqueda.
+              Between {GENERATIONS_MIN} and {GENERATIONS_MAX}. More generations
+              broaden the search.
             </p>
             {state.generationsNotice && (
               <p
@@ -159,7 +159,7 @@ export function PlannerPage() {
                   : 'planner-calculate-hint'
               }
             >
-              Calcular plan
+              Calculate plan
             </button>
             {!canCalculate.allowed && canCalculate.reason ? (
               <p
@@ -170,7 +170,7 @@ export function PlannerPage() {
               </p>
             ) : (
               <p id="planner-calculate-hint" className="planner-hint">
-                Se calcularán hasta 3 opciones con el parterre elegido.
+                Up to 3 options will be calculated with the selected planter.
               </p>
             )}
           </div>

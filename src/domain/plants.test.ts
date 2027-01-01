@@ -111,10 +111,10 @@ describe('planters', () => {
     ]
     expect([...PLANTER_KINDS]).toEqual([...expected])
     expect(PLANTER_LABELS).toEqual({
-      Large3x3: 'Caja grande 3×3',
-      Triangle: 'Triángulo',
-      Small: 'Caja pequeña',
-      Minecart: 'Vagoneta',
+      Large3x3: 'Large 3×3 planter',
+      Triangle: 'Triangle',
+      Small: 'Small planter',
+      Minecart: 'Minecart',
     })
     expect(PLANTER_NEIGHBOURS).toEqual({
       Large3x3: 8,

@@ -9,10 +9,10 @@ export function PlantSelector({ plant, onChange }: PlantSelectorProps) {
   return (
     <section className="planner-panel" aria-labelledby="planner-plant-title">
       <div className="planner-panel__head">
-        <h2 id="planner-plant-title">Planta</h2>
+        <h2 id="planner-plant-title">Plant</h2>
       </div>
       <label className="planner-label" htmlFor="planner-plant-select">
-        Tipo de planta
+        Plant type
       </label>
       <select
         id="planner-plant-select"
@@ -27,8 +27,8 @@ export function PlantSelector({ plant, onChange }: PlantSelectorProps) {
         ))}
       </select>
       <p className="planner-hint">
-        La planta no cambia el cálculo de opciones; se usará para tiempos y
-        cosecha.
+        The plant does not change the option calculation; it is used for timing
+        and harvest.
       </p>
     </section>
   )

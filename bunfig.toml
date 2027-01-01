@@ -1,5 +1,5 @@
 [install]
-# Exigir que las versiones publicadas tengan al menos 7 días (604800 s).
+# Require published versions to be at least 7 days old (604800 s).
 minimumReleaseAge = 604800
 
 [fmt]

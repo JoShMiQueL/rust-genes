@@ -12,7 +12,7 @@ export interface ScaffoldHealth {
   issues: string[]
 }
 
-const UNKNOWN_BUILD_TIME = 'Fecha de build desconocida'
+const UNKNOWN_BUILD_TIME = 'Unknown build time'
 
 export function isValidBuildTime(iso: string): boolean {
   return !Number.isNaN(new Date(iso).getTime())
@@ -20,7 +20,7 @@ export function isValidBuildTime(iso: string): boolean {
 
 export function formatBuildTime(
   iso: string,
-  locale = 'es-ES',
+  locale = 'en-US',
   timeZone = 'UTC',
 ): string {
   if (!isValidBuildTime(iso)) return UNKNOWN_BUILD_TIME
@@ -35,17 +35,17 @@ export function formatBuildAge(
   buildTimeIso: string,
   now: Date = new Date(),
 ): string {
-  if (!isValidBuildTime(buildTimeIso)) return 'desconocida'
+  if (!isValidBuildTime(buildTimeIso)) return 'unknown'
   const elapsedMs = Math.max(
     0,
     now.getTime() - new Date(buildTimeIso).getTime(),
   )
   const minutes = Math.floor(elapsedMs / 60_000)
-  if (minutes < 1) return 'hace menos de un minuto'
-  if (minutes < 60) return `hace ${minutes} min`
+  if (minutes < 1) return 'less than a minute ago'
+  if (minutes < 60) return `${minutes} min ago`
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `hace ${hours} h`
-  return `hace ${Math.floor(hours / 24)} d`
+  if (hours < 24) return `${hours} h ago`
+  return `${Math.floor(hours / 24)} d ago`
 }
 
 export function describeScaffoldHealth(
@@ -56,19 +56,19 @@ export function describeScaffoldHealth(
   const version = metadata.version.trim()
   const environment = metadata.environment.trim()
 
-  if (!version) issues.push('La versión de la app está vacía.')
-  if (!environment) issues.push('El entorno de build está vacío.')
+  if (!version) issues.push('App version is empty.')
+  if (!environment) issues.push('Build environment is empty.')
   if (!isValidBuildTime(metadata.buildTime)) {
-    issues.push('La hora de build no es una fecha ISO válida.')
+    issues.push('Build time is not a valid ISO date.')
   }
 
   const alive = issues.length === 0
   return {
     alive,
-    label: alive ? 'Scaffold vivo' : 'Scaffold con incidencias',
+    label: alive ? 'Scaffold alive' : 'Scaffold has issues',
     summary: alive
-      ? `Rust Genes ${version} responde en entorno ${environment}.`
-      : 'El scaffold ha arrancado, pero faltan metadatos de build válidos.',
+      ? `Rust Genes ${version} responds in ${environment} environment.`
+      : 'The scaffold started, but valid build metadata is missing.',
     buildAge: formatBuildAge(metadata.buildTime, now),
     issues,
   }

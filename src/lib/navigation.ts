@@ -10,23 +10,23 @@ export interface NavItem {
 export const navItems: readonly NavItem[] = [
   {
     to: '/',
-    label: 'Inicio',
-    description: 'Resumen del proyecto y accesos rápidos.',
+    label: 'Home',
+    description: 'Project overview and quick links.',
   },
   {
     to: '/planner',
     label: 'Planner',
-    description: 'Planificador de cruce de genes (próximo milestone).',
+    description: 'Gene crossbreeding planner (next milestone).',
   },
   {
     to: '/scanner',
-    label: 'Escáner',
-    description: 'Escáner de inventario y genes (próximo milestone).',
+    label: 'Scanner',
+    description: 'Inventory and gene scanner (next milestone).',
   },
   {
     to: '/health',
-    label: 'Estado',
-    description: 'Comprobación de salud y metadatos del scaffold.',
+    label: 'Health',
+    description: 'Scaffold health check and metadata.',
   },
 ]
 

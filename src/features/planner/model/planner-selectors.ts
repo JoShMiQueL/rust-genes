@@ -34,14 +34,14 @@ export function selectCanCalculate(state: PlannerState): {
   if (state.inputs.pool.length === 0) {
     return {
       allowed: false,
-      reason: 'Añade al menos un gen al pool para calcular.',
+      reason: 'Add at least one gene to the pool to calculate.',
     }
   }
   const target = validateTarget(state.inputs.target)
   if (!target.target) {
     return {
       allowed: false,
-      reason: target.error ?? 'El objetivo no es válido.',
+      reason: target.error ?? 'Target is not valid.',
     }
   }
   return { allowed: true, reason: null }

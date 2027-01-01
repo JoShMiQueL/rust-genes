@@ -8,19 +8,19 @@ function HomePage() {
   return (
     <section className="page">
       <div className="hero">
-        <p className="eyebrow">Reescritura 2027 · scaffold M1</p>
+        <p className="eyebrow">2027 rewrite · M1 scaffold</p>
         <h1>Rust Genes</h1>
         <p className="lead">
-          Base SPA-first en TypeScript estricto, React y TanStack Start. El
-          dominio (planner genético y escáner) se incorporará en los siguientes
+          SPA-first foundation in strict TypeScript, React, and TanStack Start.
+          The domain (gene planner and scanner) will be added in upcoming
           milestones.
         </p>
         <div className="hero__actions">
           <Link to="/planner" className="button button--primary">
-            Ir al Planner
+            Go to Planner
           </Link>
           <Link to="/health" className="button">
-            Ver estado del scaffold
+            View scaffold health
           </Link>
         </div>
       </div>
@@ -29,26 +29,26 @@ function HomePage() {
         <Link to="/planner" className="card card--link">
           <h2>Planner</h2>
           <p>
-            Planificador de cruce de genes. La interfaz y la lógica de dominio
-            llegarán en el milestone M2–M3.
+            Gene crossbreeding planner. The UI and domain logic will arrive in
+            milestone M2–M3.
           </p>
-          <span className="card__cta">Abrir placeholder →</span>
+          <span className="card__cta">Open placeholder →</span>
         </Link>
         <Link to="/scanner" className="card card--link">
-          <h2>Escáner</h2>
+          <h2>Scanner</h2>
           <p>
-            Captura y lectura de inventario y genes. Sin OCR ni modelos en este
-            scaffold; se abordará en M4.
+            Inventory and gene capture and reading. No OCR or models in this
+            scaffold; planned for M4.
           </p>
-          <span className="card__cta">Abrir placeholder →</span>
+          <span className="card__cta">Open placeholder →</span>
         </Link>
         <Link to="/health" className="card card--link">
-          <h2>Estado</h2>
+          <h2>Health</h2>
           <p>
-            Ruta de salud/dev con versión de la app, hora de build, entorno y
-            confirmación de que el scaffold está vivo.
+            Health/dev route with app version, build time, environment, and
+            confirmation that the scaffold is alive.
           </p>
-          <span className="card__cta">Comprobar salud →</span>
+          <span className="card__cta">Check health →</span>
         </Link>
       </div>
     </section>

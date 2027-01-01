@@ -29,10 +29,10 @@ export function OptionsPanel({
         className="planner-panel planner-results-placeholder"
         aria-labelledby="planner-results-placeholder-title"
       >
-        <h2 id="planner-results-placeholder-title">Resultados</h2>
+        <h2 id="planner-results-placeholder-title">Results</h2>
         <p className="planner-hint">
-          Configura tu pool y pulsa «Calcular plan» para ver las opciones de
-          cruce.
+          Configure your pool and select "Calculate plan" to see crossbreeding
+          options.
         </p>
       </section>
     )
@@ -44,10 +44,10 @@ export function OptionsPanel({
         className="planner-panel planner-results-placeholder"
         aria-labelledby="planner-results-stale-title"
       >
-        <h2 id="planner-results-stale-title">Resultados desactualizados</h2>
+        <h2 id="planner-results-stale-title">Outdated results</h2>
         <p className="planner-hint" role="status" aria-live="polite">
-          Los resultados ya no coinciden con los inputs actuales. Vuelve a
-          pulsar «Calcular plan».
+          Results no longer match the current inputs. Select "Calculate plan"
+          again.
         </p>
       </section>
     )
@@ -60,16 +60,15 @@ export function OptionsPanel({
         className="planner-panel planner-results-placeholder"
         aria-labelledby="planner-results-empty-title"
       >
-        <h2 id="planner-results-empty-title">Sin opciones</h2>
+        <h2 id="planner-results-empty-title">No options</h2>
         <p className="planner-hint">
-          No se han encontrado planes con estos inputs. Prueba alguna de estas
-          acciones:
+          No plans were found with these inputs. Try one of these actions:
         </p>
         <ul className="planner-suggestions">
-          <li>Añade más genes donantes al pool.</li>
-          <li>Sube el número de generaciones.</li>
-          <li>Cambia el objetivo o el modo de objetivo.</li>
-          <li>Prueba un parterre con más donantes.</li>
+          <li>Add more donor genes to the pool.</li>
+          <li>Increase the number of generations.</li>
+          <li>Change the target or the target mode.</li>
+          <li>Try a planter with more donors.</li>
         </ul>
       </section>
     )
@@ -88,13 +87,13 @@ export function OptionsPanel({
     >
       <div className="planner-results-head">
         <div>
-          <p className="eyebrow">Resultados</p>
+          <p className="eyebrow">Results</p>
           <h2 id="planner-results-title">
-            {options.length === 1 ? '1 opción' : `${options.length} opciones`}
+            {options.length === 1 ? '1 option' : `${options.length} options`}
           </h2>
         </div>
         <p className="planner-hint planner-results-meta">
-          Objetivo{' '}
+          Target{' '}
           <GeneSequence
             value={result.target}
             className="planner-gene-sequence--small"
@@ -103,7 +102,7 @@ export function OptionsPanel({
         </p>
       </div>
 
-      <ul className="planner-options" aria-label="Opciones de plan">
+      <ul className="planner-options" aria-label="Plan options">
         {options.map((option, index) => {
           const selected = index === selectedIndex
           const inPool = poolSet.has(option.best)
@@ -117,11 +116,11 @@ export function OptionsPanel({
               >
                 <span className="planner-option__head">
                   <span className="planner-option__title">
-                    Opción {index + 1}
+                    Option {index + 1}
                   </span>
                   <span className="planner-option__score">
                     {option.matched}/6
-                    {option.mode === 'any-order' ? ' letras' : ''}
+                    {option.mode === 'any-order' ? ' letters' : ''}
                   </span>
                 </span>
                 <span className="planner-option__genome">
@@ -132,25 +131,25 @@ export function OptionsPanel({
                 </span>
                 <span className="planner-option__meta">
                   {option.generations === 0
-                    ? 'Sin cruces: ya disponible en el pool'
+                    ? 'No crosses needed: already available in the pool'
                     : `${option.generations} ${
-                        option.generations === 1 ? 'generación' : 'generaciones'
+                        option.generations === 1 ? 'generation' : 'generations'
                       }`}
                 </span>
                 <span className="planner-option__badges">
                   {option.extra && (
                     <span className="planner-badge planner-badge--extra">
-                      Ruta extra
+                      Extra route
                     </span>
                   )}
                   {inPool && (
                     <span className="planner-badge planner-badge--owned">
-                      Ya está en el pool
+                      Already in the pool
                     </span>
                   )}
                   {selected && (
                     <span className="planner-badge planner-badge--selected">
-                      Seleccionada
+                      Selected
                     </span>
                   )}
                 </span>
@@ -166,17 +165,17 @@ export function OptionsPanel({
           role="status"
           aria-live="polite"
         >
-          <h3>Opción seleccionada</h3>
+          <h3>Selected option</h3>
           <p>
             <span className="planner-selected-summary__label">
-              Resultado final:
+              Final result:
             </span>{' '}
             <GeneSequence value={selectedOption.best} />
           </p>
           <p>
             {selectedOption.steps.length === 0
-              ? 'No necesita pasos: el mejor gen ya está en el pool.'
-              : `Pasos de cruce: ${selectedOption.steps.length}.`}
+              ? 'No steps needed: the best gene is already in the pool.'
+              : `Cross steps: ${selectedOption.steps.length}.`}
           </p>
           <p className="planner-hint">
             {MATCH_MODE_DESCRIPTIONS[selectedOption.mode]}

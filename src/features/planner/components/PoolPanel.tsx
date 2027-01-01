@@ -22,14 +22,14 @@ export function PoolPanel({
   return (
     <section className="planner-panel" aria-labelledby="planner-pool-title">
       <div className="planner-panel__head">
-        <h2 id="planner-pool-title">Pool de genes</h2>
+        <h2 id="planner-pool-title">Gene pool</h2>
         <span className="planner-count">
-          {pool.length} {pool.length === 1 ? 'gen' : 'genes'}
+          {pool.length} {pool.length === 1 ? 'gene' : 'genes'}
         </span>
       </div>
       <p className="planner-hint">
-        Añade los genomas de tu inventario. Se mantienen en el orden en que los
-        añades.
+        Add the genomes from your inventory. They are kept in the order you add
+        them.
       </p>
       <form
         className="planner-pool-form"
@@ -40,7 +40,7 @@ export function PoolPanel({
         noValidate
       >
         <label className="planner-label" htmlFor="planner-pool-input">
-          Añadir gen
+          Add gene
         </label>
         <div className="planner-pool-row">
           <input
@@ -60,12 +60,12 @@ export function PoolPanel({
             }
           />
           <button type="submit" className="button planner-add-button">
-            Añadir
+            Add
           </button>
         </div>
       </form>
       <p id="planner-pool-hint" className="planner-hint">
-        6 letras: G, Y, H, W o X. Se normaliza a mayúsculas.
+        6 letters: G, Y, H, W, or X. Input is normalized to uppercase.
       </p>
       {error && (
         <p id="planner-pool-error" className="planner-field-error" role="alert">
@@ -73,7 +73,7 @@ export function PoolPanel({
         </p>
       )}
       {pool.length > 0 ? (
-        <ul className="planner-chip-list" aria-label="Genes del pool">
+        <ul className="planner-chip-list" aria-label="Pool genes">
           {pool.map((gene, index) => (
             <GeneChip
               key={gene}
@@ -84,7 +84,7 @@ export function PoolPanel({
         </ul>
       ) : (
         <p className="planner-empty-inline">
-          Todavía no has añadido genes al pool.
+          You have not added any genes to the pool yet.
         </p>
       )}
       <div className="planner-pool-footer">
@@ -94,7 +94,7 @@ export function PoolPanel({
           onClick={onClear}
           disabled={pool.length === 0 && draft.length === 0}
         >
-          Vaciar pool
+          Clear pool
         </button>
       </div>
     </section>

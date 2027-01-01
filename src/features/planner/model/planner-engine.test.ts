@@ -44,12 +44,12 @@ describe('gene and field validation', () => {
       genome: 'GGGYYY',
       error: null,
     })
-    expect(validatePoolGene('', []).error).toContain('6 letras')
-    expect(validatePoolGene('GGG', []).error).toContain('6 letras')
-    expect(validatePoolGene('GGGYYZ', []).error).toContain('G, Y, H, W y X')
+    expect(validatePoolGene('', []).error).toContain('6 letters')
+    expect(validatePoolGene('GGG', []).error).toContain('6 letters')
+    expect(validatePoolGene('GGGYYZ', []).error).toContain('G, Y, H, W, and X')
     expect(validatePoolGene('gggyyy', ['GGGYYY'])).toEqual({
       genome: null,
-      error: 'Ese gen ya está en el pool.',
+      error: 'That gene is already in the pool.',
     })
   })
 
@@ -61,8 +61,8 @@ describe('gene and field validation', () => {
     })
     const invalid = validateTarget('GGGYYZ')
     expect(invalid.target).toBeNull()
-    expect(invalid.error).toContain('G, Y, H, W y X')
-    expect(validateTarget('GGG').error).toContain('6 letras')
+    expect(invalid.error).toContain('G, Y, H, W, and X')
+    expect(validateTarget('GGG').error).toContain('6 letters')
   })
 
   it('clamps generations to 1..12 and reports adjustments', () => {
@@ -91,8 +91,8 @@ describe('gene and field validation', () => {
       adjusted: true,
       error: null,
     })
-    expect(clampGenerationsValue('').error).toContain('1 y 12')
-    expect(clampGenerationsValue('abc').error).toContain('1 y 12')
+    expect(clampGenerationsValue('').error).toContain('1 and 12')
+    expect(clampGenerationsValue('abc').error).toContain('1 and 12')
   })
 
   it('validates catalog type guards', () => {
@@ -240,7 +240,7 @@ describe('calculatePlan', () => {
     const emptyPool = calculatePlan(inputs({ pool: [] }))
     expect(emptyPool.ok).toBe(false)
     if (emptyPool.ok) throw new Error('expected failure')
-    expect(emptyPool.poolError).toContain('Añade al menos un gen')
+    expect(emptyPool.poolError).toContain('Add at least one gene')
     expect(emptyPool.targetError).toBeNull()
     expect(emptyPool.notice.tone).toBe('error')
 
@@ -248,11 +248,11 @@ describe('calculatePlan', () => {
     expect(badTarget.ok).toBe(false)
     if (badTarget.ok) throw new Error('expected failure')
     expect(badTarget.poolError).toBeNull()
-    expect(badTarget.targetError).toContain('6 letras')
+    expect(badTarget.targetError).toContain('6 letters')
 
     const duplicatePool = calculatePlan(inputs({ pool: ['GGGYYY', 'gggyyy'] }))
     expect(duplicatePool.ok).toBe(false)
     if (duplicatePool.ok) throw new Error('expected failure')
-    expect(duplicatePool.poolError).toBe('Ese gen ya está en el pool.')
+    expect(duplicatePool.poolError).toBe('That gene is already in the pool.')
   })
 })
