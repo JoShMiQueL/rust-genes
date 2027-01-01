@@ -9,6 +9,38 @@ Guía breve para agentes que trabajen en este repositorio (rama
 - Node.js >= 24 (secundario: runtime/shebang para Vite, TanStack, wrangler y
   Playwright). No ejecutar `bun --bun vite` por defecto.
 
+## Flujo de trabajo con Orca y Board
+
+- El chat principal del usuario actúa como intake/triage/orquestación, no como
+  implementador habitual. El usuario puede soltar ideas desordenadas en ese
+  chat; el orquestador las convierte en tareas pequeñas y accionables.
+- Board es la fuente compartida de verdad. El canal `work` es la cola de
+  tareas ejecutables; usar texto autocontenido prefijado con `[rust-genes]` y
+  labels útiles (`project=rust-genes`, `kind=...`, `priority=...`). El hilo
+  `#237` del canal `rust-genes` queda para bitácora de milestones, decisiones
+  y verificación.
+- Cada tarea debe ser autocontenida: objetivo, contexto suficiente, archivos o
+  áreas probables, restricciones, criterios de aceptación y verificación. Si
+  una idea depende de otra, encadenarla con `--needs` o documentar la
+  dependencia en el texto.
+- Los workers se ejecutan siempre en contextos frescos. No reabrir ni reutilizar
+  contextos de workers terminados, aunque hayan trabajado antes en el mismo
+  milestone. Si aparece trabajo adicional, crear otra tarea y arrancar un
+  worker nuevo.
+- El orquestador asigna tareas deliberadamente. No dejar que varios workers
+  tomen solos cambios de código que puedan colisionar; la auto-asignación por
+  `claim` solo es aceptable para investigación o tareas claramente
+  independientes.
+- Para trabajo secuencial sobre esta misma rama, un worker fresco puede usar el
+  workspace actual. Para trabajo paralelo o experimental con riesgo de
+  colisión, usar worktrees separados y mergear explícitamente.
+- Board no despacha trabajo por sí solo: encola y coordina. El chat/orquestador
+  arranca workers frescos con `worker-start` cuando una tarea está lista y
+  verifica sus resultados antes de reportar al usuario.
+- Las decisiones permanentes de arquitectura, tooling o workflow deben quedar
+  también aquí o en `README.md`; la bitácora de Board no sustituye a la
+  documentación del repo.
+
 ## Comandos de verificación
 
 Ejecutar antes de cerrar cualquier cambio:
