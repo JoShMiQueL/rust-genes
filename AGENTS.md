@@ -34,9 +34,9 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 - Every task must be self-contained: goal, enough context, likely files/areas, constraints, acceptance criteria and verification. Chain dependencies with `--needs` or document them in the task text.
 - Workers always run in fresh contexts. Never reopen or reuse finished workers, even on the same milestone; create a new task and worker for additional work.
 - The orchestrator assigns tasks deliberately; do not let multiple workers self-claim code changes that can collide. `claim` self-assignment is only acceptable for research or clearly independent tasks.
-- Sequential work may use the current workspace with a fresh worker. Use separate worktrees and merge explicitly for PRs, parallel or experimental work with collision risk.
-- Board queues and coordinates; it does not dispatch. The chat/orchestrator starts fresh workers with `worker-start` when a task is ready and verifies results before reporting to the user.
-- Default worker model policy: start implementation and review workers with agent `opencode2`, model `devin/swe-2-1`, effort `low`, unless the owner explicitly instructs otherwise. Do not use the main chat's Devin agent for workers merely because it is the orchestrator agent: that consumed the wrong usage quota and hit a usage limit.
+- Implementation and review work is serial and happens directly in the canonical repo folder `C:/Users/Josemi/dev/__BLOOD__/rust-genes`; do not create extra Orca/git worktrees. Branches and PRs provide isolation; extra worktrees are unnecessary process overhead (a "PR of the PR").
+- Board queues and coordinates; it does not dispatch. The chat/orchestrator starts fresh workers when a task is ready and verifies results before reporting to the user. The current Orca orchestration chat may remain hosted in its existing workspace for technical reasons, but it is not the worker implementation/review workspace.
+- Worker model policy: use direct Devin CLI workers (not the OpenCode plugin path) with model exactly `swe-2-1-low` for implementation and review, unless the owner explicitly instructs otherwise.
 - Permanent architecture, tooling or workflow decisions must also live here or in `README.md`; the Board log does not replace repo docs.
 
 ## Branches, PRs and merge policy
@@ -48,8 +48,8 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 - Normal PR merges use merge commits unless the owner explicitly says otherwise; no squash/rebase by default. Merges are serial and require green CI + fresh review + owner/orchestrator decision.
 - Implementer worker: fresh context, clean commits, push branch, open PR against the active integration branch, never merge.
 - After a PR opens, the orchestrator starts a completely fresh reviewer who only gets the PR number/link and reviews diff, tests and adherence to `AGENTS.md`/`README.md` without the implementer's reasoning.
-- Reviewer: read-only; does not edit files, commit, push, merge, approve on the user's behalf (the same user cannot approve their own PR), or change repo settings. Reports approve/request-changes or comments via the worker channel. May use `gh pr view/diff/checks/checkout <n>` in its own fresh worktree (never the implementer's) and run local verification there.
-- After a merge, rebase remaining branches onto the active integration branch and repeat checks. Delete used worktrees and branches when done.
+- Reviewer: read-only; does not edit files, commit, push, merge, approve on the user's behalf (the same user cannot approve their own PR), or change repo settings. Reports approve/request-changes or comments via the worker channel. May use `gh pr view/diff/checks/checkout <n>` in the same canonical repo folder and run local verification there.
+- After a merge, rebase remaining branches onto the active integration branch and repeat checks. Delete merged task branches when done.
 - CI (`.github/workflows/ci.yml`) runs `bun run format`, `bun run lint`, `bun run typecheck`, `bun test` and `bun run build` on every PR/push to the active integration branch.
 
 ## Branch protection

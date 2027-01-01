@@ -54,14 +54,19 @@ workers ni escáner funcional.
 
 ### Procedimiento
 
-- Workers siempre en contextos frescos: el implementador abre el PR y no
-  mergea; después el orquestador arranca un revisor fresco y de solo lectura
-  que solo recibe el PR. El revisor no modifica archivos, no hace
-  commit/push/merge y no aprueba en nombre del usuario; inspecciona con
-  `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr checkout` en su propio
-  worktree fresco y reporta approve/request-changes o comentarios.
-- Los merges son seriales: las demás ramas se rebasan y repiten checks; al
-  terminar se borran worktrees y ramas.
+- Workers always use fresh contexts and direct Devin CLI with model exactly
+  `swe-2-1-low` (not the OpenCode plugin path). Implementation and review run
+  directly in the canonical repo folder
+  `C:/Users/Josemi/dev/__BLOOD__/rust-genes`; do not create extra Orca/git
+  worktrees because branches and PRs provide the isolation. The implementer
+  opens the PR and does not merge; afterwards the orchestrator starts a fresh
+  read-only reviewer that only receives the PR. The reviewer does not modify
+  files, does not commit/push/merge and does not approve on the user's behalf;
+  it inspects with `gh pr view`, `gh pr diff`, `gh pr checks` or
+  `gh pr checkout` in the same canonical folder and reports
+  approve/request-changes or comments.
+- Merges are serial: the other branches are rebased and checks are repeated;
+  merged task branches are deleted when done.
 - `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
   `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build`.
