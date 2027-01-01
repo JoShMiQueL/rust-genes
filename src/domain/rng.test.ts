@@ -38,7 +38,7 @@ const vectors = [
 ]
 
 describe('SplitMix64 RNG', () => {
-  it('matches the legacy next() golden vectors', () => {
+  it('matches the next() golden vectors', () => {
     for (const vector of vectors) {
       const rng = new Rng(vector.seed)
       const values = Array.from({ length: 4 }, () => rng.next())
@@ -46,7 +46,7 @@ describe('SplitMix64 RNG', () => {
     }
   })
 
-  it('matches the legacy below(6) golden vectors', () => {
+  it('matches the below(6) golden vectors', () => {
     for (const vector of vectors) {
       const rng = new Rng(vector.seed)
       const values = Array.from({ length: 8 }, () => rng.below(6))
@@ -54,7 +54,7 @@ describe('SplitMix64 RNG', () => {
     }
   })
 
-  it('shuffles Fisher-Yates in the legacy order without mutating input', () => {
+  it('shuffles Fisher-Yates in the expected order without mutating input', () => {
     for (const vector of vectors) {
       const rng = new Rng(vector.seed)
       const input = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]

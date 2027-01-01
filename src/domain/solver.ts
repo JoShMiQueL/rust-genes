@@ -283,9 +283,13 @@ export function evalCross(
   return crossbreed(centre, genomesAt(pool, cross.neighbours))
 }
 
-export function poolFitness(pool: readonly Genome[], target: Genome): number {
+export function poolFitness(
+  pool: readonly Genome[],
+  target: Genome,
+  maxN: number = MAX_NEIGHBOURS,
+): number {
   let score = bestInPool(pool, target)
-  const greedy = greedyCross(pool, target, MAX_NEIGHBOURS)
+  const greedy = greedyCross(pool, target, maxN)
   const result = evalCross(greedy, pool)
   score += matches(result, target) * 2000
   for (const slot of SLOT_INDICES) {
@@ -317,12 +321,13 @@ function makeNode(
   pool: readonly Genome[],
   steps: readonly CrossStep[],
   target: Genome,
+  maxN: number,
 ): BeamNode {
   const best = bestGenomeInPool(pool, target)
   return {
     pool,
     steps,
-    poolFit: poolFitness(pool, target),
+    poolFit: poolFitness(pool, target, maxN),
     best,
     bestFit: fitness(best, target),
   }
@@ -341,7 +346,7 @@ export function runBeam(
     if (!containsGenome(initialPool, genome)) initialPool.push(genome)
   }
 
-  const start = makeNode(initialPool, [], target)
+  const start = makeNode(initialPool, [], target, maxN)
   let beam: BeamNode[] = [start]
 
   for (let generation = 0; generation < maxGenerations; generation++) {
@@ -373,7 +378,7 @@ export function runBeam(
             result,
           },
         ]
-        candidates.push(makeNode(newPool, newSteps, target))
+        candidates.push(makeNode(newPool, newSteps, target, maxN))
       }
     }
 

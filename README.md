@@ -1,9 +1,10 @@
 # Rust Genes
 
-Reescritura 2027 de Rust Genes: planner de cruce de genes y escáner. Este
-repositorio arranca con el scaffold del milestone **M1** y toolchain Bun-first
-del milestone **M1.5**; todavía no contiene lógica de dominio, OCR, ONNX,
-solver, WASM ni corpus.
+Reescritura 2027 de Rust Genes: planner de cruce de genes y escáner. El
+repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5**, la
+librería de dominio pura **M2** y su revisión de higiene/arquitectura **M2.1**.
+Todavía no hay integración de UI con el dominio, OCR, ONNX, corpus, workers ni
+persistencia.
 
 ## Stack
 
@@ -14,6 +15,8 @@ solver, WASM ni corpus.
 - Estilos CSS propios ligeros (sin Tailwind ni shadcn todavía).
 - Toolchain Bun-first híbrido: `bun install`, `bun fmt`, `bun lint`,
   `bun check` y `bun test` integrados. No hay ESLint ni Vitest.
+- Dominio puro y portable en `src/domain/`, sin DOM, almacenamiento, fechas ni
+  aleatoriedad global.
 
 ## Requisitos
 
@@ -39,8 +42,8 @@ bun run build        # build de producción SPA en dist/
 bun run preview      # sirve el build en http://localhost:8480
 ```
 
-El puerto de desarrollo y preview es **8480** con `strictPort: true` por
-compatibilidad con la máquina de desarrollo.
+El puerto de desarrollo y preview es **8480** con `strictPort: true` por la
+configuración de la máquina de desarrollo.
 
 ## Rutas del scaffold
 
@@ -50,6 +53,66 @@ compatibilidad con la máquina de desarrollo.
 | `/planner` | Placeholder del planner de cruce de genes.                        |
 | `/scanner` | Placeholder del escáner de inventario/genes.                      |
 | `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold. |
+
+## Dominio (M2 / M2.1)
+
+La API pública está en `src/domain/index.ts`:
+
+- `types.ts`: `SLOTS = 6`, `GENE_COUNT = 5`, `MAX_NEIGHBOURS = 8`,
+  `GeneChar`, `GeneIndex` y `Genome` (tupla de 6 slots).
+- `genetics.ts`: `parseGenome`/`tryParseGenome`/`formatGenome`,
+  `crossbreedSlot`/`crossbreed`, `matches`, `countLetter`, `multisetOverlap`,
+  `genomeKey`, `weight10`, `isGreen` y `JUNK_GENOME`.
+- `rng.ts`: SplitMix64 exacto con BigInt (`Rng.next`, `below`, `shuffle`),
+  `wrapU64` y `addU64`.
+- `solver.ts`: `fitness`, `poolFitness`, `greedyNeighbours`, `greedyCross`,
+  `randomCross`, `mutateCross`, `evalCross`, `nodePoolKey`, `runBeam`, `solve`
+  y `solveOptions`. Ninguna función muta sus entradas.
+- `planner.ts`: `parsePool`, `targetReachableExact`,
+  `targetReachableUnordered`, `resolveOption`, `buildOptions`, constantes de
+  semillas/offsets y tipos `PlanStep`/`PlanOption`.
+- `plants.ts`: 13 `PlantKind` y 4 `PlanterKind` con etiquetas, tiempos,
+  capacidades y layouts de celdas puros.
+- `temporal.ts`: `computeTemporalPlan`, `countG` y `fmtMinutes`.
+
+`PlanStep` usa nombres camelCase (`centreIsJunk`). El fixture de paridad
+`src/domain/fixtures/solve-js.json` conserva la clave `centre_is_junk` del
+formato de datos histórico; el test mapea ese único campo para comparar el
+snapshot exacto. El nuevo diseño es el contrato: si una salida histórica choca
+con un modelo mejor, se rompe la salida antigua.
+
+### Reglas, heurísticas y correcciones
+
+- **Reglas del juego/modelo (se conservan):** genes G/Y/H verdes (peso 6) y
+  W/X rojos (peso 10); el centro no vota; solo un total estrictamente mayor
+  sustituye; los empates los gana el primer líder por orden de plantado;
+  tablas de plantas, parterres, layouts y fórmula temporal; validación
+  estricta de genomas y `parsePool` (ignora inválidos, minúsculas y
+  duplicados).
+- **Heurísticas provisionales (se mantienen sin llamarlas contrato):**
+  pesos de `fitness` (1000/40/60), construcción greedy de vecinos y su
+  puntuación 10/20 + bonus verde, centro junk modelado como `XXXXXX`, beam
+  width 12 y 24 muestras, seeds/offsets de `solveOptions` y `buildOptions`,
+  criterio de deduplicado y orden de opciones extra.
+- **Corrección intencional M2.1:** `poolFitness(pool, target, maxN)` usa ahora
+  la capacidad real del parterre (`maxN`, con `MAX_NEIGHBOURS = 8` por
+  defecto) en lugar de evaluar siempre con 8 vecinos. Evidencia: comparación
+  sobre 232 casos de `solve` y 54 de `solveOptions` (pools aleatorios y
+  estructurados, `maxN` 1/2/3/8) sin diferencias de calidad y ~7% menos tiempo
+  total de `solve` en el lote (3936 ms → 3651 ms); el fixture con `maxN = 8`
+  no cambia y con `maxN = 1` el score baja de 14240 a 12240, reflejando la
+  capacidad real. También se añadieron guardas para pool vacío en
+  `buildOptions`/`solve`.
+
+## Estado y compatibilidad
+
+- No hay compatibilidad con estado local v1 ni migración prevista. No se
+  implementa migración `localStorage`; cuando exista persistencia en el
+  planner se usará únicamente un formato v2 nuevo.
+- La rama `reference/blood-2026` es solo una referencia histórica/oráculo de
+  consulta. No es un contrato de compatibilidad ni se copia código de ella.
+- No hay que preservar salidas antiguas por inercia: el nuevo diseño manda y
+  romper una salida previa es aceptable si mejora el modelo.
 
 ## Decisiones del scaffold
 
@@ -97,3 +160,4 @@ compatibilidad con la máquina de desarrollo.
 4. Redimensionar a ancho móvil y comprobar que la navegación y las tarjetas se
    apilan correctamente.
 5. `bun run format && bun run lint && bun run typecheck && bun test && bun run build`.
+6. `bun test src/domain` para ejecutar solo la suite de dominio.

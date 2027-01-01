@@ -42,12 +42,12 @@ const expectedKinds: readonly PlantKind[] = [
 ]
 
 describe('plants', () => {
-  it('keeps the legacy PlantKind order', () => {
+  it('keeps the PlantKind order', () => {
     expect([...PLANT_KINDS]).toEqual([...expectedKinds])
     expect(PLANT_SPECS.map((spec) => spec.kind)).toEqual([...expectedKinds])
   })
 
-  it('exposes legacy labels and times', () => {
+  it('exposes labels and times', () => {
     expect(PLANT_LABELS.Hemp).toBe('Hemp / Cloth')
     expect(PLANT_LABELS.RedBerry).toBe('Red Berry')
     expect(PLANT_LABELS.BlueBerry).toBe('Blue Berry')
@@ -63,7 +63,7 @@ describe('plants', () => {
     }
   })
 
-  it('matches the legacy cross and mature table', () => {
+  it('matches the cross and mature table', () => {
     const berries = [
       'RedBerry',
       'BlueBerry',
@@ -102,7 +102,7 @@ describe('plants', () => {
 })
 
 describe('planters', () => {
-  it('keeps the legacy PlanterKind order and capacities', () => {
+  it('keeps the PlanterKind order and capacities', () => {
     const expected: readonly PlanterKind[] = [
       'Large3x3',
       'Triangle',
@@ -130,7 +130,7 @@ describe('planters', () => {
     }
   })
 
-  it('exposes the legacy cell layouts', () => {
+  it('exposes the cell layouts', () => {
     const donor = (donorIndex: number): PlanterCell => ({
       kind: 'donor',
       donorIndex,

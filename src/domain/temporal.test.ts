@@ -8,7 +8,7 @@ import {
 } from './temporal'
 
 describe('fmtMinutes', () => {
-  it('formats minutes exactly like legacy fmt_min', () => {
+  it('formats minutes with the expected rules', () => {
     expect(fmtMinutes(0)).toBe('0 min')
     expect(fmtMinutes(1)).toBe('1 min')
     expect(fmtMinutes(59)).toBe('59 min')
@@ -45,7 +45,7 @@ describe('computeTemporalPlan', () => {
     expect(fmtMinutes(result.ripeAt)).toBe('1h 4m')
   })
 
-  it('schedules two Hemp generations with the legacy factors', () => {
+  it('schedules two Hemp generations with the expected factors', () => {
     const plan: TemporalPlanInput = {
       best: 'GGGYYY',
       steps: [

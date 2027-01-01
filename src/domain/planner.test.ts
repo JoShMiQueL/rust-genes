@@ -17,7 +17,7 @@ const s = (pool: readonly ReturnType<typeof parseGenome>[]): string[] =>
   pool.map(formatGenome)
 
 describe('parsePool', () => {
-  it('parses the legacy fixture in order', () => {
+  it('parses the fixture in order', () => {
     const pool = parsePool('GWXWHH XGGHHH WHYWXH GYXWHX WHHYYY GYHYYY')
     expect(s(pool)).toEqual([
       'GWXWHH',
@@ -64,7 +64,7 @@ describe('reachability helpers', () => {
 })
 
 describe('planner constants and buildOptions', () => {
-  it('exposes the legacy seed and offset constants', () => {
+  it('exposes the seed and offset constants', () => {
     expect(BASE_SEED).toBe(88172645463325252n)
     expect(EXTRA_SEED_OFFSET).toBe(99991n)
     expect(OPTIONS_LIMIT).toBe(3)

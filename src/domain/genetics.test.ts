@@ -54,7 +54,7 @@ describe('genome parsing and formatting', () => {
     }
   })
 
-  it('exposes the legacy constants and gene weights', () => {
+  it('exposes the domain constants and gene weights', () => {
     expect(SLOTS).toBe(6)
     expect(GENE_COUNT).toBe(5)
     expect(MAX_NEIGHBOURS).toBe(8)
@@ -105,7 +105,7 @@ describe('crossbreed', () => {
     )
   })
 
-  it('resolves slots independently with the legacy fixture', () => {
+  it('resolves slots independently with the game-rules fixture', () => {
     const out = crossbreed(g('XXXXXX'), [
       g('GGGHHH'),
       g('GGGWWW'),

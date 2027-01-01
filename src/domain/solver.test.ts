@@ -41,7 +41,7 @@ if (!firstExpected || !secondExpected || !thirdExpected) {
   throw new Error('solve-js fixture must contain three options')
 }
 
-function legacyStep(step: PlanStep) {
+function referenceStep(step: PlanStep) {
   return {
     centre: step.centre,
     centre_is_junk: step.centreIsJunk,
@@ -51,12 +51,12 @@ function legacyStep(step: PlanStep) {
   }
 }
 
-function legacyOption(option: PlanOption) {
+function fixtureOption(option: PlanOption) {
   return {
     best: option.best,
     matched: option.matched,
     generations: option.generations,
-    steps: option.steps.map(legacyStep),
+    steps: option.steps.map(referenceStep),
     extra: option.extra,
   }
 }
@@ -82,11 +82,13 @@ describe('solver basics', () => {
     )
   })
 
-  it('computes the legacy fixture pool fitness with maxN fixed at 8', () => {
+  it('computes pool fitness with the planter capacity', () => {
     expect(poolFitness(fixturePool, fixtureTarget)).toBe(14240)
+    expect(poolFitness(fixturePool, fixtureTarget, MAX_NEIGHBOURS)).toBe(14240)
+    expect(poolFitness(fixturePool, fixtureTarget, 1)).toBe(12240)
   })
 
-  it('builds greedy neighbours and greedy cross like legacy', () => {
+  it('builds greedy neighbours and greedy cross as expected', () => {
     const junkNeighbours = greedyNeighbours(
       fixturePool,
       g('XXXXXX'),
@@ -106,7 +108,7 @@ describe('solver basics', () => {
     })
   })
 
-  it('draws randomCross and mutateCross in the legacy RNG order', () => {
+  it('draws randomCross and mutateCross in the expected RNG order', () => {
     const rng = new Rng(42n)
     const random = randomCross(rng, 6, 8)
     expect(random).toEqual({
@@ -143,7 +145,7 @@ describe('solver basics', () => {
     expect(cross.neighbours).toEqual([1, 2, 1, 2])
   })
 
-  it('hashes the fixture pool with the legacy u64 node key', () => {
+  it('hashes the fixture pool with the u64 node key', () => {
     expect(nodePoolKey(fixturePool)).toBe(9817656840484497545n)
     expect(nodePoolKey([...fixturePool].reverse())).toBe(9817656840484497545n)
   })
@@ -157,7 +159,7 @@ describe('solver basics', () => {
   })
 })
 
-describe('legacy solver_tests.blood cases', () => {
+describe('solver core cases', () => {
   it('solves an already solved target with zero steps', () => {
     const target = g('GGGYYY')
     const solution = solve([target], target, 4, 42n, MAX_NEIGHBOURS)
@@ -220,7 +222,7 @@ describe('legacy solver_tests.blood cases', () => {
 })
 
 describe('solveOptions and buildOptions fixture', () => {
-  it('returns the legacy deduped base options for gens=6', () => {
+  it('returns the deduped base options for gens=6', () => {
     const base = solveOptions(
       fixturePool,
       fixtureTarget,
@@ -239,7 +241,7 @@ describe('solveOptions and buildOptions fixture', () => {
     expect(resolved.steps).toEqual([])
   })
 
-  it('returns the three legacy solutions for the extended seed and budget', () => {
+  it('returns the three fixture solutions for the extended seed and budget', () => {
     const extra = solveOptions(
       fixturePool,
       fixtureTarget,
@@ -262,13 +264,13 @@ describe('solveOptions and buildOptions fixture', () => {
     expect(
       extra.map((option) =>
         resolveOption(fixturePool, fixtureTarget, option, true).steps.map(
-          legacyStep,
+          referenceStep,
         ),
       ),
     ).toEqual([firstExpected.steps, secondExpected.steps, thirdExpected.steps])
   })
 
-  it('buildOptions returns the exact legacy fixture options', () => {
+  it('buildOptions returns the exact fixture options', () => {
     expect(builtOptions).toHaveLength(3)
     expect(
       builtOptions.map((option) => ({
@@ -282,9 +284,9 @@ describe('solveOptions and buildOptions fixture', () => {
       { best: 'GGHYYY', matched: 5, generations: 10, extra: true },
       { best: 'GYHYYY', matched: 4, generations: 0, extra: false },
     ])
-    const legacyOptions = builtOptions.map(legacyOption)
-    expect(legacyOptions).toEqual(expectedFixture)
-    expect(JSON.stringify(legacyOptions)).toBe(JSON.stringify(expectedFixture))
+    const fixtureOptions = builtOptions.map(fixtureOption)
+    expect(fixtureOptions).toEqual(expectedFixture)
+    expect(JSON.stringify(fixtureOptions)).toBe(JSON.stringify(expectedFixture))
   })
 
   it('does not mutate the pool or target', () => {
