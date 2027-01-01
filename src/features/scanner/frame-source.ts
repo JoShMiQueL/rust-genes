@@ -78,7 +78,13 @@ export class DisplayCaptureFrameSource implements ScannerFrameSource {
     video.muted = true
     video.playsInline = true
     video.srcObject = stream
-    await video.play()
+    try {
+      await video.play()
+    } catch (error) {
+      for (const current of stream.getTracks()) current.stop()
+      video.srcObject = null
+      throw error
+    }
 
     const width = track.getSettings().width ?? video.videoWidth
     const height = track.getSettings().height ?? video.videoHeight
@@ -224,6 +230,11 @@ export class SimulationFrameSource implements ScannerFrameSource {
   readonly label = 'Deterministic simulation'
   private running = false
   private reads = 0
+  private readonly readsPerVariant: number
+
+  constructor(readsPerVariant = 16) {
+    this.readsPerVariant = readsPerVariant
+  }
 
   setEventHandler(events: ScannerSourceEventMap | null): void {
     void events
@@ -237,7 +248,7 @@ export class SimulationFrameSource implements ScannerFrameSource {
 
   readFrame(): PixelFrame | null {
     if (!this.running) return null
-    const variant = Math.floor(this.reads / 2) % 8
+    const variant = Math.floor(this.reads / this.readsPerVariant) % 8
     this.reads += 1
     return paintSyntheticScannerFrame(variant)
   }

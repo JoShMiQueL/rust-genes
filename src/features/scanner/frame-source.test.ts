@@ -4,7 +4,7 @@ import { scanFrameStructure } from './model'
 
 describe('SimulationFrameSource', () => {
   it('produces deterministic synthetic frames that exercise structure state transitions', async () => {
-    const source = new SimulationFrameSource()
+    const source = new SimulationFrameSource(2)
     await source.start()
     const scans = []
     for (let index = 0; index < 8; index += 1) {

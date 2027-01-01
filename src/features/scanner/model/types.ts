@@ -85,7 +85,7 @@ export interface ScanReading {
 
 export const SCAN_STABILITY_TICKS = 3 as const
 
-export const SCANNER_SCAN_EVENT_TYPES = ['accepted'] as const
+export const SCANNER_SCAN_EVENT_TYPES = ['accepted', 'duplicate'] as const
 export type ScannerScanEventType = (typeof SCANNER_SCAN_EVENT_TYPES)[number]
 
 export interface AcceptedScan {
@@ -93,6 +93,14 @@ export interface AcceptedScan {
   readonly key: string
   readonly reading: ScanReading
 }
+
+export interface DuplicateScan {
+  readonly type: 'duplicate'
+  readonly key: string
+  readonly reading: ScanReading
+}
+
+export type ScanEvent = AcceptedScan | DuplicateScan
 
 export interface ScanStabilityState {
   readonly pendingKey: string | null

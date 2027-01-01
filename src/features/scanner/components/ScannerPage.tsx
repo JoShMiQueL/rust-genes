@@ -16,7 +16,8 @@ import {
   type ScannerControllerState,
 } from '../scanner-controller'
 import { ScannerOcrClient } from '../ocr/ocr-client'
-import type { OcrRecognitionResult } from '../ocr/protocol'
+import { ScanSession } from '../scan-session'
+import { ScanAudioFeedback } from '../scan-audio'
 import '../scanner.css'
 
 function phaseLabel(state: ScannerControllerState): string {
@@ -76,14 +77,25 @@ export function ScannerPage() {
     () => ocrClient.getState(),
     () => ocrClient.getState(),
   )
+  const audio = useMemo(() => new ScanAudioFeedback(), [])
+  const session = useMemo(
+    () =>
+      new ScanSession({
+        ocr: ocrClient,
+        onEvent: (event) => {
+          if (event.type === 'accepted') audio.playAccepted()
+          else audio.playDuplicate()
+        },
+      }),
+    [ocrClient, audio],
+  )
+  const scan = useSyncExternalStore(
+    (listener) => session.subscribe(listener),
+    () => session.getState(),
+    () => session.getState(),
+  )
   const [debugVisible, setDebugVisible] = useState(true)
-  const [cropInput, setCropInput] = useState({
-    x: 0,
-    y: 0,
-    width: 320,
-    height: 96,
-  })
-  const [ocrResult, setOcrResult] = useState<OcrRecognitionResult | null>(null)
+  const [muted, setMuted] = useState(false)
   const [ocrActionError, setOcrActionError] = useState<string | null>(null)
   const previewRef = useRef<HTMLCanvasElement | null>(null)
   const lifecycleRef = useRef(0)
@@ -93,11 +105,33 @@ export function ScannerPage() {
     const generation = lifecycleRef.current
     return () => {
       void controller.stop()
+      session.dispose()
+      audio.dispose()
       queueMicrotask(() => {
         if (lifecycleRef.current === generation) ocrClient.dispose()
       })
     }
-  }, [controller, ocrClient])
+  }, [controller, session, ocrClient, audio])
+
+  useEffect(() => {
+    audio.setMuted(muted)
+  }, [audio, muted])
+
+  // Feed every completed structural scan into the scan-reading pump. The
+  // controller state changes for many reasons; frameCount increments exactly
+  // once per scanned frame, which is the tick the stability machine counts.
+  useEffect(() => {
+    let lastFrameCount = controller.getState().frameCount
+    return controller.subscribe((current) => {
+      if (current.frameCount === lastFrameCount) return
+      lastFrameCount = current.frameCount
+      session.observeFrame(
+        current.frame,
+        current.structure,
+        current.captureGeneration,
+      )
+    })
+  }, [controller, session])
 
   useEffect(() => {
     const canvas = previewRef.current
@@ -116,12 +150,6 @@ export function ScannerPage() {
   const busy = state.phase === 'requesting-permission'
   const grid = state.structure?.grid ?? null
   const selectedCell = state.structure?.selectedCell ?? null
-  const manualCrop = {
-    x: Math.max(0, Math.floor(cropInput.x)),
-    y: Math.max(0, Math.floor(cropInput.y)),
-    width: Math.max(1, Math.floor(cropInput.width)),
-    height: Math.max(1, Math.floor(cropInput.height)),
-  }
   const ocrProgressRatio =
     ocrState.progress.totalBytes === 0
       ? 0
@@ -129,6 +157,8 @@ export function ScannerPage() {
           1,
           ocrState.progress.loadedBytes / ocrState.progress.totalBytes,
         )
+  const acceptedScans = scan.events.filter((event) => event.type === 'accepted')
+  const duplicateCount = scan.events.length - acceptedScans.length
 
   function startCapture() {
     void controller.start(new DisplayCaptureFrameSource({ frameRate: 8 }))
@@ -145,26 +175,6 @@ export function ScannerPage() {
     void controller.start(new UploadedImageFrameSource(file))
   }
 
-  function updateCrop(field: 'x' | 'y' | 'width' | 'height', value: number) {
-    setCropInput((current) => ({
-      ...current,
-      [field]: Number.isFinite(value) ? value : 0,
-    }))
-  }
-
-  function useCenterCrop() {
-    const frame = state.frame
-    if (frame === null) return
-    const width = Math.max(32, Math.min(640, Math.floor(frame.width * 0.5)))
-    const height = Math.max(32, Math.min(160, Math.floor(frame.height * 0.2)))
-    setCropInput({
-      x: Math.max(0, Math.floor((frame.width - width) / 2)),
-      y: Math.max(0, Math.floor((frame.height - height) / 2)),
-      width,
-      height,
-    })
-  }
-
   function startOcrEngine() {
     setOcrActionError(null)
     void ocrClient.initialize().catch((error: unknown) => {
@@ -172,33 +182,16 @@ export function ScannerPage() {
     })
   }
 
-  function runDiagnosticOcr() {
-    const frame = state.frame
-    if (frame === null) return
-    setOcrActionError(null)
-    void ocrClient
-      .recognize(frame, manualCrop)
-      .then((result) => {
-        setOcrResult(result)
-      })
-      .catch((error: unknown) => {
-        setOcrResult(null)
-        setOcrActionError(
-          error instanceof Error ? error.message : String(error),
-        )
-      })
-  }
-
   return (
     <section className="scanner-page" aria-labelledby="scanner-title">
       <header className="scanner-intro">
-        <p className="eyebrow">Local scanner shell</p>
+        <p className="eyebrow">Local scanner</p>
         <h1 id="scanner-title">Scanner</h1>
         <p className="lead">
           Capture a Rust inventory screen, verify an uploaded image, or run the
-          deterministic simulation. Structural scanning is measured locally in
-          your browser; OCR and planner acceptance are intentionally not part of
-          this slice.
+          deterministic simulation. Structural scanning and OCR run locally in
+          your browser; accepted scans are diagnostic only and never reach the
+          planner or persistent storage in this slice.
         </p>
       </header>
 
@@ -294,8 +287,8 @@ export function ScannerPage() {
             <div>
               <h2 id="scanner-preview-title">Preview</h2>
               <p>
-                Raw source preview with structural measurements. No scan results
-                are stored or accepted yet.
+                Raw source preview with structural measurements. Scan results
+                are session-only and discarded on reset.
               </p>
             </div>
             <label className="scanner-debug-toggle">
@@ -364,13 +357,6 @@ export function ScannerPage() {
                         ))}
                       </>
                     )}
-                    <rect
-                      x={manualCrop.x}
-                      y={manualCrop.y}
-                      width={manualCrop.width}
-                      height={manualCrop.height}
-                      className="scanner-overlay-crop"
-                    />
                     {selectedCell === null ? null : (
                       <rect
                         x={selectedCell.bounds.x}
@@ -389,16 +375,158 @@ export function ScannerPage() {
       </div>
 
       <section
+        className="scanner-panel"
+        aria-labelledby="scanner-session-title"
+      >
+        <div className="scanner-panel__heading">
+          <div>
+            <h2 id="scanner-session-title">Scan session</h2>
+            <p>
+              End-to-end reading: structure, gene-band OCR, quantity OCR and the
+              stability state machine. Accepted scans are display-only — no
+              planner integration, no persistence.
+            </p>
+          </div>
+          <div className="scanner-session-actions">
+            <label className="scanner-debug-toggle">
+              <input
+                type="checkbox"
+                checked={muted}
+                onChange={(event) => setMuted(event.currentTarget.checked)}
+              />
+              Mute scan sounds
+            </label>
+            <button
+              type="button"
+              className="button button--subtle"
+              onClick={() => session.reset()}
+            >
+              Reset scan session
+            </button>
+          </div>
+        </div>
+
+        <dl className="scanner-metrics">
+          <div>
+            <dt>Current reading</dt>
+            <dd>
+              {scan.reading === null || scan.reading.genes === null
+                ? 'none'
+                : scan.reading.genes}
+            </dd>
+          </div>
+          <div>
+            <dt>Cell</dt>
+            <dd>
+              {scan.reading === null ||
+              scan.reading.row === null ||
+              scan.reading.col === null
+                ? 'n/a'
+                : `row ${scan.reading.row}, col ${scan.reading.col}`}
+            </dd>
+          </div>
+          <div>
+            <dt>Quantity</dt>
+            <dd>
+              {scan.reading?.quantity === null ||
+              scan.reading?.quantity === undefined
+                ? 'n/a'
+                : `x${scan.reading.quantity}`}
+            </dd>
+          </div>
+          <div>
+            <dt>Stability</dt>
+            <dd>
+              {scan.pendingKey === null
+                ? 'no pending reading'
+                : `${Math.min(scan.pendingCount, scan.requiredTicks)}/${scan.requiredTicks} stable ticks`}
+            </dd>
+          </div>
+          <div>
+            <dt>OCR pump</dt>
+            <dd>{scan.ocrBusy ? 'recognizing' : 'idle'}</dd>
+          </div>
+          <div>
+            <dt>Accepted</dt>
+            <dd>
+              {acceptedScans.length}
+              {duplicateCount > 0 ? ` · ${duplicateCount} duplicate` : ''}
+            </dd>
+          </div>
+        </dl>
+
+        {scan.scanError !== null ? (
+          <div
+            className="status-banner status-banner--warn scanner-banner"
+            role="alert"
+          >
+            <span className="status-dot" />
+            <div>
+              <strong>Scan reading error: {scan.scanError}</strong>
+              <p>
+                Scan/OCR pump errors are separate from capture source errors;
+                the pump retries automatically on the next frames.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        {acceptedScans.length === 0 ? (
+          <p className="scanner-empty-inline">
+            No accepted scans yet. Hold a plant selected in a chest inventory
+            for three stable ticks to accept a reading.
+          </p>
+        ) : (
+          <ul className="scanner-accepted-list" aria-label="Accepted scans">
+            {acceptedScans.map((event) => (
+              <li key={event.key}>
+                <strong>{event.reading.genes}</strong>
+                <span>
+                  row {event.reading.row}, col {event.reading.col}
+                  {event.reading.quantity === null ||
+                  event.reading.quantity === undefined
+                    ? ''
+                    : ` · x${event.reading.quantity}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <details className="scanner-raw">
+          <summary>Raw OCR debug output</summary>
+          <pre>
+            {JSON.stringify(
+              {
+                geneBandText: scan.lastGeneText,
+                quantityText: scan.lastQuantityText,
+                pendingKey: scan.pendingKey,
+                pendingCount: scan.pendingCount,
+                acceptedKeys: [...scan.acceptedKeys],
+              },
+              null,
+              2,
+            )}
+          </pre>
+        </details>
+        <div className="scanner-live" aria-live="polite" aria-atomic="true">
+          {scan.events.length === 0
+            ? 'Scan session idle.'
+            : `Latest scan event: ${scan.events[scan.events.length - 1]?.type ?? ''} ${scan.events[scan.events.length - 1]?.key ?? ''}`}
+        </div>
+      </section>
+
+      <section
         className="scanner-panel scanner-ocr-panel"
         aria-labelledby="scanner-ocr-title"
       >
         <div className="scanner-panel__heading">
           <div>
-            <h2 id="scanner-ocr-title">OCR engine diagnostics</h2>
+            <h2 id="scanner-ocr-title">OCR engine</h2>
             <p>
-              Experimental PP-OCRv6 tiny engine harness. Model inference is
-              local-only in a Web Worker; frames and OCR results are never
-              uploaded or persisted.
+              PP-OCRv6 tiny engine in a Web Worker. The scan pump drives
+              recognition automatically while a source is active; inference is
+              local-only and frames never leave the browser.
             </p>
           </div>
           <span
@@ -425,14 +553,6 @@ export function ScannerPage() {
               ? 'Retry OCR engine'
               : 'Load OCR engine'}
           </button>
-          <button
-            type="button"
-            className="button button--subtle"
-            onClick={() => ocrClient.cancelRecognition()}
-            disabled={!ocrState.recognizing}
-          >
-            Cancel OCR
-          </button>
           <span className="scanner-ocr-privacy">
             6.3 MB of bundled Apache-2.0 model artifacts are checksum-verified
             before inference.
@@ -457,120 +577,16 @@ export function ScannerPage() {
           >
             <span className="status-dot" />
             <div>
-              <strong>{ocrActionError ?? ocrState.error}</strong>
-              <p>Use Retry OCR engine to reload the local model artifacts.</p>
+              <strong>
+                OCR engine error: {ocrActionError ?? ocrState.error}
+              </strong>
+              <p>
+                Use Retry OCR engine to reload the local model artifacts with a
+                fresh worker.
+              </p>
             </div>
           </div>
         ) : null}
-
-        <fieldset className="scanner-crop-controls">
-          <legend>Manual diagnostic crop in source pixels</legend>
-          <label>
-            X
-            <input
-              type="number"
-              min={0}
-              value={cropInput.x}
-              onChange={(event) =>
-                updateCrop('x', event.currentTarget.valueAsNumber)
-              }
-            />
-          </label>
-          <label>
-            Y
-            <input
-              type="number"
-              min={0}
-              value={cropInput.y}
-              onChange={(event) =>
-                updateCrop('y', event.currentTarget.valueAsNumber)
-              }
-            />
-          </label>
-          <label>
-            Width
-            <input
-              type="number"
-              min={1}
-              value={cropInput.width}
-              onChange={(event) =>
-                updateCrop('width', event.currentTarget.valueAsNumber)
-              }
-            />
-          </label>
-          <label>
-            Height
-            <input
-              type="number"
-              min={1}
-              value={cropInput.height}
-              onChange={(event) =>
-                updateCrop('height', event.currentTarget.valueAsNumber)
-              }
-            />
-          </label>
-        </fieldset>
-
-        <div className="scanner-ocr-actions">
-          <button
-            type="button"
-            className="button button--subtle"
-            onClick={useCenterCrop}
-            disabled={state.frame === null}
-          >
-            Use central crop
-          </button>
-          <button
-            type="button"
-            className="button"
-            onClick={runDiagnosticOcr}
-            disabled={
-              state.frame === null ||
-              ocrState.phase !== 'ready' ||
-              ocrState.recognizing
-            }
-          >
-            {ocrState.recognizing ? 'Running OCR…' : 'Run diagnostic OCR'}
-          </button>
-        </div>
-
-        {ocrResult === null ? (
-          <p className="scanner-empty-inline">
-            No diagnostic OCR result yet. This harness does not locate gene
-            bands, parse genes, deduplicate scans, or feed the planner.
-          </p>
-        ) : (
-          <div className="scanner-ocr-result">
-            <h3>Raw OCR output</h3>
-            <p className="scanner-ocr-text">
-              {ocrResult.text.length === 0
-                ? 'No text detected.'
-                : ocrResult.text}
-            </p>
-            <dl className="scanner-metrics scanner-metrics--ocr">
-              <div>
-                <dt>Backend</dt>
-                <dd>{ocrResult.backend}</dd>
-              </div>
-              <div>
-                <dt>Regions</dt>
-                <dd>{ocrResult.regions.length}</dd>
-              </div>
-              <div>
-                <dt>Confidence</dt>
-                <dd>{percent(ocrResult.confidence)}</dd>
-              </div>
-              <div>
-                <dt>Total time</dt>
-                <dd>{ocrResult.timings.totalMs.toFixed(1)} ms</dd>
-              </div>
-            </dl>
-            <details className="scanner-raw">
-              <summary>Raw OCR regions and timings</summary>
-              <pre>{JSON.stringify(ocrResult, null, 2)}</pre>
-            </details>
-          </div>
-        )}
         <div className="scanner-live" aria-live="polite" aria-atomic="true">
           {ocrState.error ?? ocrState.progress.message}
         </div>
@@ -582,7 +598,7 @@ export function ScannerPage() {
             <h2 id="scanner-debug-title">Structure debug</h2>
             <p>
               Lattice, selection and occupancy measurements for future corpus
-              triage. Text parsing and OCR are not running.
+              triage.
             </p>
           </div>
         </div>

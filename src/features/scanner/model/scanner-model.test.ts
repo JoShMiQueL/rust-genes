@@ -428,7 +428,7 @@ describe('scan stability state machine', () => {
     expect(sequence.events).toHaveLength(0)
   })
 
-  it('suppresses repeat sightings of an accepted key', () => {
+  it('surfaces repeat sightings of an accepted key as duplicates', () => {
     const sequence = observeScanSequence([
       reading(),
       reading(),
@@ -438,7 +438,25 @@ describe('scan stability state machine', () => {
       reading(),
       reading(),
     ])
-    expect(sequence.events).toHaveLength(1)
+    expect(sequence.events.map((event) => event.type)).toEqual([
+      'accepted',
+      'duplicate',
+    ])
+  })
+
+  it('emits a duplicate only once per continuous sighting', () => {
+    const sequence = observeScanSequence([
+      reading(),
+      reading(),
+      reading(),
+      null,
+      reading(),
+      reading(),
+      reading(),
+      reading(),
+      reading(),
+    ])
+    expect(sequence.events).toHaveLength(2)
   })
 
   it('accepts the same genes in a different cell as a different key', () => {

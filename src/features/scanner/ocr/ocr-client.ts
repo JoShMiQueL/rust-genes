@@ -95,6 +95,10 @@ export class ScannerOcrClient {
       return Promise.reject(new Error('The OCR client has been disposed.'))
     }
     if (this.initPromise !== null) return this.initPromise
+    if (this.state.phase === 'error') {
+      // A failed worker may be dead or wedged; never reuse it for a retry.
+      this.discardWorker()
+    }
     const worker = this.ensureWorker()
     const requestId = this.allocateRequestId()
     this.initRequestId = requestId
@@ -269,6 +273,7 @@ export class ScannerOcrClient {
         this.initRequestId !== null &&
         (message.requestId === null || message.requestId === this.initRequestId)
       ) {
+        this.discardWorker()
         this.setState({
           ...this.state,
           phase: 'error',
@@ -282,6 +287,7 @@ export class ScannerOcrClient {
   }
 
   private fail(message: string): void {
+    this.discardWorker()
     this.setState({
       ...this.state,
       phase: 'error',
@@ -290,6 +296,18 @@ export class ScannerOcrClient {
     })
     this.rejectInitialize(new Error(message))
     this.rejectRecognition(new Error(message))
+  }
+
+  private discardWorker(): void {
+    const worker = this.worker
+    this.worker = null
+    if (worker !== null) {
+      try {
+        worker.terminate()
+      } catch {
+        // Best effort; the worker is dropped either way.
+      }
+    }
   }
 
   private clearRecognition(): void {

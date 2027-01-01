@@ -259,6 +259,45 @@
   font-size: 0.82rem;
 }
 
+.scanner-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.scanner-accepted-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0.7rem 0 0;
+  list-style: none;
+}
+
+.scanner-accepted-list li {
+  display: flex;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-muted);
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.scanner-accepted-list strong {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+}
+
+.scanner-accepted-list span {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
 .scanner-empty-inline {
   color: var(--text-muted);
   font-size: 0.9rem;

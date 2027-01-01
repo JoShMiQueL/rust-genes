@@ -1,13 +1,13 @@
 import {
   SCAN_STABILITY_TICKS,
-  type AcceptedScan,
+  type ScanEvent,
   type ScanReading,
   type ScanStabilityState,
 } from './types'
 
 export interface ScanStabilityResult {
   readonly state: ScanStabilityState
-  readonly event: AcceptedScan | null
+  readonly event: ScanEvent | null
 }
 
 export function initialScanStabilityState(): ScanStabilityState {
@@ -60,6 +60,16 @@ export function observeScanReading(
     return { state: nextState, event: null }
   }
   if (state.acceptedKeys.has(key)) {
+    if (pendingCount === SCAN_STABILITY_TICKS) {
+      return {
+        state: nextState,
+        event: {
+          type: 'duplicate',
+          key,
+          reading,
+        },
+      }
+    }
     return { state: nextState, event: null }
   }
 
@@ -80,14 +90,14 @@ export function observeScanReading(
 
 export interface ScanSequenceResult {
   readonly state: ScanStabilityState
-  readonly events: readonly AcceptedScan[]
+  readonly events: readonly ScanEvent[]
 }
 
 export function observeScanSequence(
   readings: readonly (ScanReading | null)[],
 ): ScanSequenceResult {
   let state = initialScanStabilityState()
-  const events: AcceptedScan[] = []
+  const events: ScanEvent[] = []
   for (const reading of readings) {
     const result = observeScanReading(state, reading)
     state = result.state

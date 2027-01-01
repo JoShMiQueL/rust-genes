@@ -153,7 +153,8 @@ describe('ScannerController', () => {
     expect(controller.getState().error).toBe('denied')
     await controller.reset()
     expect(controller.getState().error).toBeNull()
-    expect(controller.getState().phase).toBe('error')
+    // With no source active the orphaned error phase resets to idle.
+    expect(controller.getState().phase).toBe('idle')
     await controller.dispose()
   })
 

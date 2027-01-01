@@ -27,6 +27,7 @@ export interface ScannerControllerState {
   readonly scanCount: number
   readonly emptyFrameCount: number
   readonly lastScanDurationMs: number | null
+  readonly captureGeneration: number
   readonly notice: string
 }
 
@@ -42,6 +43,7 @@ export const initialScannerControllerState: ScannerControllerState = {
   scanCount: 0,
   emptyFrameCount: 0,
   lastScanDurationMs: null,
+  captureGeneration: 0,
   notice: 'Scanner idle.',
 }
 
@@ -104,6 +106,7 @@ export class ScannerController {
     if (this.disposed) return
     await this.stopActiveSource('idle')
     const generation = (this.generation += 1)
+    const captureGeneration = this.state.captureGeneration + 1
     this.source = source
     source.setEventHandler({
       ended: () => void this.handleSourceEnded(source, generation),
@@ -124,6 +127,7 @@ export class ScannerController {
       scanCount: 0,
       emptyFrameCount: 0,
       lastScanDurationMs: null,
+      captureGeneration,
       notice:
         source.kind === 'display'
           ? 'Requesting screen capture permission.'
@@ -158,12 +162,18 @@ export class ScannerController {
   }
 
   async stop(): Promise<void> {
-    await this.stopActiveSource('idle', 'Scanner stopped.')
+    const hadSource = this.source !== null
+    await this.stopActiveSource(
+      'idle',
+      hadSource ? 'Scanner stopped.' : 'Scanner idle.',
+    )
   }
 
   reset(): Promise<void> {
+    const orphanedError = this.source === null && this.state.phase === 'error'
     this.setState({
       ...this.state,
+      phase: orphanedError ? 'idle' : this.state.phase,
       frame: null,
       structure: null,
       frameCount: 0,
