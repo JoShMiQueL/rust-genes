@@ -23,10 +23,18 @@ test-results/
 !.env.example
 *.local
 
-# Large runtime/model assets (download or sync explicitly; never commit)
+# Large runtime/model assets (never commit except the allowlisted PP-OCRv6 files below)
+www/
 public/ort/
-public/models/
 models/
+!public/models/
+public/models/*
+!public/models/ppocrv6-tiny-det.onnx
+!public/models/ppocrv6-tiny-rec.onnx
+!public/models/ppocrv6-tiny-dict.txt
+!public/models/ppocrv6-tiny-manifest.json
+!public/models/APACHE-2.0.txt
+!public/models/NOTICE
 
 # Training captures and corpus binaries (keep only lightweight docs/fixture manifests)
 training/*

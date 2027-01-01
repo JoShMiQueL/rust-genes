@@ -6,8 +6,9 @@ librería de dominio pura **M2** con sus revisiones de diseño **M2.1** y
 **M2.2**, y el planner completo **M3a**/**M3b** (inputs, opciones, viabilidad,
 resumen temporal, timeline de generaciones con detalle de paso, diagramas de
 parterre y acciones de guardar/recalcular), el núcleo puro del scanner **M4.1**
-y el shell de captura/controlador **M4.2**. Todavía no hay OCR, ONNX, corpus,
-workers ni aceptación de resultados escaneados.
+y el shell de captura/controlador **M4.2**, más el harness diagnóstico de OCR
+**M4.3** en worker. Todavía no hay corpus, localización automática de bandas de
+genes, aceptación de resultados escaneados ni integración con el planner.
 
 ## Stack
 
@@ -192,10 +193,11 @@ matchMode } }`. Solo se persisten inputs durables (nunca resultados,
   `try/catch` en `getItem`/`setItem`. No se leen claves antiguas ni hay
   migración.
 
-## Scanner (M4.1/M4.2)
+## Scanner (M4.1/M4.2/M4.3 diagnóstico)
 
 `/scanner` es un shell funcional de captura y diagnóstico estructural en
-`src/features/scanner/`, sin OCR ni integración con el planner:
+`src/features/scanner/`, con un harness OCR manual limitado y sin integración
+con el planner:
 
 - **Fuentes**: `frame-source.ts` define la abstracción `ScannerFrameSource` y
   tres fuentes: captura display-media iniciada solo por gesto explícito
@@ -206,7 +208,7 @@ matchMode } }`. Solo se persisten inputs durables (nunca resultados,
   idle/requesting-permission/capture-active/scanning/simulation/error, consume
   un frame por tick (~125 ms), evita solapar scans de estructura con
   backpressure one-in-flight, y gestiona cambio de fuente, reset, errores y fin
-  del stream. No llama parsers ni OCR.
+  del stream. No llama parsers ni OCR en su tick.
 - **Modelo puro**: `model/` conserva la detección de lattice, selección azul,
   ocupación, parsers y estabilidad/dedup de M4.1. El controlador solo invoca
   `scanFrameStructure`; la UI no duplica esa lógica.
@@ -214,6 +216,24 @@ matchMode } }`. Solo se persisten inputs durables (nunca resultados,
   suben ni persisten), overlay/depuración de lattice/selección/ocupación y
   anuncios `aria-live`. Los resultados y frames son transitorios: no hay
   persistencia ni aceptación al pool.
+- **OCR diagnóstico M4.3**: `ocr/` implementa un Web Worker de módulo con
+  `onnxruntime-web` 1.31.1 y artefactos PP-OCRv6 tiny oficiales Apache-2.0
+  servidos desde `public/models`. La inicialización descarga los artefactos
+  locales, verifica byte size y SHA-256 contra el manifiesto, carga el
+  diccionario, crea detector+recognizer probando WebGPU y cayendo a WASM, y
+  reporta progreso/backend/error. `ort.env.wasm.numThreads = 1`; los binarios
+  WASM de ORT se consumen mediante imports de assets npm/Vite y no se
+  commitean como artefactos sueltos. La UI solo permite cargar/reintentar el
+  motor y ejecutar OCR manual sobre un crop numérico del frame actual, con
+  texto/regiones/tiempos crudos para depuración. No localiza bandas de genes,
+  no parsea genes/cantidades, no alimenta estabilidad/dedup ni planner, y no
+  persiste resultados.
+- **Proveniencia de modelos**: `public/models/ppocrv6-tiny-manifest.json` y
+  `src/features/scanner/ocr/model-manifest.ts` registran nombres, tamaños,
+  SHA-256, repositorios upstream PaddlePaddle, revisiones exactas y notas de
+  procedencia. `APACHE-2.0.txt` y `NOTICE` acompañan la redistribución. Las
+  capturas/corpus en `training/` y los artefactos históricos en `www/` siguen
+  ignorados y fuera del repo público.
 
 ## Dominio (M2 / M2.1 / M2.2)
 

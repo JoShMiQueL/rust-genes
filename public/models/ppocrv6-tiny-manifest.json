@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "name": "ppocrv6-tiny-onnx",
+  "license": {
+    "spdx": "Apache-2.0",
+    "textFile": "APACHE-2.0.txt",
+    "noticeFile": "NOTICE"
+  },
+  "artifacts": [
+    {
+      "key": "detector",
+      "file": "ppocrv6-tiny-det.onnx",
+      "byteSize": 1780590,
+      "sha256": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+      "upstream": {
+        "repository": "PaddlePaddle/PP-OCRv6_tiny_det_onnx",
+        "revision": "2ba1506c0380b8f0b03dd142459aac66d4421f6c"
+      },
+      "provenance": "Official PP-OCRv6 tiny detection ONNX artifact; byte-identical to the upstream revision."
+    },
+    {
+      "key": "recognizer",
+      "file": "ppocrv6-tiny-rec.onnx",
+      "byteSize": 4462639,
+      "sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+      "upstream": {
+        "repository": "PaddlePaddle/PP-OCRv6_tiny_rec_onnx",
+        "revision": "2612ab37152ae0a677521bae4e1e3d4fb4cf7c30"
+      },
+      "provenance": "Official PP-OCRv6 tiny recognition ONNX artifact; byte-identical to the upstream revision."
+    },
+    {
+      "key": "dictionary",
+      "file": "ppocrv6-tiny-dict.txt",
+      "byteSize": 27156,
+      "sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+      "upstream": {
+        "repository": "PaddlePaddle/PP-OCRv6_tiny_rec_onnx",
+        "revision": "2612ab37152ae0a677521bae4e1e3d4fb4cf7c30"
+      },
+      "provenance": "Recognition dictionary extracted from the official recognition inference.yml configuration."
+    }
+  ]
+}
