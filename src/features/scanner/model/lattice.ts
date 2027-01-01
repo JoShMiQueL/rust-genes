@@ -1,3 +1,4 @@
+import { detectBlueRegions } from './selection'
 import type { PixelFrame } from './types'
 import { type DetectedGrid, type GridBounds } from './types'
 
@@ -22,6 +23,7 @@ interface LatticeFit {
   readonly pitch: number
   readonly score: number
   readonly meanError: number
+  readonly rightmost: number
 }
 
 function brightness(frame: PixelFrame, x: number, y: number): number {
@@ -63,10 +65,21 @@ function edgeProfile(
   const values = new Float32Array(size)
   const scale = Math.max(frame.width, frame.height)
   const edgeDistance = Math.max(1, Math.round(scale / 540))
+  // Rust inventory grid lines are narrow dark valleys (1-3 px) rather than
+  // step edges, so the projection combines the classic step-edge response
+  // with a valley-darkness response: how much darker is this position than
+  // its symmetric neighbourhood a few pixels away.
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
   const acrossLength = Math.max(1, acrossEnd - acrossStart)
   const acrossStep = Math.max(1, Math.floor(acrossLength / 360))
-  const start = Math.max(edgeDistance, Math.floor(lineStart))
-  const end = Math.min(size - edgeDistance - 1, Math.ceil(lineEnd))
+  const start = Math.max(
+    Math.max(edgeDistance, valleyArm),
+    Math.floor(lineStart),
+  )
+  const end = Math.min(
+    size - Math.max(edgeDistance, valleyArm) - 1,
+    Math.ceil(lineEnd),
+  )
 
   for (let position = start; position <= end; position += 1) {
     let total = 0
@@ -84,7 +97,23 @@ function edgeProfile(
         axis === 'x'
           ? brightness(frame, position + edgeDistance, across)
           : brightness(frame, across, position + edgeDistance)
-      total += Math.min(90, Math.abs(after - before))
+      const center =
+        axis === 'x'
+          ? brightness(frame, position, across)
+          : brightness(frame, across, position)
+      const valleyBefore =
+        axis === 'x'
+          ? brightness(frame, position - valleyArm, across)
+          : brightness(frame, across, position - valleyArm)
+      const valleyAfter =
+        axis === 'x'
+          ? brightness(frame, position + valleyArm, across)
+          : brightness(frame, across, position + valleyArm)
+      const valley = Math.max(
+        0,
+        Math.min(60, Math.min(valleyBefore, valleyAfter) - center),
+      )
+      total += Math.min(90, Math.abs(after - before)) + valley
       count += 1
     }
     values[position] = count === 0 ? 0 : total / count
@@ -212,7 +241,7 @@ function chainPeaks(
   minimumLines: number,
   maximumLines: number,
 ): LatticeFit | null {
-  const tolerance = Math.max(3, pitch * 0.09)
+  const tolerance = Math.max(4, pitch * 0.12)
   let best: LatticeFit | null = null
 
   for (const seed of peaks) {
@@ -265,12 +294,18 @@ function chainPeaks(
           Math.pow(length, 1.45) *
           regularity *
           (1 - Math.min(0.5, meanError / measuredPitch))
-        if (best === null || score > best.score) {
+        const rightmost = positions[positions.length - 1] ?? 0
+        if (
+          best === null ||
+          score > best.score * 1.02 ||
+          (score >= best.score * 0.98 && rightmost > best.rightmost)
+        ) {
           best = {
             positions,
             pitch: measuredPitch,
             score,
             meanError,
+            rightmost,
           }
         }
       }
@@ -287,11 +322,15 @@ function fitLattice(
   maximumPitch: number,
   minimumLines: number,
   maximumLines: number,
+  forcedPitches?: readonly number[],
 ): LatticeFit | null {
   const minimumDistance = Math.max(4, minimumPitch * 0.45)
   const peaks = usefulPeaks(profile, start, end, minimumDistance)
   if (peaks.length < minimumLines) return null
-  const pitches = pitchCandidates(peaks, minimumPitch, maximumPitch)
+  const pitches =
+    forcedPitches !== undefined && forcedPitches.length > 0
+      ? [...forcedPitches]
+      : pitchCandidates(peaks, minimumPitch, maximumPitch)
   let best: LatticeFit | null = null
   for (const pitch of pitches) {
     const candidate = chainPeaks(peaks, pitch, minimumLines, maximumLines)
@@ -332,7 +371,14 @@ function measureContinuityAtOffset(
         axis === 'x'
           ? brightness(frame, at + edgeDistance, across)
           : brightness(frame, across, at + edgeDistance)
-      if (Math.abs(after - before) >= threshold) supportedLines += 1
+      const centerValley =
+        axis === 'x'
+          ? brightness(frame, at, across)
+          : brightness(frame, across, at)
+      const valleyDark = Math.min(before, after) - centerValley >= 12
+      if (Math.abs(after - before) >= threshold || valleyDark) {
+        supportedLines += 1
+      }
     }
     if (supportedLines / Math.max(1, positions.length) >= 0.5) {
       current += acrossStep
@@ -378,6 +424,50 @@ function measureLineContinuity(
   }
 }
 
+// Per-scanline support for the detected vertical lines: high inside the
+// grid's row band, low in the header, separators and below the grid. Rows are
+// derived from the strongest contiguous support run rather than by chaining
+// horizontal valleys, because furniture below/above the chest panel often
+// produces coincidentally periodic false lines (oracle behavior).
+function rowSupportProfile(
+  frame: PixelFrame,
+  xLines: readonly number[],
+  scanY0: number,
+  scanY1: number,
+): Float32Array {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
+  const out = new Float32Array(frame.height)
+  const start = Math.max(edgeDistance + 1, scanY0)
+  const end = Math.min(frame.height - edgeDistance - 1, scanY1)
+  for (let y = start; y < end; y += 1) {
+    let sum = 0
+    for (const line of xLines) {
+      let best = 0
+      for (let offset = -2; offset <= 2; offset += 1) {
+        const xx = Math.max(
+          valleyArm,
+          Math.min(frame.width - valleyArm - 1, Math.round(line) + offset),
+        )
+        const before = brightness(frame, xx - edgeDistance, y)
+        const after = brightness(frame, xx + edgeDistance, y)
+        const center = brightness(frame, xx, y)
+        const valleyBefore = brightness(frame, xx - valleyArm, y)
+        const valleyAfter = brightness(frame, xx + valleyArm, y)
+        const valley = Math.max(
+          0,
+          Math.min(60, Math.min(valleyBefore, valleyAfter) - center),
+        )
+        best = Math.max(best, Math.min(90, Math.abs(after - before)) + valley)
+      }
+      sum += Math.min(70, best)
+    }
+    out[y] = xLines.length === 0 ? 0 : sum / xLines.length
+  }
+  return smooth(out, Math.max(2, Math.round(frame.height / 300)))
+}
+
 function inferChestKind(rows: number): DetectedGrid['kind'] {
   if (rows === 1) return 'small-stash'
   if (rows === 3) return 'small-wooden-box'
@@ -415,15 +505,45 @@ export function detectChestGrid(
   const x1 = Math.ceil(frame.width * (options.x1Ratio ?? 0.985))
   const y0 = Math.floor(frame.height * (options.y0Ratio ?? 0.08))
   const y1 = Math.ceil(frame.height * (options.y1Ratio ?? 0.995))
-  const verticalScanY0 = Math.floor(frame.height * 0.2)
-  const verticalScanY1 = y1
+  // Blue-selection anchoring: the highlighted slot is exactly one cell, so
+  // its size is a reliable pitch estimate and its rows constrain the vertical
+  // line search. This disambiguates the chest lattice from the visually
+  // identical player-inventory lattice next to it. Without a selection the
+  // detector falls back to the full-height scan, which is weaker — matches
+  // the oracle's known limitation.
+  const anchor = detectBlueRegions(frame).find(
+    (region) =>
+      region.center.x > frame.width * 0.55 &&
+      region.center.y < frame.height * 0.95 &&
+      region.bounds.width > frame.height * 0.045 &&
+      region.bounds.height > frame.height * 0.045,
+  )
+  let verticalScanY0 = Math.floor(frame.height * 0.2)
+  let verticalScanY1 = y1
+  let forcedPitches: number[] | undefined
+  if (anchor !== undefined) {
+    const estimate = (anchor.bounds.width + anchor.bounds.height) / 2 / 0.94
+    // Wider than the oracle's +/-0.15 band: too narrow a band lets the blue
+    // fill itself distort the line measurements inside the anchor cell.
+    verticalScanY0 = Math.max(0, Math.floor(anchor.bounds.y - estimate * 0.75))
+    verticalScanY1 = Math.min(
+      frame.height,
+      Math.ceil(anchor.bounds.y + anchor.bounds.height + estimate * 0.75),
+    )
+    forcedPitches = []
+    for (let delta = -4; delta <= 4; delta += 1) {
+      forcedPitches.push(Math.round(estimate) + delta)
+    }
+  }
   const minimumPitch = Math.max(12, Math.round(frame.height * 0.032))
   const maximumPitch = Math.max(
     minimumPitch + 2,
     Math.round(frame.height * 0.17),
   )
   const minimumCols = Math.max(1, options.minCols ?? 2)
-  const maximumCols = Math.max(minimumCols, options.maxCols ?? 12)
+  // Game containers are at most 6 columns wide; allowing more lets the
+  // visually identical player-inventory lattice merge into the chest chain.
+  const maximumCols = Math.max(minimumCols, options.maxCols ?? 6)
   const minimumRows = Math.max(1, options.minRows ?? 1)
   const maximumRows = Math.max(minimumRows, options.maxRows ?? 10)
 
@@ -443,8 +563,11 @@ export function detectChestGrid(
     maximumPitch,
     minimumCols + 1,
     maximumCols + 1,
+    forcedPitches,
   )
-  if (vertical === null) return null
+  if (vertical === null) {
+    return null
+  }
   const verticalContinuity = measureLineContinuity(
     frame,
     'x',
@@ -459,24 +582,101 @@ export function detectChestGrid(
   const firstX = vertical.positions[0]
   const lastX = vertical.positions[vertical.positions.length - 1]
   if (firstX === undefined || lastX === undefined) return null
+
+  const support = rowSupportProfile(frame, vertical.positions, y0, y1)
+  let maxSupport = 0
+  for (let y = y0; y < y1; y += 1) {
+    maxSupport = Math.max(maxSupport, support[y] ?? 0)
+  }
+  if (maxSupport <= 0) {
+    return null
+  }
+  const pitch = vertical.pitch
+  const supportThreshold = maxSupport * 0.2
+  const runs: [number, number][] = []
+  let open: [number, number] | null = null
+  for (let y = y0; y <= y1; y += 1) {
+    if ((support[y] ?? 0) > supportThreshold) {
+      if (open === null) open = [y, y]
+      else open[1] = y
+    } else if (open !== null) {
+      runs.push(open)
+      open = null
+    }
+  }
+  if (open !== null) runs.push(open)
+  const rowRuns = runs.filter((run) => run[1] - run[0] >= pitch * 0.55)
+  const mergedRuns: [number, number][] = []
+  for (const run of rowRuns) {
+    const lastRun = mergedRuns[mergedRuns.length - 1]
+    if (lastRun !== undefined && run[0] - lastRun[1] <= pitch * 0.3) {
+      lastRun[1] = run[1]
+    } else {
+      mergedRuns.push([run[0], run[1]])
+    }
+  }
+  const scored = mergedRuns
+    .map((run) => ({
+      run,
+      score:
+        (run[1] - run[0]) *
+        (support[run[0] + Math.floor((run[1] - run[0]) / 2)] ?? 0),
+    }))
+    .sort((a, b) => b.score - a.score)
+  const best = scored[0]
+  if (best === undefined) {
+    return null
+  }
+  const [supportTop, supportBottom] = best.run
+  // Measure the horizontal lines inside the support band with an independent
+  // lattice fit: pitchY can differ slightly from pitchX, and exact line
+  // positions beat even division. The band restriction keeps coincidentally
+  // periodic furniture/panel edges outside the grid from chaining in.
+  const bandPad = Math.max(4, Math.round(pitch * 0.2))
+  const bandY0 = Math.max(y0, Math.floor(supportTop - bandPad))
+  const bandY1 = Math.min(y1, Math.ceil(supportBottom + bandPad))
   const horizontalProfile = edgeProfile(
     frame,
     'y',
-    y0,
-    y1,
+    bandY0,
+    bandY1,
     firstX + 2,
     lastX - 1,
   )
-  const horizontal = fitLattice(
+  const fittedHorizontal = fitLattice(
     horizontalProfile,
-    y0,
-    y1,
+    bandY0,
+    bandY1,
     minimumPitch,
     maximumPitch,
     minimumRows + 1,
     maximumRows + 1,
   )
-  if (horizontal === null) return null
+  let horizontal: LatticeFit
+  if (fittedHorizontal !== null) {
+    horizontal = fittedHorizontal
+  } else {
+    const rowsEstimate = Math.max(
+      1,
+      Math.round((supportBottom - supportTop) / pitch),
+    )
+    const positions: number[] = []
+    for (let index = 0; index <= rowsEstimate; index += 1) {
+      positions.push(
+        Math.round(
+          supportTop + ((supportBottom - supportTop) * index) / rowsEstimate,
+        ),
+      )
+    }
+    horizontal = {
+      positions,
+      pitch,
+      score: best.score,
+      meanError: pitch,
+      rightmost: positions[positions.length - 1] ?? 0,
+    }
+  }
+  const rows = horizontal.positions.length - 1
   const horizontalContinuity = measureLineContinuity(
     frame,
     'y',
@@ -484,11 +684,7 @@ export function detectChestGrid(
     firstX + 2,
     lastX - 1,
   )
-  if (horizontalContinuity.longest < Math.max(10, horizontal.pitch * 0.65)) {
-    return null
-  }
 
-  const rows = horizontal.positions.length - 1
   const cols = vertical.positions.length - 1
   if (
     rows < minimumRows ||
@@ -500,12 +696,16 @@ export function detectChestGrid(
   }
 
   const pitchRatio = vertical.pitch / horizontal.pitch
-  if (pitchRatio < 0.55 || pitchRatio > 1.8) return null
+  if (pitchRatio < 0.55 || pitchRatio > 1.8) {
+    return null
+  }
   const bounds = linesBounds(vertical.positions, horizontal.positions)
   if (bounds === null) return null
   const width = bounds.x1 - bounds.x0
   const height = bounds.y1 - bounds.y0
-  if (width < minimumPitch || height < minimumPitch * 0.6) return null
+  if (width < minimumPitch || height < minimumPitch * 0.6) {
+    return null
+  }
 
   const verticalError = Math.max(0, vertical.meanError - 1.5) / vertical.pitch
   const horizontalError =

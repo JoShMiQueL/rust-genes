@@ -210,14 +210,19 @@ describe('chest lattice detection', () => {
   const cases = [
     { width: 1280, height: 720, rows: 3, cols: 6, pitchX: 42 },
     { width: 1920, height: 1080, rows: 8, cols: 6, pitchX: 58 },
-    { width: 2560, height: 1440, rows: 4, cols: 7, pitchX: 78 },
+    // 7 columns exceeds the game container cap, so this case opts out of
+    // the default maxCols=6 limit explicitly.
+    { width: 2560, height: 1440, rows: 4, cols: 7, pitchX: 78, maxCols: 7 },
     { width: 1600, height: 1000, rows: 5, cols: 5, pitchX: 52, pitchY: 58 },
   ] as const
 
   it('detects synthetic grids at multiple pitches, scales and aspect ratios', () => {
     for (const testCase of cases) {
       const synthetic = makeSyntheticGrid(testCase)
-      const grid = detectChestGrid(synthetic.frame)
+      const grid = detectChestGrid(
+        synthetic.frame,
+        'maxCols' in testCase ? { maxCols: testCase.maxCols } : {},
+      )
       expect(grid, `${testCase.width}x${testCase.height}`).not.toBeNull()
       expect(grid?.rows).toBe(testCase.rows)
       expect(grid?.cols).toBe(testCase.cols)
