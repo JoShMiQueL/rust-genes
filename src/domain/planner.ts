@@ -14,6 +14,7 @@ import {
 } from './solver'
 import { SLOTS, SLOT_INDICES, type Genome, type MatchMode } from './types'
 
+export const PLANNER_SOLVER_VERSION = 1
 export const BASE_SEED = 88172645463325252n
 export const EXTRA_SEED_OFFSET = 99991n
 export const OPTIONS_LIMIT = 3

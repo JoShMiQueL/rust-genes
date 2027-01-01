@@ -28,7 +28,8 @@ bun run build
   recursivamente el script `lint` de `package.json`.
 - `bun run typecheck` ejecuta `bun check` (type checker integrado de Bun).
 - `bun test` ejecuta los tests con `bun:test` (`src/**/*.test.ts`);
-  `bun test src/domain` ejecuta solo dominio y
+  `bun test src/domain` ejecuta dominio,
+  `bun test src/features/planner` el planner y
   `bun test src/domain/solver-benchmark.test.ts` el benchmark/regresión.
 - `bun run build` también regenera `src/routeTree.gen.ts` cuando se añaden o
   cambian rutas en `src/routes/`; si `typecheck` falla tras crear una ruta
@@ -51,8 +52,9 @@ bun run build
   oráculo histórico de consulta; no es un contrato de comportamiento ni se
   copia código de ella.
 - No existe compatibilidad con la implementación anterior ni con estado
-  persistido antiguo. No se implementa migración de `localStorage`; la futura
-  persistencia del planner usará solo un formato v2 nuevo.
+  persistido antiguo: no se leen claves antiguas, no se implementa migración
+  de `localStorage` y la persistencia del planner usa solo el formato v2
+  nuevo (`rustgenes.app.v2`).
 - El nuevo diseño manda: romper una salida previa es aceptable si mejora el
   modelo; no preservar comportamiento por inercia.
 - Evitar terminología de la etapa anterior en código y documentación activos;
@@ -83,6 +85,21 @@ bun run build
   de diseño provisionales y deben revisarse con evidencia del benchmark.
 - `poolFitness(pool, target, maxN = MAX_NEIGHBOURS, mode = 'exact')` usa la
   capacidad real del parterre y el modo de objetivo.
+- Planner (M3a) en `src/features/planner/`: estado con `useReducer` y
+  selectores puros en `model/`, componentes accesibles en `components/` y CSS
+  propio con prefijo `.planner-` en `planner.css`. `planner-engine.ts` es la
+  única capa que llama a `buildOptions` (con `planterNeighbours(planter)` y
+  `matchMode`); no duplicar lógica de dominio en componentes.
+- Invalidación del planner: pool, target, generaciones, `matchMode` y
+  `planter` limpian resultado/selección/paso; `plant` no invalida. El
+  `inputKey` incluye pool canonical (sin orden de inserción), target,
+  generaciones, modo, parterre y `PLANNER_SOLVER_VERSION = 1` (exportado desde
+  `src/domain/planner.ts`); `isResultFresh` comprueba ambos.
+- Persistencia del planner: solo inputs durables en
+  `rustgenes.app.v2` con `schemaVersion: 2`; nunca resultados, notices,
+  borradores ni selección. Hidratar solo en cliente, guardar con debounce de
+  ~200 ms tras hidratar y capturar errores de storage; JSON corrupto/parcial o
+  enums inválidos caen a defaults. No leer claves antiguas.
 - No añadir Tailwind/shadcn, OCR, ONNX ni corpus sin acuerdo de milestone.
 - Las versiones de `package.json` están fijadas sin rangos; antes de subir una
   dependencia, comprobar `npm view <pkg> time` y evitar versiones publicadas

@@ -1,10 +1,10 @@
 # Rust Genes
 
 Reescritura 2027 de Rust Genes: planner de cruce de genes y escáner. El
-repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5** y la
+repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5**, la
 librería de dominio pura **M2** con sus revisiones de diseño **M2.1** y
-**M2.2**. Todavía no hay integración de UI con el dominio, OCR, ONNX, corpus,
-workers ni persistencia.
+**M2.2**, y la primera versión real del planner **M3a**. Todavía no hay OCR,
+ONNX, corpus, workers ni escáner funcional.
 
 ## Stack
 
@@ -50,9 +50,48 @@ configuración de la máquina de desarrollo.
 | Ruta       | Contenido                                                         |
 | ---------- | ----------------------------------------------------------------- |
 | `/`        | Inicio con cabecera "Rust Genes" y accesos a las secciones.       |
-| `/planner` | Placeholder del planner de cruce de genes.                        |
+| `/planner` | Planner real M3a: inputs, cálculo y opciones seleccionables.      |
 | `/scanner` | Placeholder del escáner de inventario/genes.                      |
 | `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold. |
+
+## Planner (M3a)
+
+`/planner` es una feature real en `src/features/planner/`:
+
+- **Estado**: `useReducer` + selectores puros en `model/` (`types.ts`,
+  `initial-state.ts`, `planner-reducer.ts`, `planner-selectors.ts`,
+  `planner-engine.ts`, `planner-persistence.ts`). Los componentes están en
+  `components/` y los estilos propios con prefijo `.planner-` en `planner.css`.
+- **Inputs**: pool de genes único y normalizado (se muestra en orden de
+  inserción; el solver canonicaliza internamente), target custom con presets
+  `GGGYYY` (God clone), `GGYYYY` (Más cosecha) y `GGGGYY` (Más rápido),
+  generaciones 1..12 (default 6, clamp con aviso), planta (13 `PLANT_SPECS`,
+  default `Hemp`), parterre (4 tipos, default `Large3x3`) y modo `exact` /
+  `any-order` (default `exact`).
+- **Cálculo**: «Calcular plan» llama a `calculatePlan`, que usa
+  `buildOptions(pool, target, generations, planterNeighbours(planter),
+matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
+  `PLANNER_SOLVER_VERSION = 1` y las opciones; se selecciona la opción 0.
+  Cada tarjeta muestra `Opción N`, `matched/6` (o `matched/6 letras` en
+  any-order), el genoma con letras verdes/rojas como texto real,
+  generaciones, marca de ruta extra y de «ya está en el pool». La opción
+  seleccionada muestra un resumen mínimo con resultado final y número de
+  pasos. No hay aún panel de viabilidad, resumen temporal, timeline ni
+  detalle de pasos.
+- **Invalidación y freshness**: cambiar pool, target, generaciones,
+  `matchMode` o `planter` limpia resultado/selección/paso y muestra «Cambios
+  sin calcular». Cambiar `plant` no invalida porque no afecta al solver.
+  `inputKey` incluye el pool canonical (independiente del orden de
+  inserción), target, generaciones, modo, parterre y versión del solver;
+  `isResultFresh` comprueba `inputKey` y `solverVersion`.
+- **Persistencia v2**: clave `rustgenes.app.v2`, envelope
+  `{ schemaVersion: 2, planner: { pool, target, generations, plant, planter,
+matchMode } }`. Solo se persisten inputs durables (nunca resultados,
+  notices, borradores ni selección), con guards estrictos: JSON corrupto,
+  parcial o enums inválidos caen a defaults sin lanzar. La hidratación ocurre
+  solo en cliente y el guardado usa debounce de ~200 ms tras hidratar, con
+  `try/catch` en `getItem`/`setItem`. No se leen claves antiguas ni hay
+  migración.
 
 ## Dominio (M2 / M2.1 / M2.2)
 
@@ -148,8 +187,9 @@ defecto.
 ## Estado y alcance
 
 - No existe compatibilidad con la implementación anterior ni con estado
-  persistido antiguo. No se implementa migración de `localStorage`; la futura
-  persistencia del planner usará solo un formato v2 nuevo.
+  persistido antiguo: no se leen claves antiguas, no se implementa migración
+  de `localStorage` y la persistencia del planner usa solo el formato v2
+  nuevo (`rustgenes.app.v2`).
 - La rama `reference/blood-2026` solo documenta reglas del juego y sirve como
   oráculo histórico de consulta; no se copia código de ella.
 - El nuevo diseño manda: romper una salida previa es aceptable si mejora el
@@ -201,8 +241,14 @@ defecto.
 2. Comprobar cabecera "Rust Genes", navegación a Planner, Escáner y Estado.
 3. Abrir `http://localhost:8480/health` y verificar versión, hora de build,
    entorno y mensaje "Scaffold vivo".
-4. Redimensionar a ancho móvil y comprobar que la navegación y las tarjetas se
-   apilan correctamente.
-5. `bun run format && bun run lint && bun run typecheck && bun test && bun run build`.
-6. `bun test src/domain` para ejecutar solo la suite de dominio y
-   `bun test src/domain/solver-benchmark.test.ts` para el benchmark.
+4. Abrir `http://localhost:8480/planner`, añadir genes al pool, probar presets
+   y target custom, modo exact/any-order, generaciones, planta y parterre,
+   pulsar «Calcular plan» y seleccionar opciones con teclado/ratón.
+5. Cambiar un input relevante tras calcular y comprobar que se limpian los
+   resultados y aparece «Cambios sin calcular»; recargar y comprobar que se
+   restauran solo los inputs desde `rustgenes.app.v2`.
+6. Redimensionar a ancho móvil y comprobar que la navegación, el formulario y
+   las opciones se apilan correctamente.
+7. `bun run format && bun run lint && bun run typecheck && bun test && bun run build`.
+8. `bun test src/domain` para dominio, `bun test src/features/planner` para el
+   planner y `bun test src/domain/solver-benchmark.test.ts` para el benchmark.

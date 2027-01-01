@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { formatGenome, parseGenome } from './genetics'
 import {
+  PLANNER_SOLVER_VERSION,
   buildOptions,
   parsePool,
   targetReachable,
@@ -67,6 +68,12 @@ describe('reachability helpers', () => {
     const pool = parsePool('YYYXXX XXXGGG')
     expect(targetReachable(pool, target, 'exact')).toBe(false)
     expect(targetReachable(pool, target, 'any-order')).toBe(true)
+  })
+})
+
+describe('planner solver version', () => {
+  it('exports the version used to check result freshness', () => {
+    expect(PLANNER_SOLVER_VERSION).toBe(1)
   })
 })
 

@@ -1,0 +1,372 @@
+import { describe, expect, it } from 'bun:test'
+import type { PlanOption } from '../../../domain'
+import {
+  createDefaultPlannerInputs,
+  createInitialPlannerState,
+} from './initial-state'
+import { calculatePlan } from './planner-engine'
+import { plannerReducer } from './planner-reducer'
+import {
+  TARGET_PRESETS,
+  type PlannerInputs,
+  type PlannerResult,
+  type PlannerState,
+} from './types'
+
+function mockOption(
+  best: string,
+  matched: number,
+  mode: 'exact' | 'any-order' = 'exact',
+): PlanOption {
+  return {
+    best,
+    matched,
+    generations: 1,
+    steps: [],
+    extra: false,
+    mode,
+  }
+}
+
+function mockResult(
+  options: readonly PlanOption[] = [
+    mockOption('GGGYYY', 6),
+    mockOption('GGYYYY', 5),
+  ],
+): PlannerResult {
+  return {
+    inputKey: 'test-key',
+    solverVersion: 1,
+    options,
+    matchMode: 'exact',
+    target: 'GGGYYY',
+    generations: 6,
+    planter: 'Large3x3',
+    poolSize: 2,
+  }
+}
+
+function stateWithResult(
+  inputs: PlannerInputs = createDefaultPlannerInputs(),
+): PlannerState {
+  const initial = createInitialPlannerState()
+  const hydrated = plannerReducer(initial, { type: 'hydrate', inputs })
+  return {
+    ...hydrated,
+    result: mockResult(),
+    selectedOptionIndex: 1,
+    currentStepIndex: 2,
+  }
+}
+
+function withPool(pool: readonly string[]): PlannerState {
+  return plannerReducer(createInitialPlannerState(), {
+    type: 'hydrate',
+    inputs: { ...createDefaultPlannerInputs(), pool },
+  })
+}
+
+describe('pool actions', () => {
+  it('adds normalized genes, validates input and rejects duplicates', () => {
+    let state = plannerReducer(createInitialPlannerState(), {
+      type: 'setPoolDraft',
+      value: ' gggyyy ',
+    })
+    state = plannerReducer(state, { type: 'addGene' })
+    expect(state.inputs.pool).toEqual(['GGGYYY'])
+    expect(state.poolDraft).toBe('')
+    expect(state.poolError).toBeNull()
+
+    state = plannerReducer(state, { type: 'setPoolDraft', value: 'GGG' })
+    state = plannerReducer(state, { type: 'addGene' })
+    expect(state.inputs.pool).toEqual(['GGGYYY'])
+    expect(state.poolError).toContain('6 letras')
+    expect(state.poolDraft).toBe('GGG')
+
+    state = plannerReducer(state, {
+      type: 'setPoolDraft',
+      value: 'GGGYYZ',
+    })
+    state = plannerReducer(state, { type: 'addGene' })
+    expect(state.poolError).toContain('G, Y, H, W y X')
+
+    state = plannerReducer(state, {
+      type: 'setPoolDraft',
+      value: 'gggyyy',
+    })
+    state = plannerReducer(state, { type: 'addGene' })
+    expect(state.inputs.pool).toEqual(['GGGYYY'])
+    expect(state.poolError).toBe('Ese gen ya está en el pool.')
+
+    state = plannerReducer(state, { type: 'setPoolDraft', value: '' })
+    state = plannerReducer(state, { type: 'addGene' })
+    expect(state.poolError).toContain('Introduce un gen')
+  })
+
+  it('clears pool errors while editing the draft without invalidating results', () => {
+    const state = stateWithResult()
+    const withError = { ...state, poolError: 'error previo' }
+    const next = plannerReducer(withError, {
+      type: 'setPoolDraft',
+      value: 'GGGYYY',
+    })
+    expect(next.poolError).toBeNull()
+    expect(next.result).toBe(withError.result)
+  })
+
+  it('removes genes preserving insertion order and invalidating results', () => {
+    let state = withPool(['GGGYYY', 'YYGGYY', 'GGGGYY'])
+    state = { ...state, result: mockResult(), selectedOptionIndex: 1 }
+    state = plannerReducer(state, { type: 'removeGene', index: 1 })
+    expect(state.inputs.pool).toEqual(['GGGYYY', 'GGGGYY'])
+    expect(state.result).toBeNull()
+    expect(state.selectedOptionIndex).toBe(0)
+    expect(state.currentStepIndex).toBe(0)
+    expect(state.notice?.message).toContain('Cambios sin calcular')
+
+    const unchanged = plannerReducer(state, {
+      type: 'removeGene',
+      index: 99,
+    })
+    expect(unchanged).toBe(state)
+  })
+
+  it('clears the pool, results, selection and step with a notice', () => {
+    const state = stateWithResult({
+      ...createDefaultPlannerInputs(),
+      pool: ['GGGYYY'],
+    })
+    const cleared = plannerReducer(
+      { ...state, poolDraft: 'GGG' },
+      { type: 'clearPool' },
+    )
+    expect(cleared.inputs.pool).toEqual([])
+    expect(cleared.poolDraft).toBe('')
+    expect(cleared.result).toBeNull()
+    expect(cleared.selectedOptionIndex).toBe(0)
+    expect(cleared.currentStepIndex).toBe(0)
+    expect(cleared.notice).toEqual({
+      tone: 'info',
+      message: 'Pool vaciado. Los resultados se han limpiado.',
+    })
+
+    const alreadyEmpty = plannerReducer(createInitialPlannerState(), {
+      type: 'clearPool',
+    })
+    expect(alreadyEmpty.notice?.message).toBe('El pool ya estaba vacío.')
+  })
+})
+
+describe('target, generations and modes', () => {
+  it('normalizes targets, supports presets and validates on demand', () => {
+    let state = plannerReducer(createInitialPlannerState(), {
+      type: 'setTarget',
+      value: ' gggyyy ',
+    })
+    expect(state.inputs.target).toBe('GGGYYY')
+    expect(state.targetError).toBeNull()
+
+    for (const preset of TARGET_PRESETS) {
+      state = plannerReducer(state, {
+        type: 'setTarget',
+        value: preset.value,
+      })
+      expect(state.inputs.target).toBe(preset.value)
+    }
+
+    state = plannerReducer(state, { type: 'setTarget', value: 'ggg' })
+    expect(state.inputs.target).toBe('GGG')
+    state = plannerReducer(state, { type: 'validateTarget' })
+    expect(state.targetError).toContain('6 letras')
+    state = plannerReducer(state, { type: 'setTarget', value: 'GGGYYY' })
+    expect(state.targetError).toBeNull()
+  })
+
+  it('clamps generations, reports adjustments and validates invalid input', () => {
+    let state = plannerReducer(createInitialPlannerState(), {
+      type: 'setGenerations',
+      value: 0,
+    })
+    expect(state.inputs.generations).toBe(1)
+    expect(state.generationsNotice).toBe('Ajustado a 1 (mínimo).')
+
+    state = plannerReducer(state, { type: 'setGenerations', value: 99 })
+    expect(state.inputs.generations).toBe(12)
+    expect(state.generationsNotice).toBe('Ajustado a 12 (máximo).')
+
+    state = plannerReducer(state, { type: 'setGenerations', value: '8' })
+    expect(state.inputs.generations).toBe(8)
+    expect(state.generationsNotice).toBeNull()
+
+    state = plannerReducer(state, { type: 'setGenerations', value: 'abc' })
+    expect(state.inputs.generations).toBe(8)
+    expect(state.generationsNotice).toContain('1 y 12')
+
+    const outOfRange = {
+      ...createInitialPlannerState(),
+      inputs: {
+        ...createDefaultPlannerInputs(),
+        generations: 99,
+      },
+    }
+    const clamped = plannerReducer(outOfRange, {
+      type: 'clampGenerations',
+    })
+    expect(clamped.inputs.generations).toBe(12)
+  })
+
+  it('invalidates results for matchMode and planter but not for plant', () => {
+    const state = stateWithResult()
+    const changedMode = plannerReducer(state, {
+      type: 'setMatchMode',
+      mode: 'any-order',
+    })
+    expect(changedMode.inputs.matchMode).toBe('any-order')
+    expect(changedMode.result).toBeNull()
+    expect(changedMode.notice?.message).toContain('Cambios sin calcular')
+
+    const changedPlanter = plannerReducer(state, {
+      type: 'setPlanter',
+      planter: 'Triangle',
+    })
+    expect(changedPlanter.inputs.planter).toBe('Triangle')
+    expect(changedPlanter.result).toBeNull()
+    expect(changedPlanter.notice?.message).toContain('Cambios sin calcular')
+
+    const changedPlant = plannerReducer(state, {
+      type: 'setPlant',
+      plant: 'Rose',
+    })
+    expect(changedPlant.inputs.plant).toBe('Rose')
+    expect(changedPlant.result).toBe(state.result)
+    expect(changedPlant.selectedOptionIndex).toBe(1)
+    expect(changedPlant.currentStepIndex).toBe(2)
+    expect(changedPlant.notice).toBe(state.notice)
+  })
+
+  it('does not invalidate when target, generations, mode or planter stay the same', () => {
+    const state = stateWithResult()
+    expect(
+      plannerReducer(state, {
+        type: 'setTarget',
+        value: state.inputs.target,
+      }).result,
+    ).toBe(state.result)
+    expect(
+      plannerReducer(state, {
+        type: 'setGenerations',
+        value: state.inputs.generations,
+      }).result,
+    ).toBe(state.result)
+    expect(
+      plannerReducer(state, {
+        type: 'setMatchMode',
+        mode: state.inputs.matchMode,
+      }).result,
+    ).toBe(state.result)
+    expect(
+      plannerReducer(state, {
+        type: 'setPlanter',
+        planter: state.inputs.planter,
+      }).result,
+    ).toBe(state.result)
+  })
+})
+
+describe('selection, calculation and hydration', () => {
+  it('selects options within bounds and resets the step', () => {
+    let state = stateWithResult()
+    state = plannerReducer(state, { type: 'selectOption', index: 0 })
+    expect(state.selectedOptionIndex).toBe(0)
+    expect(state.currentStepIndex).toBe(0)
+
+    state = plannerReducer(state, { type: 'selectOption', index: 99 })
+    expect(state.selectedOptionIndex).toBe(1)
+    expect(state.currentStepIndex).toBe(0)
+
+    state = plannerReducer(state, { type: 'selectOption', index: -5 })
+    expect(state.selectedOptionIndex).toBe(0)
+
+    const noResult = plannerReducer(createInitialPlannerState(), {
+      type: 'selectOption',
+      index: 2,
+    })
+    expect(noResult.selectedOptionIndex).toBe(0)
+    expect(noResult.currentStepIndex).toBe(0)
+  })
+
+  it('applies successful and failed calculation outcomes', () => {
+    const initial = createInitialPlannerState()
+    const successOutcome = calculatePlan({
+      ...createDefaultPlannerInputs(),
+      pool: ['YYYGGG'],
+      matchMode: 'any-order',
+    })
+    expect(successOutcome.ok).toBe(true)
+    const withResult = plannerReducer(initial, {
+      type: 'calculationCompleted',
+      outcome: successOutcome,
+    })
+    expect(withResult.result?.options.length).toBeGreaterThan(0)
+    expect(withResult.selectedOptionIndex).toBe(0)
+    expect(withResult.currentStepIndex).toBe(0)
+    expect(withResult.poolError).toBeNull()
+    expect(withResult.targetError).toBeNull()
+    expect(withResult.notice?.tone).toBe('success')
+
+    const failureOutcome = calculatePlan({
+      ...createDefaultPlannerInputs(),
+      pool: [],
+    })
+    const failed = plannerReducer(withResult, {
+      type: 'calculationCompleted',
+      outcome: failureOutcome,
+    })
+    expect(failed.result).toBeNull()
+    expect(failed.poolError).toContain('Añade al menos un gen')
+    expect(failed.notice?.tone).toBe('error')
+  })
+
+  it('hydrates persisted inputs and clears transient state', () => {
+    const persisted: PlannerInputs = {
+      pool: ['GGGYYY'],
+      target: 'GGYYYY',
+      generations: 9,
+      plant: 'Rose',
+      planter: 'Small',
+      matchMode: 'any-order',
+    }
+    const dirty: PlannerState = {
+      ...stateWithResult(),
+      poolDraft: 'GGG',
+      poolError: 'error',
+      targetError: 'error',
+      generationsNotice: 'aviso',
+    }
+    const hydrated = plannerReducer(dirty, {
+      type: 'hydrate',
+      inputs: persisted,
+    })
+    expect(hydrated.inputs).toEqual(persisted)
+    expect(hydrated.hydrated).toBe(true)
+    expect(hydrated.poolDraft).toBe('')
+    expect(hydrated.poolError).toBeNull()
+    expect(hydrated.targetError).toBeNull()
+    expect(hydrated.generationsNotice).toBeNull()
+    expect(hydrated.result).toBeNull()
+    expect(hydrated.selectedOptionIndex).toBe(0)
+    expect(hydrated.currentStepIndex).toBe(0)
+    expect(hydrated.notice).toBeNull()
+  })
+
+  it('dismisses notices', () => {
+    const state = stateWithResult()
+    const withNotice = {
+      ...state,
+      notice: { tone: 'info' as const, message: 'hola' },
+    }
+    expect(
+      plannerReducer(withNotice, { type: 'dismissNotice' }).notice,
+    ).toBeNull()
+  })
+})

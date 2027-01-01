@@ -1,0 +1,84 @@
+import type {
+  MatchMode,
+  PlanOption,
+  PlantKind,
+  PlanterKind,
+} from '../../../domain'
+
+export const DEFAULT_TARGET = 'GGGYYY'
+export const DEFAULT_GENERATIONS = 6
+export const DEFAULT_PLANT: PlantKind = 'Hemp'
+export const DEFAULT_PLANTER: PlanterKind = 'Large3x3'
+export const DEFAULT_MATCH_MODE: MatchMode = 'exact'
+
+export const GENERATIONS_MIN = 1
+export const GENERATIONS_MAX = 12
+export const GENERATIONS_STEP = 1
+
+export interface TargetPreset {
+  readonly value: string
+  readonly label: string
+  readonly description: string
+}
+
+export const TARGET_PRESETS: readonly TargetPreset[] = [
+  {
+    value: 'GGGYYY',
+    label: 'God clone',
+    description: 'Objetivo clásico: 3 G y 3 Y.',
+  },
+  {
+    value: 'GGYYYY',
+    label: 'Más cosecha',
+    description: 'Prioriza G y Y para producción.',
+  },
+  {
+    value: 'GGGGYY',
+    label: 'Más rápido',
+    description: 'Más G para acelerar el crecimiento.',
+  },
+]
+
+export interface PlannerInputs {
+  readonly pool: readonly string[]
+  readonly target: string
+  readonly generations: number
+  readonly plant: PlantKind
+  readonly planter: PlanterKind
+  readonly matchMode: MatchMode
+}
+
+export type PlannerNoticeTone = 'info' | 'success' | 'warn' | 'error'
+
+export interface PlannerNotice {
+  readonly tone: PlannerNoticeTone
+  readonly message: string
+}
+
+export interface PlannerResult {
+  readonly inputKey: string
+  readonly solverVersion: number
+  readonly options: readonly PlanOption[]
+  readonly matchMode: MatchMode
+  readonly target: string
+  readonly generations: number
+  readonly planter: PlanterKind
+  readonly poolSize: number
+}
+
+export interface PlannerState {
+  readonly inputs: PlannerInputs
+  readonly poolDraft: string
+  readonly poolError: string | null
+  readonly targetError: string | null
+  readonly generationsNotice: string | null
+  readonly result: PlannerResult | null
+  readonly selectedOptionIndex: number
+  readonly currentStepIndex: number
+  readonly notice: PlannerNotice | null
+  readonly hydrated: boolean
+}
+
+export interface PlannerActionBase {
+  readonly type: string
+}
