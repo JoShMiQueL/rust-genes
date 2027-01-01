@@ -27,6 +27,37 @@ ONNX, corpus, workers ni escáner funcional.
   requieren el runtime Node. No usar `bun --bun vite` como camino obligatorio;
   el build sigue siendo portable/static y apto para Cloudflare.
 
+## Flujo de PRs y CI
+
+La rama de integración es `rewrite/2027-tanstack`. Board `work` es la cola de
+tareas; lo normal es que cada tarea de implementación salga de una rama
+`task/<board-id>-slug` y un PR pequeño contra la integración (los commits
+directos quedan reservados para bootstrap/emergencias).
+
+- Workers siempre en contextos frescos: el implementador abre el PR y no
+  mergea; después el orquestador arranca un revisor fresco y de solo lectura
+  que solo recibe el PR. El revisor no modifica archivos, no hace
+  commit/push/merge y no aprueba en nombre del usuario; inspecciona con
+  `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr checkout` en su propio
+  worktree fresco y reporta approve/request-changes o comentarios.
+- Merge solo con CI verde, revisión fresca y decisión del usuario/orquestador.
+  Los merges son seriales: las demás ramas se rebasan y repiten checks; al
+  terminar se borran worktrees y ramas.
+- `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
+  `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
+  `bun run typecheck`, `bun test` y `bun run build`.
+- `.github/pull_request_template.md` recuerda incluir Board task, summary, test
+  plan, riesgo/rollback y notas para el revisor.
+- CodeRabbit puede añadirse como revisor externo adicional, pero su GitHub App
+  debe instalarla manualmente el owner en el navegador (no la instalan los
+  agentes). La decisión de activarlo debe valorar privacidad y coste.
+- Branch protection/rulesets: este repositorio es privado en GitHub Free y la
+  API devuelve HTTP 403, así que no se pueden activar de verdad salvo que el
+  repo pase a público o el plan lo soporte. El gating de merge es por tanto
+  solo de proceso (CI verde + revisión fresca comprobados por el
+  orquestador). Si el plan llega a soportarlo, la configuración recomendada y
+  el comando condicional están en `AGENTS.md`.
+
 ## Comandos
 
 ```bash
