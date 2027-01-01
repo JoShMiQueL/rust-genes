@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+language: en-US
+early_access: false
+enable_free_tier: true
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+    allow_author_approval: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
+  path_instructions:
+    - path: 'src/domain/**'
+      instructions: >-
+        Keep the domain layer pure: no DOM, localStorage, dates or global
+        randomness, and preserve the documented game rules in README.md and
+        the reference/blood-2026 oracle.
+    - path: 'src/**'
+      instructions: >-
+        Follow AGENTS.md conventions: strict TypeScript without enums, do not
+        add Tailwind/shadcn, OCR, ONNX or corpus without milestone agreement,
+        and keep changes small.

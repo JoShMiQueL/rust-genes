@@ -29,10 +29,28 @@ ONNX, corpus, workers ni escáner funcional.
 
 ## Flujo de PRs y CI
 
-La rama de integración es `rewrite/2027-tanstack`. Board `work` es la cola de
-tareas; lo normal es que cada tarea de implementación salga de una rama
-`task/<board-id>-slug` y un PR pequeño contra la integración (los commits
-directos quedan reservados para bootstrap/emergencias).
+### Modelo de ramas y política de merge
+
+- Ningún PR de tarea va directamente a `main` ni a `master`.
+- `rewrite/2027-tanstack` es la rama de integración temporal actual de la
+  reescritura. Board `work` es la cola de tareas; lo normal es que cada tarea
+  de implementación salga de una rama `task/<board-id>-slug` y un PR pequeño
+  contra esta integración (los commits directos quedan reservados para
+  bootstrap/emergencias).
+- `master` es solo histórica/de referencia: no recibe PRs de tarea ni se usa
+  como base del desarrollo activo.
+- `main` está reservada para una futura integración estable/pública; no hace
+  falta crearla todavía.
+- Cuando la reescritura se acepte, el PR/merge final desde la rama de
+  integración hacia `main` es un punto de control de release; la revisión
+  detallada ya se hizo de forma incremental en PRs pequeños. Después podrá
+  introducirse una rama permanente `develop`/integración si hace falta.
+- Los merges normales de PR usan merge commit salvo que el owner indique
+  explícitamente lo contrario (nada de squash/rebase por defecto).
+- Los merges siguen siendo seriales y requieren CI verde + revisión fresca +
+  decisión del owner/orquestador.
+
+### Procedimiento
 
 - Workers siempre en contextos frescos: el implementador abre el PR y no
   mergea; después el orquestador arranca un revisor fresco y de solo lectura
@@ -40,23 +58,40 @@ directos quedan reservados para bootstrap/emergencias).
   commit/push/merge y no aprueba en nombre del usuario; inspecciona con
   `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr checkout` en su propio
   worktree fresco y reporta approve/request-changes o comentarios.
-- Merge solo con CI verde, revisión fresca y decisión del usuario/orquestador.
-  Los merges son seriales: las demás ramas se rebasan y repiten checks; al
+- Los merges son seriales: las demás ramas se rebasan y repiten checks; al
   terminar se borran worktrees y ramas.
 - `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
   `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build`.
 - `.github/pull_request_template.md` recuerda incluir Board task, summary, test
-  plan, riesgo/rollback y notas para el revisor.
-- CodeRabbit puede añadirse como revisor externo adicional, pero su GitHub App
-  debe instalarla manualmente el owner en el navegador (no la instalan los
-  agentes). La decisión de activarlo debe valorar privacidad y coste.
-- Branch protection/rulesets: este repositorio es privado en GitHub Free y la
-  API devuelve HTTP 403, así que no se pueden activar de verdad salvo que el
-  repo pase a público o el plan lo soporte. El gating de merge es por tanto
-  solo de proceso (CI verde + revisión fresca comprobados por el
-  orquestador). Si el plan llega a soportarlo, la configuración recomendada y
-  el comando condicional están en `AGENTS.md`.
+  plan, riesgo/rollback y notas para el revisor (en inglés).
+- CodeRabbit está configurado como revisor externo adicional mediante
+  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
+  `chill`, sin auto-aprobación, sin aprobación del autor, sin early access,
+  `enable_free_tier: true` y `auto_pause_after_reviewed_commits: 0` para no
+  pausar las revisiones incrementales tras varios pushes). La GitHub App está
+  instalada y autorizada por el owner con `JoShMiQueL/rust-genes`
+  seleccionado; la integración funciona a nivel de webhook/bot.
+- Decisión del owner: usar CodeRabbit solo en su capacidad gratuita/open-source.
+  El uso de pago, los métodos de pago y la facturación son gestionados por el
+  owner; los agentes nunca deben habilitar uso de pago, pay-as-you-go, Deep
+  Scan, CodeRabbit Agent, suscripciones, asientos, compromisos, métodos de pago
+  ni facturación de CodeRabbit. Según el footer del bot y la
+  documentación pública actual, las revisiones de repos públicos/open-source
+  son gratuitas, pero no asumir que son ilimitadas: las revisiones gratuitas
+  pueden estar limitadas por límites de tasa o cupo según el plan y la
+  documentación vigente; verificar antes de asumir disponibilidad. Si las
+  revisiones automáticas de OSS se omiten, puede ser necesario pedir
+  manualmente `@coderabbitai review`. Sus comentarios son orientativos y no
+  sustituyen al revisor interno fresco ni aprueban PRs en nombre del owner.
+- Branch protection: está activa en `rewrite/2027-tanstack` tras aprobación del
+  owner (required status check `verify` con `strict: true`, required PR reviews
+  con 0 aprobaciones y `dismiss_stale_reviews: true`, `enforce_admins: false`,
+  force pushes y deletions deshabilitados). Los agentes no deben cambiar esa
+  configuración; cualquier cambio requiere decisión del owner. El gating de
+  merge sigue siendo además de proceso (CI verde + revisión fresca comprobados
+  por el orquestador + decisión del owner). Los detalles de la configuración
+  activa están en `AGENTS.md`.
 
 ## Comandos
 
