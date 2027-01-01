@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ComponentsRouteImport } from './routes/components'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as PlannerRouteImport } from './routes/planner'
 import { Route as ScannerRouteImport } from './routes/scanner'
@@ -17,6 +18,11 @@ import { Route as ScannerRouteImport } from './routes/scanner'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComponentsRoute = ComponentsRouteImport.update({
+  id: '/components',
+  path: '/components',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthRoute = HealthRouteImport.update({
@@ -37,12 +43,14 @@ const ScannerRoute = ScannerRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/components': typeof ComponentsRoute
   '/health': typeof HealthRoute
   '/planner': typeof PlannerRoute
   '/scanner': typeof ScannerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/components': typeof ComponentsRoute
   '/health': typeof HealthRoute
   '/planner': typeof PlannerRoute
   '/scanner': typeof ScannerRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/components': typeof ComponentsRoute
   '/health': typeof HealthRoute
   '/planner': typeof PlannerRoute
   '/scanner': typeof ScannerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/health' | '/planner' | '/scanner'
+  fullPaths: '/' | '/components' | '/health' | '/planner' | '/scanner'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health' | '/planner' | '/scanner'
-  id: '__root__' | '/' | '/health' | '/planner' | '/scanner'
+  to: '/' | '/components' | '/health' | '/planner' | '/scanner'
+  id: '__root__' | '/' | '/components' | '/health' | '/planner' | '/scanner'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ComponentsRoute: typeof ComponentsRoute
   HealthRoute: typeof HealthRoute
   PlannerRoute: typeof PlannerRoute
   ScannerRoute: typeof ScannerRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/components': {
+      id: '/components'
+      path: '/components'
+      fullPath: '/components'
+      preLoaderRoute: typeof ComponentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/health': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ComponentsRoute: ComponentsRoute,
   HealthRoute: HealthRoute,
   PlannerRoute: PlannerRoute,
   ScannerRoute: ScannerRoute,
