@@ -15,6 +15,8 @@ import {
   ScannerController,
   type ScannerControllerState,
 } from '../scanner-controller'
+import { ScannerOcrClient } from '../ocr/ocr-client'
+import type { OcrRecognitionResult } from '../ocr/protocol'
 import '../scanner.css'
 
 function phaseLabel(state: ScannerControllerState): string {
@@ -68,14 +70,34 @@ export function ScannerPage() {
     () => controller.getState(),
     () => controller.getState(),
   )
+  const ocrClient = useMemo(() => new ScannerOcrClient(), [])
+  const ocrState = useSyncExternalStore(
+    (listener) => ocrClient.subscribe(listener),
+    () => ocrClient.getState(),
+    () => ocrClient.getState(),
+  )
   const [debugVisible, setDebugVisible] = useState(true)
+  const [cropInput, setCropInput] = useState({
+    x: 0,
+    y: 0,
+    width: 320,
+    height: 96,
+  })
+  const [ocrResult, setOcrResult] = useState<OcrRecognitionResult | null>(null)
+  const [ocrActionError, setOcrActionError] = useState<string | null>(null)
   const previewRef = useRef<HTMLCanvasElement | null>(null)
+  const lifecycleRef = useRef(0)
 
   useEffect(() => {
+    lifecycleRef.current += 1
+    const generation = lifecycleRef.current
     return () => {
       void controller.stop()
+      queueMicrotask(() => {
+        if (lifecycleRef.current === generation) ocrClient.dispose()
+      })
     }
-  }, [controller])
+  }, [controller, ocrClient])
 
   useEffect(() => {
     const canvas = previewRef.current
@@ -94,6 +116,19 @@ export function ScannerPage() {
   const busy = state.phase === 'requesting-permission'
   const grid = state.structure?.grid ?? null
   const selectedCell = state.structure?.selectedCell ?? null
+  const manualCrop = {
+    x: Math.max(0, Math.floor(cropInput.x)),
+    y: Math.max(0, Math.floor(cropInput.y)),
+    width: Math.max(1, Math.floor(cropInput.width)),
+    height: Math.max(1, Math.floor(cropInput.height)),
+  }
+  const ocrProgressRatio =
+    ocrState.progress.totalBytes === 0
+      ? 0
+      : Math.min(
+          1,
+          ocrState.progress.loadedBytes / ocrState.progress.totalBytes,
+        )
 
   function startCapture() {
     void controller.start(new DisplayCaptureFrameSource({ frameRate: 8 }))
@@ -108,6 +143,50 @@ export function ScannerPage() {
     event.currentTarget.value = ''
     if (file === undefined) return
     void controller.start(new UploadedImageFrameSource(file))
+  }
+
+  function updateCrop(field: 'x' | 'y' | 'width' | 'height', value: number) {
+    setCropInput((current) => ({
+      ...current,
+      [field]: Number.isFinite(value) ? value : 0,
+    }))
+  }
+
+  function useCenterCrop() {
+    const frame = state.frame
+    if (frame === null) return
+    const width = Math.max(32, Math.min(640, Math.floor(frame.width * 0.5)))
+    const height = Math.max(32, Math.min(160, Math.floor(frame.height * 0.2)))
+    setCropInput({
+      x: Math.max(0, Math.floor((frame.width - width) / 2)),
+      y: Math.max(0, Math.floor((frame.height - height) / 2)),
+      width,
+      height,
+    })
+  }
+
+  function startOcrEngine() {
+    setOcrActionError(null)
+    void ocrClient.initialize().catch((error: unknown) => {
+      setOcrActionError(error instanceof Error ? error.message : String(error))
+    })
+  }
+
+  function runDiagnosticOcr() {
+    const frame = state.frame
+    if (frame === null) return
+    setOcrActionError(null)
+    void ocrClient
+      .recognize(frame, manualCrop)
+      .then((result) => {
+        setOcrResult(result)
+      })
+      .catch((error: unknown) => {
+        setOcrResult(null)
+        setOcrActionError(
+          error instanceof Error ? error.message : String(error),
+        )
+      })
   }
 
   return (
@@ -285,6 +364,13 @@ export function ScannerPage() {
                         ))}
                       </>
                     )}
+                    <rect
+                      x={manualCrop.x}
+                      y={manualCrop.y}
+                      width={manualCrop.width}
+                      height={manualCrop.height}
+                      className="scanner-overlay-crop"
+                    />
                     {selectedCell === null ? null : (
                       <rect
                         x={selectedCell.bounds.x}
@@ -301,6 +387,194 @@ export function ScannerPage() {
           </div>
         </section>
       </div>
+
+      <section
+        className="scanner-panel scanner-ocr-panel"
+        aria-labelledby="scanner-ocr-title"
+      >
+        <div className="scanner-panel__heading">
+          <div>
+            <h2 id="scanner-ocr-title">OCR engine diagnostics</h2>
+            <p>
+              Experimental PP-OCRv6 tiny engine harness. Model inference is
+              local-only in a Web Worker; frames and OCR results are never
+              uploaded or persisted.
+            </p>
+          </div>
+          <span
+            className={`scanner-status scanner-status--ocr-${ocrState.phase}`}
+          >
+            {ocrState.phase === 'ready'
+              ? `Ready · ${ocrState.backend ?? 'unknown'}`
+              : ocrState.phase}
+          </span>
+        </div>
+
+        <div className="scanner-ocr-actions">
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={startOcrEngine}
+            disabled={
+              ocrState.phase === 'loading' ||
+              ocrState.phase === 'ready' ||
+              ocrState.phase === 'disposed'
+            }
+          >
+            {ocrState.phase === 'error'
+              ? 'Retry OCR engine'
+              : 'Load OCR engine'}
+          </button>
+          <button
+            type="button"
+            className="button button--subtle"
+            onClick={() => ocrClient.cancelRecognition()}
+            disabled={!ocrState.recognizing}
+          >
+            Cancel OCR
+          </button>
+          <span className="scanner-ocr-privacy">
+            6.3 MB of bundled Apache-2.0 model artifacts are checksum-verified
+            before inference.
+          </span>
+        </div>
+
+        {ocrState.phase === 'loading' || ocrState.progress.loadedBytes > 0 ? (
+          <div className="scanner-ocr-progress">
+            <progress value={ocrProgressRatio} max={1}>
+              {Math.round(ocrProgressRatio * 100)}%
+            </progress>
+            <span>
+              {ocrState.progress.message} {Math.round(ocrProgressRatio * 100)}%
+            </span>
+          </div>
+        ) : null}
+
+        {ocrState.error !== null || ocrActionError !== null ? (
+          <div
+            className="status-banner status-banner--warn scanner-banner"
+            role="alert"
+          >
+            <span className="status-dot" />
+            <div>
+              <strong>{ocrActionError ?? ocrState.error}</strong>
+              <p>Use Retry OCR engine to reload the local model artifacts.</p>
+            </div>
+          </div>
+        ) : null}
+
+        <fieldset className="scanner-crop-controls">
+          <legend>Manual diagnostic crop in source pixels</legend>
+          <label>
+            X
+            <input
+              type="number"
+              min={0}
+              value={cropInput.x}
+              onChange={(event) =>
+                updateCrop('x', event.currentTarget.valueAsNumber)
+              }
+            />
+          </label>
+          <label>
+            Y
+            <input
+              type="number"
+              min={0}
+              value={cropInput.y}
+              onChange={(event) =>
+                updateCrop('y', event.currentTarget.valueAsNumber)
+              }
+            />
+          </label>
+          <label>
+            Width
+            <input
+              type="number"
+              min={1}
+              value={cropInput.width}
+              onChange={(event) =>
+                updateCrop('width', event.currentTarget.valueAsNumber)
+              }
+            />
+          </label>
+          <label>
+            Height
+            <input
+              type="number"
+              min={1}
+              value={cropInput.height}
+              onChange={(event) =>
+                updateCrop('height', event.currentTarget.valueAsNumber)
+              }
+            />
+          </label>
+        </fieldset>
+
+        <div className="scanner-ocr-actions">
+          <button
+            type="button"
+            className="button button--subtle"
+            onClick={useCenterCrop}
+            disabled={state.frame === null}
+          >
+            Use central crop
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={runDiagnosticOcr}
+            disabled={
+              state.frame === null ||
+              ocrState.phase !== 'ready' ||
+              ocrState.recognizing
+            }
+          >
+            {ocrState.recognizing ? 'Running OCR…' : 'Run diagnostic OCR'}
+          </button>
+        </div>
+
+        {ocrResult === null ? (
+          <p className="scanner-empty-inline">
+            No diagnostic OCR result yet. This harness does not locate gene
+            bands, parse genes, deduplicate scans, or feed the planner.
+          </p>
+        ) : (
+          <div className="scanner-ocr-result">
+            <h3>Raw OCR output</h3>
+            <p className="scanner-ocr-text">
+              {ocrResult.text.length === 0
+                ? 'No text detected.'
+                : ocrResult.text}
+            </p>
+            <dl className="scanner-metrics scanner-metrics--ocr">
+              <div>
+                <dt>Backend</dt>
+                <dd>{ocrResult.backend}</dd>
+              </div>
+              <div>
+                <dt>Regions</dt>
+                <dd>{ocrResult.regions.length}</dd>
+              </div>
+              <div>
+                <dt>Confidence</dt>
+                <dd>{percent(ocrResult.confidence)}</dd>
+              </div>
+              <div>
+                <dt>Total time</dt>
+                <dd>{ocrResult.timings.totalMs.toFixed(1)} ms</dd>
+              </div>
+            </dl>
+            <details className="scanner-raw">
+              <summary>Raw OCR regions and timings</summary>
+              <pre>{JSON.stringify(ocrResult, null, 2)}</pre>
+            </details>
+          </div>
+        )}
+        <div className="scanner-live" aria-live="polite" aria-atomic="true">
+          {ocrState.error ?? ocrState.progress.message}
+        </div>
+      </section>
 
       <section className="scanner-panel" aria-labelledby="scanner-debug-title">
         <div className="scanner-panel__heading">

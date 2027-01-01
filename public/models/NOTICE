@@ -1,0 +1,13 @@
+Rust Genes PP-OCRv6 tiny OCR artifacts
+
+This directory redistributes ONNX inference artifacts derived from the official
+PaddlePaddle PP-OCRv6 tiny detection and recognition models, together with the
+recognition dictionary extracted from the official recognition inference
+configuration.
+
+Copyright PaddlePaddle authors and contributors.
+Licensed under the Apache License, Version 2.0. A copy of the license is
+included in APACHE-2.0.txt.
+
+See ppocrv6-tiny-manifest.json for exact upstream repositories, revisions,
+byte sizes, SHA-256 checksums, and provenance notes.
