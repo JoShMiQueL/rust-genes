@@ -89,29 +89,43 @@ Guía breve para agentes que trabajen en este repositorio (rama
 - CI (`.github/workflows/ci.yml`) ejecuta `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build` en cada PR/push a
   `rewrite/2027-tanstack`.
-- CodeRabbit está configurado/preparado como revisor externo adicional
-  mediante `.coderabbit.yaml` (revisión automática e incremental en inglés,
-  perfil `chill`, sin auto-aprobación, sin aprobación del autor y sin early
-  access), pero **todavía no está activo**: falta que el owner instale y
-  autorice manualmente la GitHub App en el navegador, seleccionando
-  `JoShMiQueL/rust-genes`. Los agentes nunca deben instalarla, autorizarla ni
-  simular consentimiento. Según la documentación pública actual, tiene plan
-  individual para cuenta personal con créditos mensuales y soporta repos
-  privados; la decisión de activarlo debe valorar privacidad y coste (no asumir
-  precios sin verificarlos).
-- Branch protection/rulesets para `rewrite/2027-tanstack`: este repositorio es
-  **privado en GitHub Free**, y la API de branch protection/rulesets devuelve
-  actualmente **HTTP 403**; por tanto no se puede activar de verdad salvo que
-  el repo pase a público o el plan lo soporte. Mientras tanto, el gating de
-  merge es solo de proceso: el orquestador comprueba CI verde + revisión fresca
-  antes de mergear. Si en el futuro el plan lo permite, la configuración
-  recomendada (aplicar manualmente tras el merge del bootstrap) es: exigir PR
-  antes de push, exigir el check del job `verify`, bloquear force-push y
-  deletion si está disponible, y no exigir aprobaciones externas mientras no
-  exista un bot revisor independiente (el mismo usuario no puede aprobar sus
-  propios PR). No aplicar `enforce_admins` inicialmente.
-  - Comando exacto **solo condicional** (no ejecutar mientras el repo siga
-    privado en GitHub Free o la API devuelva 403; revisar antes de aplicar):
+- CodeRabbit está configurado como revisor externo adicional mediante
+  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
+  `chill`, sin auto-aprobación, sin aprobación del autor, sin early access y
+  con `enable_free_tier: true`). La GitHub App ya está instalada y autorizada
+  por el owner con `JoShMiQueL/rust-genes` seleccionado; la integración
+  funciona al menos a nivel de webhook/bot (se publicó un comentario manual
+  `@coderabbitai review` en el PR #2 y CodeRabbit lo reconoció e inició la
+  revisión). `.coderabbit.yaml` todavía no está mergeado en la rama de
+  integración porque forma parte del PR #2.
+- Decisión del owner: usar CodeRabbit solo en su capacidad gratuita/open-source.
+  No habilitar uso de pago, pay-as-you-go, Deep Scan, CodeRabbit Agent,
+  suscripciones, asientos, compromisos ni métodos de pago; no hay uso de pago
+  activado ni métodos de pago registrados. Los agentes nunca deben habilitar
+  productos de pago ni facturación de CodeRabbit. Según la documentación
+  pública actual, los repositorios públicos/open-source tienen revisiones de
+  código gratuitas ilimitadas y los créditos/límites aplican a repositorios
+  privados; esto depende de la documentación vigente y no es una garantía
+  permanente (verificar antes de asumirlo).
+- CodeRabbit es un revisor externo adicional y nunca sustituye al revisor
+  interno fresco; sus comentarios son orientativos y no aprueban PRs en nombre
+  del owner. El merge sigue requiriendo CI verde + revisión fresca interna +
+  decisión del owner/orquestador.
+- Branch protection/rulesets para `rewrite/2027-tanstack`: el repositorio
+  `JoShMiQueL/rust-genes` es ahora **público**, así que branch protection y
+  rulesets pueden estar disponibles en GitHub Free (la API ya no devuelve
+  necesariamente HTTP 403 por visibilidad). No aplicar branch protection
+  todavía: puede evaluarse y aplicarse deliberadamente después de mergear el
+  estado del PR #2/bootstrap. Mientras tanto, el gating de merge sigue siendo
+  de proceso: el orquestador comprueba CI verde + revisión fresca antes de
+  mergear. La configuración recomendada (aplicar manualmente cuando se decida)
+  es: exigir PR antes de push, exigir el check del job `verify`, bloquear
+  force-push y deletion si está disponible, y no exigir aprobaciones externas
+  mientras no exista un bot revisor independiente (el mismo usuario no puede
+  aprobar sus propios PR; CodeRabbit no cuenta como aprobación). No aplicar
+  `enforce_admins` inicialmente.
+  - Comando exacto **solo condicional** (no ejecutar todavía; revisar el plan y
+    el estado del repo antes de aplicarlo):
 
     ```bash
     gh api --method PUT repos/JoShMiQueL/rust-genes/branches/rewrite%2F2027-tanstack/protection \

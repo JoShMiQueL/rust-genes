@@ -65,19 +65,32 @@ ONNX, corpus, workers ni escáner funcional.
   `bun run typecheck`, `bun test` y `bun run build`.
 - `.github/pull_request_template.md` recuerda incluir Board task, summary, test
   plan, riesgo/rollback y notas para el revisor (en inglés).
-- CodeRabbit está configurado/preparado como revisor externo adicional
-  mediante `.coderabbit.yaml` (revisión automática e incremental en inglés,
-  perfil `chill`, sin auto-aprobación, sin aprobación del autor y sin early
-  access), pero **todavía no está activo**: falta que el owner instale y
-  autorice manualmente la GitHub App en el navegador, seleccionando
-  `JoShMiQueL/rust-genes`. Los agentes nunca la instalan, autorizan ni simulan
-  consentimiento. La decisión de activarlo debe valorar privacidad y coste.
-- Branch protection/rulesets: este repositorio es privado en GitHub Free y la
-  API devuelve HTTP 403, así que no se pueden activar de verdad salvo que el
-  repo pase a público o el plan lo soporte. El gating de merge es por tanto
-  solo de proceso (CI verde + revisión fresca comprobados por el
-  orquestador). Si el plan llega a soportarlo, la configuración recomendada y
-  el comando condicional están en `AGENTS.md`.
+- CodeRabbit está configurado como revisor externo adicional mediante
+  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
+  `chill`, sin auto-aprobación, sin aprobación del autor, sin early access y
+  con `enable_free_tier: true`). La GitHub App ya está instalada y autorizada
+  por el owner con `JoShMiQueL/rust-genes` seleccionado; la integración
+  funciona al menos a nivel de webhook/bot (comentario manual
+  `@coderabbitai review` en el PR #2 reconocido por CodeRabbit). El archivo
+  `.coderabbit.yaml` todavía no está en la rama de integración porque forma
+  parte del PR #2.
+- Decisión del owner: usar CodeRabbit solo en su capacidad gratuita/open-source;
+  no habilitar uso de pago, pay-as-you-go, Deep Scan, CodeRabbit Agent,
+  suscripciones, asientos, compromisos ni métodos de pago (no hay uso de pago
+  activado ni métodos de pago registrados). Los agentes nunca deben habilitar
+  productos de pago ni facturación de CodeRabbit. Según la documentación
+  pública actual, los repos públicos/open-source tienen revisiones gratuitas
+  ilimitadas y los créditos/límites aplican a repos privados; es dependiente
+  de la documentación vigente, no una garantía permanente. Sus comentarios son
+  orientativos y no sustituyen al revisor interno fresco ni aprueban PRs en
+  nombre del owner.
+- Branch protection/rulesets: el repositorio es ahora público, así que pueden
+  estar disponibles en GitHub Free y la API ya no devuelve necesariamente 403
+  por visibilidad. No se aplican todavía; pueden evaluarse y aplicarse
+  deliberadamente después de mergear el estado del PR #2/bootstrap. Hasta
+  entonces el gating de merge sigue siendo de proceso (CI verde + revisión
+  fresca comprobados por el orquestador). La configuración recomendada y el
+  comando condicional están en `AGENTS.md`.
 
 ## Comandos
 
