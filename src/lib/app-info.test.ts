@@ -59,7 +59,7 @@ describe('describeScaffoldHealth', () => {
       new Date('2027-01-01T10:30:00.000Z'),
     )
     expect(health.alive).toBe(true)
-    expect(health.label).toBe('Scaffold alive')
+    expect(health.label).toBe('App alive')
     expect(health.summary).toContain('0.1.0')
     expect(health.summary).toContain('production')
     expect(health.buildAge).toBe('30 min ago')
@@ -72,7 +72,7 @@ describe('describeScaffoldHealth', () => {
       new Date('2027-01-01T10:00:00.000Z'),
     )
     expect(health.alive).toBe(false)
-    expect(health.label).toBe('Scaffold has issues')
+    expect(health.label).toBe('App has issues')
     expect(health.issues).toHaveLength(3)
     expect(health.buildAge).toBe('unknown')
   })

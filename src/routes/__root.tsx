@@ -69,7 +69,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
           </header>
           <main className="site-main">{children}</main>
           <footer className="site-footer">
-            <p>Rust Genes · 2027 rewrite · M1 scaffold</p>
+            <p>Rust Genes · 2027 rewrite</p>
           </footer>
         </div>
         <Scripts />

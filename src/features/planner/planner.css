@@ -564,7 +564,45 @@
   color: var(--ok);
 }
 
+.planner-viability--reachable .planner-viability__headline {
+  color: var(--accent);
+}
+
 .planner-viability--unreachable .planner-viability__headline {
+  color: var(--warn);
+}
+
+.planner-viability__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.planner-viability__status {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.planner-viability__status--achieved {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.planner-viability__status--reachable {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.planner-viability__status--unreachable {
+  background: var(--warn-soft);
   color: var(--warn);
 }
 
@@ -595,8 +633,13 @@
   font-size: 0.9rem;
 }
 
+.planner-temporal__table-scroll {
+  overflow-x: auto;
+}
+
 .planner-temporal__steps {
   width: 100%;
+  min-width: 34rem;
   border-collapse: collapse;
   font-size: 0.85rem;
 }

@@ -120,7 +120,7 @@ export function OptionsPanel({
                   </span>
                   <span className="planner-option__score">
                     {option.matched}/6
-                    {option.mode === 'any-order' ? ' letters' : ''}
+                    {option.mode === 'any-order' ? ' letters' : ' slots'}
                   </span>
                 </span>
                 <span className="planner-option__genome">

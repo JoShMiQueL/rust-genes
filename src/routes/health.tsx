@@ -15,7 +15,7 @@ function HealthPage() {
   return (
     <section className="page">
       <p className="eyebrow">Diagnostics</p>
-      <h1>Scaffold health</h1>
+      <h1>App health</h1>
       <p className="lead">
         Health and development route to confirm that the application starts and
         that build metadata reaches the client.

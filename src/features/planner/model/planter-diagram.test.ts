@@ -183,4 +183,29 @@ describe('buildPlanterDiagram with a step detail', () => {
     expect(donorCells.every((cell) => !cell.used)).toBe(true)
     expect(diagram.summary).toContain('no donors')
   })
+
+  test('the accessible summary carries the exact planting instructions', () => {
+    // The visual grid is aria-hidden, so the summary alone must tell
+    // assistive-technology users what to plant and where.
+    const step = detail(['GGGGGG', 'YYYYYY'])
+    const diagram = buildPlanterDiagram('Large3x3', step)
+    expect(diagram.summary).toContain('Centre: plant HHHHHH.')
+    expect(diagram.summary).toContain('Donor 1: plant GGGGGG.')
+    expect(diagram.summary).toContain('Donor 2: plant YYYYYY.')
+  })
+
+  test('the summary explains junk centres without a parent genome', () => {
+    const option = makeOption(['GGGGGG'])
+    const firstStep = option.steps[0]
+    if (!firstStep) throw new Error('missing step')
+    const junkOption: PlanOption = {
+      ...option,
+      steps: [{ ...firstStep, centreIsJunk: true }],
+    }
+    const step = buildStepDetail(junkOption, 0)
+    if (!step) throw new Error('missing step detail')
+    const diagram = buildPlanterDiagram('Small', step)
+    expect(diagram.summary).toContain('junk seed')
+    expect(diagram.summary).toContain('Donor 1: plant GGGGGG.')
+  })
 })

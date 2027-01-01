@@ -14,7 +14,7 @@ function ScannerPage() {
       <h1>Scanner</h1>
       <p className="lead">
         The inventory and gene scanner will live here. No OCR, ONNX, or screen
-        capture in this milestone.
+        capture yet.
       </p>
       <div className="card placeholder-card">
         <h2>Coming soon</h2>

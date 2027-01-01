@@ -65,10 +65,10 @@ export function describeScaffoldHealth(
   const alive = issues.length === 0
   return {
     alive,
-    label: alive ? 'Scaffold alive' : 'Scaffold has issues',
+    label: alive ? 'App alive' : 'App has issues',
     summary: alive
       ? `Rust Genes ${version} responds in ${environment} environment.`
-      : 'The scaffold started, but valid build metadata is missing.',
+      : 'The app started, but valid build metadata is missing.',
     buildAge: formatBuildAge(metadata.buildTime, now),
     issues,
   }

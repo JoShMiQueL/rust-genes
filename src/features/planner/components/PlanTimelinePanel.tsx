@@ -79,8 +79,9 @@ export function PlanTimelinePanel({
     >
       <h3 id="planner-timeline-title">Generation timeline</h3>
       <p className="planner-hint">
-        Use the arrow keys (or Home/End) while the timeline has focus to move
-        between generations, or select a step directly.
+        Each generation is a button you can focus and activate directly. You can
+        also focus the timeline strip itself and use the arrow keys (or
+        Home/End) to move between generations.
       </p>
 
       {/* Keyboard interaction lives on the timeline strip as a whole; each
@@ -126,7 +127,13 @@ export function PlanTimelinePanel({
       </div>
 
       {detail && (
-        <div className="planner-step-detail" aria-live="polite">
+        <div className="planner-step-detail">
+          {/* Compact live region: announces only the step position instead of
+              the whole detail block, which would be verbose on every move. */}
+          <p className="planner-sr-only" role="status" aria-live="polite">
+            Generation {detail.generation} of {detail.stepCount}: result{' '}
+            {detail.result}, matched {detail.matchedLabel}.
+          </p>
           <h4>
             Generation {detail.generation} of {detail.stepCount}
           </h4>
