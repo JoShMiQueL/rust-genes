@@ -17,7 +17,9 @@
     "lint": "bun lint --no-script --type-aware",
     "lint:fix": "bun lint --no-script --type-aware --fix",
     "format": "bun fmt --check",
-    "format:write": "bun fmt"
+    "format:write": "bun fmt",
+    "corpus:scanner": "bun src/features/scanner/corpus/cli.ts",
+    "corpus:scanner:ocr": "bun src/features/scanner/corpus/cli.ts --ocr"
   },
   "dependencies": {
     "@tanstack/react-router": "1.172.1",
@@ -30,9 +32,11 @@
     "@tailwindcss/vite": "4.3.5",
     "@types/bun": "1.5.0",
     "@types/node": "26.6.12",
+    "@types/pngjs": "6.0.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "pngjs": "7.0.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.6"

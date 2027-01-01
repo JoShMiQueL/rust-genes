@@ -483,6 +483,120 @@ function measureLineContinuity(
   }
 }
 
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)] ?? 0
+}
+
+function extendVerticalLatticeEdges(
+  frame: PixelFrame,
+  profile: Float32Array,
+  fit: LatticeFit,
+  start: number,
+  end: number,
+  maximumLines: number,
+  acrossStart: number,
+  acrossEnd: number,
+): LatticeFit {
+  const peaks = rawPeaks(profile).filter(
+    (peak) => peak.position >= start && peak.position <= end,
+  )
+  const positions = [...fit.positions]
+  let pitch = fit.pitch
+  const strengths = positions
+    .map((position) => {
+      let bestStrength = 0
+      for (const peak of peaks) {
+        if (Math.abs(peak.position - position) <= Math.max(3, pitch * 0.08)) {
+          bestStrength = Math.max(bestStrength, peak.strength)
+        }
+      }
+      return bestStrength
+    })
+    .filter((strength) => strength > 0)
+  const minimumStrength = Math.max(3, median(strengths) * 0.3)
+  let changed = false
+
+  for (const direction of [-1, 1] as const) {
+    while (positions.length < maximumLines) {
+      const edge =
+        direction === -1 ? positions[0] : positions[positions.length - 1]
+      if (edge === undefined) break
+      const expected = edge + direction * pitch
+      if (expected < start || expected > end) break
+      const tolerance = Math.max(3, pitch * 0.08)
+      let best: ProfilePeak | null = null
+      for (const peak of peaks) {
+        const error = Math.abs(peak.position - expected)
+        if (error > tolerance) continue
+        if (
+          positions.some(
+            (position) => Math.abs(position - peak.position) < pitch * 0.35,
+          )
+        ) {
+          continue
+        }
+        if (
+          best === null ||
+          peak.strength > best.strength ||
+          (peak.strength === best.strength &&
+            error < Math.abs(best.position - expected))
+        ) {
+          best = peak
+        }
+      }
+      if (best === null || best.strength < minimumStrength) break
+      const continuity = measureLineContinuity(
+        frame,
+        'x',
+        [best.position],
+        acrossStart,
+        acrossEnd,
+      )
+      if (continuity.longest < Math.max(8, pitch * 0.45)) break
+      if (direction === -1) positions.unshift(best.position)
+      else positions.push(best.position)
+      changed = true
+      const spacings: number[] = []
+      for (let index = 1; index < positions.length; index += 1) {
+        const current = positions[index]
+        const previous = positions[index - 1]
+        if (current !== undefined && previous !== undefined) {
+          spacings.push(current - previous)
+        }
+      }
+      if (spacings.length > 0) {
+        pitch =
+          spacings.reduce((total, value) => total + value, 0) / spacings.length
+      }
+    }
+  }
+
+  if (!changed) return fit
+  const finalSpacings: number[] = []
+  for (let index = 1; index < positions.length; index += 1) {
+    const current = positions[index]
+    const previous = positions[index - 1]
+    if (current !== undefined && previous !== undefined) {
+      finalSpacings.push(current - previous)
+    }
+  }
+  const meanError =
+    finalSpacings.length === 0
+      ? fit.meanError
+      : finalSpacings.reduce(
+          (total, value) => total + Math.abs(value - pitch),
+          0,
+        ) / finalSpacings.length
+  return {
+    positions,
+    pitch,
+    score: fit.score,
+    meanError,
+    rightmost: positions[positions.length - 1] ?? fit.rightmost,
+  }
+}
+
 // Per-scanline support for the detected vertical lines: high inside the
 // grid's row band, low in the header, separators and below the grid. Rows are
 // derived from the strongest contiguous support run rather than by chaining
@@ -518,8 +632,15 @@ function rowSupportProfile(
           0,
           Math.min(60, Math.min(valleyBefore, valleyAfter) - center),
         )
+        const ridge = Math.max(
+          0,
+          Math.min(60, center - Math.max(valleyBefore, valleyAfter)),
+        )
         if (!sampleBlue(frame, xx, y)) {
-          best = Math.max(best, Math.min(90, Math.abs(after - before)) + valley)
+          best = Math.max(
+            best,
+            Math.min(90, Math.abs(after - before)) + Math.max(valley, ridge),
+          )
         }
       }
       sum += Math.min(70, best)
@@ -629,22 +750,38 @@ export function detectChestGrid(
   if (vertical === null) {
     return null
   }
+  const extendedVertical =
+    anchor === undefined
+      ? vertical
+      : extendVerticalLatticeEdges(
+          frame,
+          verticalProfile,
+          vertical,
+          x0,
+          x1,
+          maximumCols + 1,
+          verticalScanY0,
+          verticalScanY1,
+        )
   const verticalContinuity = measureLineContinuity(
     frame,
     'x',
-    vertical.positions,
+    extendedVertical.positions,
     verticalScanY0,
     verticalScanY1,
   )
-  if (verticalContinuity.longest < Math.max(10, vertical.pitch * 0.65)) {
+  if (
+    verticalContinuity.longest < Math.max(10, extendedVertical.pitch * 0.65)
+  ) {
     return null
   }
 
-  const firstX = vertical.positions[0]
-  const lastX = vertical.positions[vertical.positions.length - 1]
+  const firstX = extendedVertical.positions[0]
+  const lastX =
+    extendedVertical.positions[extendedVertical.positions.length - 1]
   if (firstX === undefined || lastX === undefined) return null
 
-  const support = rowSupportProfile(frame, vertical.positions, y0, y1)
+  const support = rowSupportProfile(frame, extendedVertical.positions, y0, y1)
   let maxSupport = 0
   for (let y = y0; y < y1; y += 1) {
     maxSupport = Math.max(maxSupport, support[y] ?? 0)
@@ -652,8 +789,8 @@ export function detectChestGrid(
   if (maxSupport <= 0) {
     return null
   }
-  const pitch = vertical.pitch
-  const supportThreshold = maxSupport * 0.2
+  const pitch = extendedVertical.pitch
+  const supportThreshold = maxSupport * 0.5
   const runs: [number, number][] = []
   let open: [number, number] | null = null
   for (let y = y0; y <= y1; y += 1) {
@@ -704,6 +841,18 @@ export function detectChestGrid(
     firstX + 2,
     lastX - 1,
   )
+  const horizontalPitches: number[] = []
+  for (
+    let candidate = Math.max(
+      minimumPitch,
+      Math.floor(extendedVertical.pitch * 0.85),
+    );
+    candidate <=
+    Math.min(maximumPitch, Math.ceil(extendedVertical.pitch * 1.15));
+    candidate += 1
+  ) {
+    horizontalPitches.push(candidate)
+  }
   const fittedHorizontal = fitLattice(
     horizontalProfile,
     bandY0,
@@ -712,6 +861,7 @@ export function detectChestGrid(
     maximumPitch,
     minimumRows + 1,
     maximumRows + 1,
+    horizontalPitches,
   )
   // Horizontal lines must be measured evidence. Synthesizing evenly spaced
   // positions from the vertical support run would manufacture row identity
@@ -737,7 +887,7 @@ export function detectChestGrid(
     return null
   }
 
-  const cols = vertical.positions.length - 1
+  const cols = extendedVertical.positions.length - 1
   if (
     rows < minimumRows ||
     rows > maximumRows ||
@@ -747,11 +897,11 @@ export function detectChestGrid(
     return null
   }
 
-  const pitchRatio = vertical.pitch / horizontal.pitch
+  const pitchRatio = extendedVertical.pitch / horizontal.pitch
   if (pitchRatio < 0.55 || pitchRatio > 1.8) {
     return null
   }
-  const bounds = linesBounds(vertical.positions, horizontal.positions)
+  const bounds = linesBounds(extendedVertical.positions, horizontal.positions)
   if (bounds === null) return null
   const width = bounds.x1 - bounds.x0
   const height = bounds.y1 - bounds.y0
@@ -759,7 +909,8 @@ export function detectChestGrid(
     return null
   }
 
-  const verticalError = Math.max(0, vertical.meanError - 1.5) / vertical.pitch
+  const verticalError =
+    Math.max(0, extendedVertical.meanError - 1.5) / extendedVertical.pitch
   const horizontalError =
     Math.max(0, horizontal.meanError - 1.5) / horizontal.pitch
   const confidence = Math.max(
@@ -770,7 +921,7 @@ export function detectChestGrid(
         Math.min(
           1,
           Math.min(
-            verticalContinuity.longest / Math.max(1, vertical.pitch),
+            verticalContinuity.longest / Math.max(1, extendedVertical.pitch),
             horizontalContinuity.longest / Math.max(1, horizontal.pitch),
           ) / 0.8,
         ),
@@ -782,7 +933,7 @@ export function detectChestGrid(
     rows,
     cols,
     format: `${rows}x${cols}`,
-    xLines: vertical.positions.map((position) => Math.round(position)),
+    xLines: extendedVertical.positions.map((position) => Math.round(position)),
     yLines: horizontal.positions.map((position) => Math.round(position)),
     bounds: {
       x0: Math.round(bounds.x0),
@@ -790,7 +941,7 @@ export function detectChestGrid(
       y0: Math.round(bounds.y0),
       y1: Math.round(bounds.y1),
     },
-    pitchX: vertical.pitch,
+    pitchX: extendedVertical.pitch,
     pitchY: horizontal.pitch,
     confidence,
   }
