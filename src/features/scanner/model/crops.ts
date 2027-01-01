@@ -22,7 +22,7 @@ export const GENE_BAND_REFERENCE_CROP = {
 // (PP-OCR reads roughly 10 px+ glyphs comfortably). The pump crops first and
 // upscales by this factor, mirroring the oracle's 2-3x behavior.
 export const GENE_BAND_OCR_SCALE = 3
-export const QUANTITY_OCR_SCALE = 3
+export const QUANTITY_OCR_SCALE = 5
 
 export function locateGeneBandCrop(
   frameWidth: number,

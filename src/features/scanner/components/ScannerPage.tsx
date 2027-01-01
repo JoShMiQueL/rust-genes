@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -61,33 +60,67 @@ function debugSnapshot(state: ScannerControllerState): string {
   return JSON.stringify(snapshot, null, 2)
 }
 
+interface ScannerInstances {
+  readonly controller: ScannerController
+  readonly ocrClient: ScannerOcrClient
+  readonly audio: ScanAudioFeedback
+  readonly session: ScanSession
+}
+
+// Instances are owned by the mount effect, not useMemo, on purpose: react
+// fast-refresh re-runs effects on hot updates but preserves memoized values,
+// which left a disposed session/controller wired to the UI. Owning creation
+// and disposal in the same effect keeps them consistent through HMR remounts
+// and real unmounts alike.
 export function ScannerPage() {
-  const controller = useMemo(
-    () => new ScannerController({ cadenceMs: 125 }),
-    [],
+  const [instances, setInstances] = useState<ScannerInstances | null>(null)
+
+  useEffect(() => {
+    const controller = new ScannerController({ cadenceMs: 125 })
+    const ocrClient = new ScannerOcrClient()
+    const audio = new ScanAudioFeedback()
+    const session = new ScanSession({
+      ocr: ocrClient,
+      onEvent: (event) => {
+        if (event.type === 'accepted') audio.playAccepted()
+        else audio.playDuplicate()
+      },
+    })
+    setInstances({ controller, ocrClient, audio, session })
+    return () => {
+      void controller.stop()
+      session.dispose()
+      audio.dispose()
+      ocrClient.dispose()
+    }
+  }, [])
+
+  if (instances === null) return null
+  return (
+    <ScannerView
+      controller={instances.controller}
+      ocrClient={instances.ocrClient}
+      audio={instances.audio}
+      session={instances.session}
+    />
   )
+}
+
+function ScannerView({
+  controller,
+  ocrClient,
+  audio,
+  session,
+}: ScannerInstances) {
   const state = useSyncExternalStore(
     (listener) => controller.subscribe(listener),
     () => controller.getState(),
     () => controller.getState(),
   )
-  const ocrClient = useMemo(() => new ScannerOcrClient(), [])
   const ocrState = useSyncExternalStore(
     (listener) => ocrClient.subscribe(listener),
     () => ocrClient.getState(),
     () => ocrClient.getState(),
-  )
-  const audio = useMemo(() => new ScanAudioFeedback(), [])
-  const session = useMemo(
-    () =>
-      new ScanSession({
-        ocr: ocrClient,
-        onEvent: (event) => {
-          if (event.type === 'accepted') audio.playAccepted()
-          else audio.playDuplicate()
-        },
-      }),
-    [ocrClient, audio],
   )
   const scan = useSyncExternalStore(
     (listener) => session.subscribe(listener),
@@ -98,20 +131,6 @@ export function ScannerPage() {
   const [muted, setMuted] = useState(false)
   const [ocrActionError, setOcrActionError] = useState<string | null>(null)
   const previewRef = useRef<HTMLCanvasElement | null>(null)
-  const lifecycleRef = useRef(0)
-
-  useEffect(() => {
-    lifecycleRef.current += 1
-    const generation = lifecycleRef.current
-    return () => {
-      void controller.stop()
-      session.dispose()
-      audio.dispose()
-      queueMicrotask(() => {
-        if (lifecycleRef.current === generation) ocrClient.dispose()
-      })
-    }
-  }, [controller, session, ocrClient, audio])
 
   useEffect(() => {
     audio.setMuted(muted)
