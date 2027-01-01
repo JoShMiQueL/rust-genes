@@ -1,15 +1,17 @@
-import type {
-  MatchMode,
-  PlanOption,
-  PlantKind,
-  PlanterKind,
+import {
+  DEFAULT_MATCH_MODE,
+  type MatchMode,
+  type PlanOption,
+  type PlantKind,
+  type PlanterKind,
 } from '../../../domain'
+
+export { DEFAULT_MATCH_MODE }
 
 export const DEFAULT_TARGET = 'GGGYYY'
 export const DEFAULT_GENERATIONS = 6
 export const DEFAULT_PLANT: PlantKind = 'Hemp'
 export const DEFAULT_PLANTER: PlanterKind = 'Large3x3'
-export const DEFAULT_MATCH_MODE: MatchMode = 'exact'
 
 export const GENERATIONS_MIN = 1
 export const GENERATIONS_MAX = 12
@@ -48,7 +50,13 @@ export interface PlannerInputs {
   readonly matchMode: MatchMode
 }
 
-export type PlannerNoticeTone = 'info' | 'success' | 'warn' | 'error'
+export const PLANNER_NOTICE_TONES = [
+  'info',
+  'success',
+  'warn',
+  'error',
+] as const
+export type PlannerNoticeTone = (typeof PLANNER_NOTICE_TONES)[number]
 
 export interface PlannerNotice {
   readonly tone: PlannerNoticeTone

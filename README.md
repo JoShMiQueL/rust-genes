@@ -98,8 +98,9 @@ matchMode } }`. Solo se persisten inputs durables (nunca resultados,
 La API pública está en `src/domain/index.ts`:
 
 - `types.ts`: `SLOTS = 6`, `GENE_COUNT = 5`, `MAX_NEIGHBOURS = 8`,
-  `GeneChar`, `GeneIndex`, `Genome` (tupla de 6 slots) y
-  `MatchMode = 'exact' | 'any-order'`.
+  `GeneChar`, `GeneIndex`, `Genome` (tupla de 6 slots), `MATCH_MODES` /
+  `MatchMode`, `DEFAULT_MATCH_MODE`, `MATCH_MODE_LABELS` y
+  `MATCH_MODE_DESCRIPTIONS`.
 - `genetics.ts`: `parseGenome`/`tryParseGenome`/`formatGenome`,
   `crossbreedSlot`/`crossbreed`, `matches`, `countLetter`, `multisetOverlap`,
   `matchScore`, `isGoalReached`, `genomeKey`, `weight10`, `isGreen` y
@@ -118,6 +119,24 @@ La API pública está en `src/domain/index.ts`:
   capacidades y layouts de celdas puros.
 - `temporal.ts`: `computeTemporalPlan`, `greenFactor`, `countG`,
   `roundMinutes` y `fmtMinutes`.
+
+### Tipos y catálogos
+
+- No se usa `enum` de TypeScript en el repositorio. Los catálogos cerrados se
+  definen como arrays u objetos `as const` y el tipo se deriva de ellos:
+  `MATCH_MODES` → `MatchMode`, `GENE_CHARS` → `GeneChar`, `PLANT_KINDS` →
+  `PlantKind`, `PLANTER_KINDS` → `PlanterKind`, `MINUTE_ROUNDINGS` →
+  `MinuteRounding`, `GENOME_PARSE_ERROR_KINDS` → `GenomeParseErrorKind`,
+  `PLANNER_NOTICE_TONES` → `PlannerNoticeTone` y `APP_ROUTE_PATHS` →
+  `AppRoutePath`.
+- `MATCH_MODE_LABELS` y `MATCH_MODE_DESCRIPTIONS` están tipados con
+  `as const satisfies Record<MatchMode, string>` y son la fuente única para
+  la UI de modos; los guards usan las constantes (`MATCH_MODES`,
+  `PLANT_KINDS`, `PLANTER_KINDS`) en vez de repetir literales.
+- Las uniones discriminadas de acciones/eventos o variantes con payload
+  (`PlannerAction`, `CalculationOutcome`, `PlanterCell`) no son catálogos de
+  valores: se mantienen como uniones TypeScript normales y no se convierten en
+  pseudo-enums.
 
 ### Modos de objetivo
 

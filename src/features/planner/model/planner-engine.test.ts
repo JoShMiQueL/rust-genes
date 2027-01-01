@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import {
+  MATCH_MODES,
+  MATCH_MODE_DESCRIPTIONS,
+  MATCH_MODE_LABELS,
   PLANNER_SOLVER_VERSION,
   buildOptions,
   parseGenome,
@@ -92,13 +95,18 @@ describe('gene and field validation', () => {
     expect(clampGenerationsValue('abc').error).toContain('1 y 12')
   })
 
-  it('validates enum guards', () => {
+  it('validates catalog type guards', () => {
     expect(isPlantKind('Hemp')).toBe(true)
     expect(isPlantKind('Banana')).toBe(false)
     expect(isPlanterKind('Triangle')).toBe(true)
     expect(isPlanterKind('Bucket')).toBe(false)
+    expect(MATCH_MODES).toEqual(['exact', 'any-order'])
     expect(isMatchMode('any-order')).toBe(true)
     expect(isMatchMode('fuzzy')).toBe(false)
+    for (const mode of MATCH_MODES) {
+      expect(MATCH_MODE_LABELS[mode]).toBeTruthy()
+      expect(MATCH_MODE_DESCRIPTIONS[mode]).toBeTruthy()
+    }
   })
 })
 
@@ -151,7 +159,7 @@ describe('calculatePlan', () => {
     const targetGenome = parseGenome('GGGYYY')
     const maxN = planterNeighbours('Large3x3')
 
-    for (const matchMode of ['exact', 'any-order'] as const) {
+    for (const matchMode of MATCH_MODES) {
       const currentInputs = { ...baseInputs, matchMode }
       const outcome = calculatePlan(currentInputs)
       expect(outcome.ok).toBe(true)

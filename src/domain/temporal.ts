@@ -8,7 +8,9 @@ import {
 } from './plants'
 import type { Genome } from './types'
 
-export type MinuteRounding = 'floor' | 'round' | 'ceil'
+export const MINUTE_ROUNDINGS = ['floor', 'round', 'ceil'] as const
+export type MinuteRounding = (typeof MINUTE_ROUNDINGS)[number]
+export const DEFAULT_MINUTE_ROUNDING: MinuteRounding = 'round'
 
 export interface TemporalStepInput {
   readonly centre: string | Genome
@@ -65,7 +67,7 @@ export function greenFactor(greenGenes: number): number {
 
 export function roundMinutes(
   minutes: number,
-  rounding: MinuteRounding = 'round',
+  rounding: MinuteRounding = DEFAULT_MINUTE_ROUNDING,
 ): number {
   const safe = Number.isFinite(minutes) ? Math.max(0, minutes) : 0
   if (rounding === 'floor') return Math.floor(safe)
@@ -75,7 +77,7 @@ export function roundMinutes(
 
 export function fmtMinutes(
   minutes: number,
-  rounding: MinuteRounding = 'round',
+  rounding: MinuteRounding = DEFAULT_MINUTE_ROUNDING,
 ): string {
   const total = roundMinutes(minutes, rounding)
   if (total === 0) return '0 min'

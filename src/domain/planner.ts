@@ -12,7 +12,13 @@ import {
   unorderedCoverage,
   type Solution,
 } from './solver'
-import { SLOTS, SLOT_INDICES, type Genome, type MatchMode } from './types'
+import {
+  DEFAULT_MATCH_MODE,
+  SLOTS,
+  SLOT_INDICES,
+  type Genome,
+  type MatchMode,
+} from './types'
 
 export const PLANNER_SOLVER_VERSION = 1
 export const BASE_SEED = 88172645463325252n
@@ -75,7 +81,7 @@ export function targetReachableUnordered(
 export function targetReachable(
   pool: readonly Genome[],
   target: Genome,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): boolean {
   return mode === 'any-order'
     ? targetReachableUnordered(pool, target)
@@ -124,7 +130,7 @@ export function buildOptions(
   target: Genome,
   gens: number,
   maxN: number,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): PlanOption[] {
   if (pool.length === 0) return []
   const canonicalPool = canonicalizePool(pool)

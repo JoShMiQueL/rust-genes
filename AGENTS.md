@@ -67,11 +67,25 @@ bun run build
 - Dominio puro en `src/domain/`: sin DOM, sin HTML strings, sin localStorage,
   sin fechas ni aleatoriedad global. La API pública sale de
   `src/domain/index.ts`.
-- `MatchMode = 'exact' | 'any-order'`: en `exact` la calidad principal es
-  `matches`; en `any-order` es `multisetOverlap`. El cruce sigue siendo
-  posicional; el solver alinea el multiconjunto objetivo con el centro y los
-  donantes. `Solution`/`PlanOption` llevan `mode` y `matched` es la puntuación
-  del objetivo en ese modo.
+- Tipos categóricos: no usar `enum` de TypeScript. Los catálogos cerrados se
+  definen con arrays u objetos `as const` y el tipo se deriva con
+  `(typeof ...)[number]` o `keyof` (`MATCH_MODES`/`MatchMode`,
+  `GENE_CHARS`/`GeneChar`, `PLANT_KINDS`/`PlantKind`,
+  `PLANTER_KINDS`/`PlanterKind`, `MINUTE_ROUNDINGS`/`MinuteRounding`,
+  `GENOME_PARSE_ERROR_KINDS`/`GenomeParseErrorKind`,
+  `PLANNER_NOTICE_TONES`/`PlannerNoticeTone`, `APP_ROUTE_PATHS`/
+  `AppRoutePath`). Los guards y la UI deben usar esas constantes (y
+  `MATCH_MODE_LABELS`/`MATCH_MODE_DESCRIPTIONS` con
+  `as const satisfies Record<MatchMode, string>`) en vez de duplicar listas de
+  literales.
+- Las uniones discriminadas de acciones/eventos/variantes con payload
+  (`PlannerAction`, `CalculationOutcome`, `PlanterCell`) no son catálogos y se
+  mantienen como uniones TypeScript normales; no convertirlas en pseudo-enums.
+- `MatchMode = (typeof MATCH_MODES)[number]` (`exact` | `any-order`): en
+  `exact` la calidad principal es `matches`; en `any-order` es
+  `multisetOverlap`. El cruce sigue siendo posicional; el solver alinea el
+  multiconjunto objetivo con el centro y los donantes. `Solution`/`PlanOption`
+  llevan `mode` y `matched` es la puntuación del objetivo en ese modo.
 - El pool se canonicaliza internamente por `genomeKey` ascendente y sin
   duplicados (`canonicalizePool`); `parsePool` conserva el orden de inserción
   solo para presentación. Permutar el pool no debe cambiar solución, opciones

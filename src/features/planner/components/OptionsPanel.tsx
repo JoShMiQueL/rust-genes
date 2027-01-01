@@ -1,4 +1,8 @@
-import type { PlanOption } from '../../../domain'
+import {
+  MATCH_MODE_DESCRIPTIONS,
+  MATCH_MODE_LABELS,
+  type PlanOption,
+} from '../../../domain'
 import type { PlannerResult } from '../model/types'
 import { GeneSequence } from './GeneSequence'
 
@@ -95,10 +99,7 @@ export function OptionsPanel({
             value={result.target}
             className="planner-gene-sequence--small"
           />{' '}
-          ·{' '}
-          {result.matchMode === 'any-order'
-            ? 'Cualquier orden'
-            : 'Exacto por posición'}
+          · {MATCH_MODE_LABELS[result.matchMode]}
         </p>
       </div>
 
@@ -178,9 +179,7 @@ export function OptionsPanel({
               : `Pasos de cruce: ${selectedOption.steps.length}.`}
           </p>
           <p className="planner-hint">
-            {selectedOption.mode === 'any-order'
-              ? 'Objetivo evaluado por multiconjunto de letras (cualquier orden).'
-              : 'Objetivo evaluado por posición exacta.'}
+            {MATCH_MODE_DESCRIPTIONS[selectedOption.mode]}
           </p>
         </div>
       )}

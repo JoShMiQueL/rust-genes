@@ -1,30 +1,16 @@
-import type { MatchMode } from '../../../domain'
+import {
+  MATCH_MODES,
+  MATCH_MODE_DESCRIPTIONS,
+  MATCH_MODE_LABELS,
+  type MatchMode,
+} from '../../../domain'
 
 interface MatchModeSelectorProps {
   readonly mode: MatchMode
   readonly onChange: (mode: MatchMode) => void
 }
 
-const MODE_OPTIONS: readonly {
-  readonly value: MatchMode
-  readonly label: string
-  readonly description: string
-}[] = [
-  {
-    value: 'exact',
-    label: 'Exacto por posición',
-    description: 'Prioriza que cada letra quede en su slot exacto.',
-  },
-  {
-    value: 'any-order',
-    label: 'Cualquier orden',
-    description:
-      'Prioriza el multiconjunto de letras: el orden de los slots no importa.',
-  },
-]
-
 export function MatchModeSelector({ mode, onChange }: MatchModeSelectorProps) {
-  const selected = MODE_OPTIONS.find((option) => option.value === mode)
   return (
     <section className="planner-panel" aria-labelledby="planner-mode-title">
       <div className="planner-panel__head">
@@ -35,19 +21,19 @@ export function MatchModeSelector({ mode, onChange }: MatchModeSelectorProps) {
         role="group"
         aria-labelledby="planner-mode-title"
       >
-        {MODE_OPTIONS.map((option) => (
+        {MATCH_MODES.map((option) => (
           <button
-            key={option.value}
+            key={option}
             type="button"
             className="planner-segmented__button"
-            aria-pressed={mode === option.value}
-            onClick={() => onChange(option.value)}
+            aria-pressed={mode === option}
+            onClick={() => onChange(option)}
           >
-            {option.label}
+            {MATCH_MODE_LABELS[option]}
           </button>
         ))}
       </div>
-      <p className="planner-hint">{selected?.description}</p>
+      <p className="planner-hint">{MATCH_MODE_DESCRIPTIONS[mode]}</p>
     </section>
   )
 }

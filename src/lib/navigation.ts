@@ -1,4 +1,5 @@
-export type AppRoutePath = '/' | '/planner' | '/scanner' | '/health'
+export const APP_ROUTE_PATHS = ['/', '/planner', '/scanner', '/health'] as const
+export type AppRoutePath = (typeof APP_ROUTE_PATHS)[number]
 
 export interface NavItem {
   to: AppRoutePath

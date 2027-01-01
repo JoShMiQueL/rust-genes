@@ -9,6 +9,7 @@ import {
 } from './genetics'
 import { Rng, addU64, wrapU64 } from './rng'
 import {
+  DEFAULT_MATCH_MODE,
   GENE_INDICES,
   MAX_NEIGHBOURS,
   SLOTS,
@@ -65,7 +66,7 @@ export function canonicalizePool(pool: readonly Genome[]): Genome[] {
 export function fitness(
   genome: Genome,
   target: Genome,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): number {
   let score = matchScore(genome, target, mode) * 1000
   for (const slot of SLOT_INDICES) {
@@ -136,7 +137,7 @@ function coverageScore(
 export function bestInPool(
   pool: readonly Genome[],
   target: Genome,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): number {
   let best = 0
   for (const genome of pool) {
@@ -149,7 +150,7 @@ export function bestInPool(
 export function bestGenomeInPool(
   pool: readonly Genome[],
   target: Genome,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): Genome {
   let best = pool[0] ?? JUNK_GENOME
   let bestFit = fitness(best, target, mode)
@@ -230,7 +231,7 @@ export function greedyNeighbours(
   centre: Genome,
   target: Genome,
   maxN: number,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): number[] {
   const goal =
     mode === 'any-order' ? arrangeTargetForCentre(pool, centre, target) : target
@@ -348,7 +349,7 @@ export function greedyCross(
   pool: readonly Genome[],
   target: Genome,
   maxN: number,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): RandomCross {
   let best: RandomCross = { centre: 0, centreIsJunk: true, neighbours: [] }
   let bestMatches = 0
@@ -450,7 +451,7 @@ export function poolFitness(
   pool: readonly Genome[],
   target: Genome,
   maxN: number = MAX_NEIGHBOURS,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): number {
   let score = bestInPool(pool, target, mode)
   const greedy = greedyCross(pool, target, maxN, mode)
@@ -502,7 +503,7 @@ export function runBeam(
   maxGenerations: number,
   seed: bigint,
   maxN: number,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): BeamNode[] {
   const rng = new Rng(seed)
   const initialPool = canonicalizePool(initial)
@@ -636,7 +637,7 @@ export function solve(
   maxGenerations: number,
   seed: bigint,
   maxN: number,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): Solution {
   return solveTrimmed(initial, target, maxGenerations, seed, maxN, mode)
 }
@@ -648,7 +649,7 @@ export function solveOptions(
   seed: bigint,
   limit: number,
   maxN: number,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): Solution[] {
   const half = maxGenerations > 1 ? Math.floor(maxGenerations / 2) : 1
   const quarter = maxGenerations > 2 ? Math.floor(maxGenerations / 4) : 1

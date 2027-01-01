@@ -1,4 +1,5 @@
 import {
+  DEFAULT_MATCH_MODE,
   GENE_CHARS,
   GENE_INDICES,
   GENE_INDEX_BY_CHAR,
@@ -13,7 +14,8 @@ import {
 
 export const JUNK_GENOME: Genome = [4, 4, 4, 4, 4, 4]
 
-export type GenomeParseErrorKind = 'length' | 'gene'
+export const GENOME_PARSE_ERROR_KINDS = ['length', 'gene'] as const
+export type GenomeParseErrorKind = (typeof GENOME_PARSE_ERROR_KINDS)[number]
 
 export class GenomeParseError extends Error {
   readonly kind: GenomeParseErrorKind
@@ -111,7 +113,7 @@ export function genomeKey(genome: Genome): number {
 export function matchScore(
   genome: Genome,
   target: Genome,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): number {
   return mode === 'any-order'
     ? multisetOverlap(genome, target)
@@ -121,7 +123,7 @@ export function matchScore(
 export function isGoalReached(
   genome: Genome,
   target: Genome,
-  mode: MatchMode = 'exact',
+  mode: MatchMode = DEFAULT_MATCH_MODE,
 ): boolean {
   return matchScore(genome, target, mode) === SLOTS
 }

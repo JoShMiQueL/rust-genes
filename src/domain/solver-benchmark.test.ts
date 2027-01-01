@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { formatGenome, parseGenome } from './genetics'
 import { BASE_SEED, buildOptions, parsePool } from './planner'
 import { solve, type Solution } from './solver'
-import { MAX_NEIGHBOURS, SLOTS, type MatchMode } from './types'
+import { MATCH_MODES, MAX_NEIGHBOURS, SLOTS, type MatchMode } from './types'
 
 interface BenchmarkPool {
   readonly name: string
@@ -62,7 +62,7 @@ function runSuite(): {
   for (const [index, entry] of benchmarkPools.entries()) {
     const pool = parsePool(entry.pool)
     const target = parseGenome(entry.target)
-    for (const mode of ['exact', 'any-order'] as const) {
+    for (const mode of MATCH_MODES) {
       for (const maxN of [1, 2, 3, 8] as const) {
         const seed = BASE_SEED + BigInt(index * 101 + maxN * 7)
         const start = performance.now()
@@ -85,7 +85,7 @@ function runSuite(): {
   for (const entry of benchmarkPools) {
     const pool = parsePool(entry.pool)
     const target = parseGenome(entry.target)
-    for (const mode of ['exact', 'any-order'] as const) {
+    for (const mode of MATCH_MODES) {
       for (const maxN of [1, 2, 3, 8] as const) {
         optionCount += buildOptions(pool, target, 4, maxN, mode).length
       }

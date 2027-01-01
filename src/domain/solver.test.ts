@@ -22,7 +22,7 @@ import {
   unorderedCoverage,
   type RandomCross,
 } from './solver'
-import { MAX_NEIGHBOURS, SLOTS, type Genome } from './types'
+import { MATCH_MODES, MAX_NEIGHBOURS, SLOTS, type Genome } from './types'
 
 const g = (value: string): Genome => parseGenome(value)
 const s = (genome: Genome): string => formatGenome(genome)
@@ -404,7 +404,7 @@ describe('solver core behavior', () => {
 
 describe('solveOptions and buildOptions', () => {
   it('returns sorted, unique options in the requested mode', () => {
-    for (const mode of ['exact', 'any-order'] as const) {
+    for (const mode of MATCH_MODES) {
       const options = solveOptions(
         fixturePool,
         fixtureTarget,

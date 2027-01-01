@@ -1,4 +1,5 @@
 import {
+  MATCH_MODES,
   PLANNER_SOLVER_VERSION,
   PLANT_KINDS,
   PLANTER_KINDS,
@@ -248,5 +249,8 @@ export function isPlanterKind(value: unknown): value is PlanterKind {
 }
 
 export function isMatchMode(value: unknown): value is MatchMode {
-  return value === 'exact' || value === 'any-order'
+  return (
+    typeof value === 'string' &&
+    (MATCH_MODES as readonly string[]).includes(value)
+  )
 }
