@@ -48,6 +48,27 @@ const posterizedRefinementVariants = [
   },
 ] as const
 
+const squareB3RefinementVariants = [
+  {
+    key: 'b3-progressive-cap-narrow',
+    label: 'B3P1 · progressive plateaus / narrow caps',
+    modifier: 'item-card--b3-progressive item-card--b3-cap-narrow',
+    copy: 'Square borderless test: eleven low-contrast plateaus compress across the uncapped interior from 14% at the top to 5% near the bottom, with the least-heavy 8% mirrored cap-band treatment.',
+  },
+  {
+    key: 'b3-progressive-cap-reference',
+    label: 'B3P2 · closest reference candidate',
+    modifier: 'item-card--b3-progressive item-card--b3-cap-reference',
+    copy: 'Closest candidate: the same progressive plateau rhythm, radius 0, no unselected stroke, and symmetric 12% cap bands using the measured dark plateau plus a short hard brightening ramp.',
+  },
+  {
+    key: 'b3-progressive-cap-strong',
+    label: 'B3P3 · progressive plateaus / strong caps',
+    modifier: 'item-card--b3-progressive item-card--b3-cap-strong',
+    copy: 'Contrast/height comparison: taller 15% caps with darker near-black end bands, keeping the same subtle interior plateaus so the cap weight can be judged independently.',
+  },
+] as const
+
 const additionalGradientVariants = [
   {
     key: 'banded-fine',
@@ -172,6 +193,40 @@ function GradientVariantSpecimen({ variant }: { variant: GradientVariant }) {
   )
 }
 
+function SquareB3VariantSpecimen({ variant }: { variant: GradientVariant }) {
+  return (
+    <div>
+      <p className="mb-1 font-mono text-xs font-semibold uppercase tracking-wide text-foreground">
+        {variant.label}
+      </p>
+      <p className="specimen-note mb-2">{variant.copy}</p>
+      <div className="grid max-w-lg grid-cols-2 gap-3">
+        <button type="button" className={`item-card ${variant.modifier}`}>
+          <span className="item-card__media" aria-hidden="true">
+            <span className="item-card__glyph" />
+          </span>
+          <span>
+            <span className="item-card__name">Sample</span>
+            <span className="item-card__state">plain</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className={`item-card ${variant.modifier} is-selected`}
+        >
+          <span className="item-card__media" aria-hidden="true">
+            <span className="item-card__glyph" />
+          </span>
+          <span>
+            <span className="item-card__name">Sample</span>
+            <span className="item-card__state">selected</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function ComponentsPage() {
   return (
     <section className="page">
@@ -255,6 +310,31 @@ function ComponentsPage() {
                 <div className="posterized-refine-grid">
                   {posterizedRefinementVariants.map((variant) => (
                     <GradientVariantSpecimen
+                      key={variant.key}
+                      variant={variant}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">
+                  Square borderless B3 refinement — progressive plateaus + cap
+                  bands
+                </h3>
+                <p className="specimen-note mb-3">
+                  B3 above remains the uniform control. These compact variants
+                  test the owner-requested progressive rhythm: wider plateaus
+                  near the top compress toward the bottom
+                  (14/13/12/11/10/9/8/7/6/5/5% of the uncapped interior).
+                  Unselected tiles are perfectly square and borderless; the
+                  right tile in each pair simulates the Rust selected state with
+                  a rectangular 4px #2F5BD3 edge and a darker translucent blue
+                  interior tint. Cap bands are mirrored top and bottom with
+                  hard, industrial transitions rather than diffuse shadows.
+                </p>
+                <div className="posterized-refine-grid">
+                  {squareB3RefinementVariants.map((variant) => (
+                    <SquareB3VariantSpecimen
                       key={variant.key}
                       variant={variant}
                     />

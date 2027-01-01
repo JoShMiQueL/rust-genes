@@ -976,6 +976,160 @@ p {
   );
 }
 
+/* Square borderless B3 progressive refinement: eleven 1-unit plateaus use a
+   deliberately uneven rhythm (14/13/12/11/10/9/8/7/6/5/5% of the uncapped
+   interior), so upper bands stay wider while lower bands compress. The
+   measured-reference cap is a near-black plateau, a slightly darker shelf,
+   then four short hard brightening steps into the tile surface; the bottom cap
+   mirrors it exactly. */
+.item-card--b3-progressive {
+  --item-cap-height: 12%;
+  --item-cap-dark: #232423;
+  --item-cap-shadow: #202120;
+  --item-cap-ramp-1: #242524;
+  --item-cap-ramp-2: #2c2c2b;
+  --item-cap-ramp-3: #343432;
+  --item-cap-ramp-4: #3b3c39;
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(
+        180deg,
+        var(--item-cap-dark) 0%,
+        var(--item-cap-dark) 58%,
+        var(--item-cap-shadow) 58%,
+        var(--item-cap-shadow) 78%,
+        var(--item-cap-ramp-1) 78%,
+        var(--item-cap-ramp-1) 83.5%,
+        var(--item-cap-ramp-2) 83.5%,
+        var(--item-cap-ramp-2) 89%,
+        var(--item-cap-ramp-3) 89%,
+        var(--item-cap-ramp-3) 94.5%,
+        var(--item-cap-ramp-4) 94.5%,
+        var(--item-cap-ramp-4) 100%
+      )
+      0 0 / 100% var(--item-cap-height) no-repeat,
+    linear-gradient(
+        0deg,
+        var(--item-cap-dark) 0%,
+        var(--item-cap-dark) 58%,
+        var(--item-cap-shadow) 58%,
+        var(--item-cap-shadow) 78%,
+        var(--item-cap-ramp-1) 78%,
+        var(--item-cap-ramp-1) 83.5%,
+        var(--item-cap-ramp-2) 83.5%,
+        var(--item-cap-ramp-2) 89%,
+        var(--item-cap-ramp-3) 89%,
+        var(--item-cap-ramp-3) 94.5%,
+        var(--item-cap-ramp-4) 94.5%,
+        var(--item-cap-ramp-4) 100%
+      )
+      0 100% / 100% var(--item-cap-height) no-repeat;
+  background-color: #2e2e2b;
+  box-shadow: none;
+}
+
+.item-card--b3-progressive::before {
+  position: absolute;
+  top: var(--item-cap-height);
+  right: 0;
+  bottom: var(--item-cap-height);
+  left: 0;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    #383836 0%,
+    #383836 14%,
+    #373735 14%,
+    #373735 27%,
+    #363634 27%,
+    #363634 39%,
+    #353533 39%,
+    #353533 50%,
+    #343432 50%,
+    #343432 60%,
+    #333331 60%,
+    #333331 69%,
+    #323230 69%,
+    #323230 77%,
+    #31312f 77%,
+    #31312f 84%,
+    #30302e 84%,
+    #30302e 90%,
+    #2f2f2d 90%,
+    #2f2f2d 95%,
+    #2e2e2b 95%,
+    #2e2e2b 100%
+  );
+  pointer-events: none;
+  content: '';
+}
+
+.item-card--b3-progressive::after {
+  content: none;
+}
+
+.item-card--b3-progressive > * {
+  position: relative;
+  z-index: 1;
+}
+
+.item-card--b3-cap-narrow {
+  --item-cap-height: 8%;
+}
+
+.item-card--b3-cap-reference {
+  --item-cap-height: 12%;
+}
+
+.item-card--b3-cap-strong {
+  --item-cap-height: 15%;
+  --item-cap-dark: #171817;
+  --item-cap-shadow: #131413;
+  --item-cap-ramp-1: #1f201f;
+  --item-cap-ramp-2: #292a28;
+  --item-cap-ramp-3: #333432;
+  --item-cap-ramp-4: #3b3c39;
+}
+
+.item-card--b3-progressive:hover,
+.item-card--b3-progressive.is-hovered {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
+}
+
+.item-card--b3-progressive:active,
+.item-card--b3-progressive.is-active {
+  box-shadow: 0 0 0 2px rgb(241 150 91 / 28%);
+}
+
+.item-card--b3-progressive:focus-visible,
+.item-card--b3-progressive.is-focused {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Rust-style selection comparison: perfectly rectangular blue edge with no
+   radius, plus a restrained translucent blue wash over the tile interior. The
+   overlay is inset and non-interactive, so plain specimens remain truly
+   borderless and the grid spacing does not change. */
+.item-card--b3-progressive.is-selected::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 4px solid #2f5bd3;
+  border-radius: 0;
+  background: rgb(47 91 211 / 10%);
+  pointer-events: none;
+  content: '';
+}
+
+.item-card--b3-progressive.is-selected:hover::after,
+.item-card--b3-progressive.is-selected.is-hovered::after {
+  background: rgb(47 91 211 / 14%);
+}
+
 /* Fine banding: smooth base gradient overlaid with narrow hard horizontal
    stripes (2px light line every 6px). Tests scanline-like color banding. */
 .item-card--banded-fine {
