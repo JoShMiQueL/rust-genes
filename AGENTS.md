@@ -36,6 +36,7 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 - The orchestrator assigns tasks deliberately; do not let multiple workers self-claim code changes that can collide. `claim` self-assignment is only acceptable for research or clearly independent tasks.
 - Sequential work may use the current workspace with a fresh worker. Use separate worktrees and merge explicitly for PRs, parallel or experimental work with collision risk.
 - Board queues and coordinates; it does not dispatch. The chat/orchestrator starts fresh workers with `worker-start` when a task is ready and verifies results before reporting to the user.
+- Default worker model policy: start implementation and review workers with agent `opencode2`, model `devin/swe-2-1`, effort `low`, unless the owner explicitly instructs otherwise. Do not use the main chat's Devin agent for workers merely because it is the orchestrator agent: that consumed the wrong usage quota and hit a usage limit.
 - Permanent architecture, tooling or workflow decisions must also live here or in `README.md`; the Board log does not replace repo docs.
 
 ## Branches, PRs and merge policy
