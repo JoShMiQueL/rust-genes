@@ -266,7 +266,14 @@ export class ScanSession {
     const generation = this.generation
     this.ocrCycleActive = true
     this.setState({ ...this.derivedState(), ocrBusy: true })
-    void this.runOcrCycle(frame, row, col, cell, generation, sightingEpoch).finally(() => {
+    void this.runOcrCycle(
+      frame,
+      row,
+      col,
+      cell,
+      generation,
+      sightingEpoch,
+    ).finally(() => {
       this.ocrCycleActive = false
       if (!this.disposed) {
         this.setState({ ...this.derivedState(), ocrBusy: false })
