@@ -62,14 +62,11 @@
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
   /* Procedural grain as a paintable background layer (SVG turbulence noise,
      no raster asset). The rect carries its own low opacity so the noise can
-     be composited inside surface background-image stacks. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.06'/%3E%3C/svg%3E");
-  /* Dedicated cap grain experiment: much finer noise tile (24x4) with
-     higher contrast, tuned so grain stays perceptible inside a 4px-high
-     strip without reading as stripes. Luminance-only turbulence noise with
-     modest alpha; the blend strength is scaled at the compositing site via
-     --cap-grain-strength. */
-  --cap-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='4'%3E%3Cfilter id='cg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cg)' opacity='0.5'/%3E%3C/svg%3E");
+     be composited inside surface background-image stacks. Owner decision
+     (task #1283): rect opacity reduced from 0.06 to 0.04 — still perceptible
+     on backdrop/panels but clearly less strong; this single layer is the only
+     grain source, including inside the additive caps. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.04'/%3E%3C/svg%3E");
 }
 
 *,
@@ -982,38 +979,19 @@ p {
   );
 }
 
-/* Live cap-opacity tuning control in /components: compact, keyboard-accessible
-   (native range input with a real label). Experiment-only styling. */
-.cap-tuning-control {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  max-width: 22rem;
-  margin-bottom: 0.75rem;
-}
-
-.cap-tuning-control__label {
-  font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.cap-tuning-control input[type='range'] {
-  width: 100%;
-  accent-color: var(--accent-text, #c96f2e);
-}
+/* Live cap tuning controls were removed (task #1283): the owner fixed cap
+   alpha at 100% and chose the inherited grain treatment, so no slider or
+   treatment radio remains. */
 
 /* Square borderless B3 progressive refinement: eleven 1-unit plateaus use a
    deliberately uneven rhythm (14/13/12/11/10/9/8/7/6/5/5% of the interior), so
    upper bands stay wider while lower bands compress. Owner correction: no
    border, outline, or selection stroke of any kind — the inner item surface is
    perfectly square with radius 0 and keeps its original dimensions. Exactly
-   4px solid #1E2021 bands are ADDITIVE visual space above and below that inner
-   surface, implemented as ordinary in-flow flex rows of the tile structure, so
-   the total tile grows taller without shifting or overlapping the surrounding
-   specimen grid. */
+   4px solid #0D0D0D bands (full opacity) are ADDITIVE visual space above and
+   below that inner surface, implemented as ordinary in-flow flex rows of the
+   tile structure, so the total tile grows taller without shifting or
+   overlapping the surrounding specimen grid. */
 .item-card--b3-progressive {
   position: relative;
   isolation: isolate;
@@ -1031,84 +1009,13 @@ p {
   flex: none;
   width: 100%;
   height: 4px;
-  /* Design-lab tuning: --item-cap-opacity (0–1) controls cap alpha live from
-     the /components slider; defaults to fully opaque when unset. Implemented
-     as color alpha (not element opacity) so only the cap color blends with
-     whatever is behind it and geometry stays additive and stable. */
-  background: rgb(30 32 33 / var(--item-cap-opacity, 1));
-}
-
-/* Cap grain experiment: the noise layers are white turbulence noise kept
-   within the cap's own alpha envelope, so the #1E2021 color-alpha behavior is
-   never destroyed — they modulate the cap paint instead of replacing it.
-   --item-cap-opacity scales the grain alpha too, so lowering cap opacity
-   keeps the compositing visually coherent. */
-.cap-grain--inherited .item-card--b3-progressive .item-card__cap,
-.cap-grain-strip--inherited .cap-grain-strip__band {
-  /* Inherited/global treatment: the exact same --grain layer as the app
-     backdrop and panels (same turbulence frequency, same 180px tile, same
-     paint opacity), as if the background grain passed over the caps. */
+  /* Chosen direction (task #1283): the inherited/global grain layer composited
+     over a fully opaque #0D0D0D cap color. Implemented as background layers so
+     geometry stays additive and the grain composites coherently inside the
+     cap paint instead of floating behind or over it. */
   background:
     var(--grain) 0 0 / 180px 180px,
-    rgb(30 32 33 / var(--item-cap-opacity, 1));
-}
-
-.cap-grain--dedicated .item-card--b3-progressive .item-card__cap,
-.cap-grain-strip--dedicated .cap-grain-strip__band {
-  position: relative;
-}
-
-.cap-grain--dedicated .item-card--b3-progressive .item-card__cap::before,
-.cap-grain-strip--dedicated .cap-grain-strip__band::before {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  /* Dedicated cap grain: a fine high-frequency noise tile composited into
-     the cap paint as an overlay layer. Layer opacity scales with
-     --cap-grain-strength (design-lab slider) AND --item-cap-opacity, so the
-     speckle fades coherently with the cap alpha instead of floating as
-     independent noise over whatever is behind the cap. 24x4 tiling keeps
-     grain dense enough to read inside a 4px-high strip as texture rather
-     than stripes. */
-  background: var(--cap-grain) 0 0 / 24px 4px;
-  opacity: calc(
-    var(--cap-grain-strength, 1) * var(--item-cap-opacity, 1) * 0.5
-  );
-  pointer-events: none;
-  content: '';
-}
-
-/* Grain-treatment picker and strip preview: experiment-only lab chrome. */
-.cap-grain-control {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  max-width: 22rem;
-  padding: 0.5rem 0.625rem;
-  margin: 0 0 0.75rem;
-  border: 1px dashed var(--border);
-  border-radius: 2px;
-}
-
-.cap-grain-control__options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem 0.75rem;
-  margin-top: 0.25rem;
-}
-
-.cap-grain-control__option {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.cap-grain-control__option input[type='radio'] {
-  margin: 0;
-  accent-color: var(--accent-text, #c96f2e);
+    #0d0d0d;
 }
 
 .cap-grain-strip {
@@ -1124,7 +1031,10 @@ p {
   display: block;
   width: 100%;
   height: 4px;
-  background: rgb(30 32 33 / var(--item-cap-opacity, 1));
+  /* Same paint as the real cap: inherited grain over opaque #0D0D0D. */
+  background:
+    var(--grain) 0 0 / 180px 180px,
+    #0d0d0d;
 }
 
 .cap-grain-strip__zoom {
@@ -1141,16 +1051,10 @@ p {
 
 /* Magnified strip: the band is painted at 5x height using the same paint as
    the real cap but with scaled noise tiling so grain scale is preserved. */
-.cap-grain-strip--inherited .cap-grain-strip__zoom .cap-grain-strip__band {
+.cap-grain-strip__zoom .cap-grain-strip__band {
   background:
     var(--grain) 0 0 / 900px 900px,
-    rgb(30 32 33 / var(--item-cap-opacity, 1));
-}
-
-.cap-grain-strip--dedicated
-  .cap-grain-strip__zoom
-  .cap-grain-strip__band::before {
-  background-size: 120px 20px;
+    #0d0d0d;
 }
 
 .item-card--b3-progressive .item-card__body {
@@ -1208,7 +1112,7 @@ p {
 }
 
 /* Uniform-interior control: same borderless square tile and exact additive
-   4px #1E2021 caps, but the interior keeps the original even B3 plateaus so
+   4px #0D0D0D caps, but the interior keeps the original even B3 plateaus so
    the progressive rhythm can be compared directly. */
 .item-card--b3-uniform .item-card__body::before {
   background: linear-gradient(

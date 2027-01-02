@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState, type CSSProperties } from 'react'
 
 export const Route = createFileRoute('/components')({
   head: () => ({
@@ -54,13 +53,13 @@ const squareB3RefinementVariants = [
     key: 'b3-progressive-caps',
     label: 'B3P1 · progressive plateaus + solid 4px caps (main candidate)',
     modifier: 'item-card--b3-progressive',
-    copy: 'Main candidate: the inner item surface is a perfectly square borderless tile at its original size (radius 0, no stroke of any kind). Exactly 4px solid #1E2021 bands are added above and below that surface as extra visual space, and eleven low-contrast plateaus compress progressively from 14% at the top to 5% near the bottom of the full interior.',
+    copy: 'Main candidate: the inner item surface is a perfectly square borderless tile at its original size (radius 0, no stroke of any kind). Exactly 4px solid #0D0D0D bands at full opacity, carrying the inherited global grain, are added above and below that surface as extra visual space, and eleven low-contrast plateaus compress progressively from 14% at the top to 5% near the bottom of the full interior.',
   },
   {
     key: 'b3-uniform-caps',
     label: 'B3P2 · uniform plateaus + solid 4px caps (control)',
     modifier: 'item-card--b3-progressive item-card--b3-uniform',
-    copy: 'Control: identical structure — original-size square interior plus additive 4px #1E2021 caps — but the interior keeps the original even 10% B3 plateaus so the progressive rhythm of the main candidate can be judged against it.',
+    copy: 'Control: identical structure — original-size square interior plus additive 4px #0D0D0D caps — but the interior keeps the original even 10% B3 plateaus so the progressive rhythm of the main candidate can be judged against it.',
   },
 ] as const
 
@@ -230,30 +229,7 @@ function SquareB3VariantSpecimen({ variant }: { variant: GradientVariant }) {
   )
 }
 
-const CAP_GRAIN_TREATMENTS = [
-  {
-    key: 'flat',
-    label: 'flat',
-    copy: 'Control: plain #1E2021 color + alpha only, no grain compositing.',
-  },
-  {
-    key: 'inherited',
-    label: 'inherited / global grain',
-    copy: 'Caps pick up the exact same procedural grain layer as the app backdrop and panels (same turbulence frequency and 180px tile), as if the background grain passed over them.',
-  },
-  {
-    key: 'dedicated',
-    label: 'dedicated cap grain',
-    copy: 'Grain composited specifically into the cap paint: finer, higher-contrast noise tuned to stay perceptible inside a 4px-high strip.',
-  },
-] as const
-
-type CapGrainTreatment = (typeof CAP_GRAIN_TREATMENTS)[number]['key']
-
 function ComponentsPage() {
-  const [capOpacity, setCapOpacity] = useState(80)
-  const [capGrain, setCapGrain] = useState<CapGrainTreatment>('dedicated')
-  const [capGrainIntensity, setCapGrainIntensity] = useState(100)
   return (
     <section className="page">
       <p className="eyebrow">Design system</p>
@@ -348,123 +324,32 @@ function ComponentsPage() {
                   4px caps
                 </h3>
                 <p className="specimen-note mb-3">
-                  Owner correction: all border, outline, and selection-stroke
-                  experiments are removed. The inner item surface keeps its
-                  original square dimensions — perfectly borderless, radius 0 —
-                  and the progressive B3 plateaus fill that entire interior
-                  (14/13/12/11/10/9/8/7/6/5/5% rhythm). Exactly 4px solid
-                  #1E2021 bands are additional visual space above and below the
+                  Owner decision (task #1283): the caps are fixed at exactly 4px
+                  solid #0D0D0D at full opacity, carrying the inherited global
+                  grain treatment — the same procedural grain layer as the app
+                  backdrop and panels. The global grain itself was reduced (rect
+                  opacity 0.06 → 0.04) so it stays subtle everywhere. The inner
+                  item surface keeps its original square dimensions — perfectly
+                  borderless, radius 0 — and the progressive B3 plateaus fill
+                  that entire interior (14/13/12/11/10/9/8/7/6/5/5% rhythm). The
+                  4px bands are additional visual space above and below the
                   inner surface, in the tile’s normal flow, so nothing shifts or
                   overlaps the specimen grid even though the total tile is
                   taller. The uniform-plateau control uses identical caps. The
                   right tile in each pair is a simulated hover.
                 </p>
-                <div className="cap-tuning-control">
-                  <label
-                    htmlFor="cap-opacity-slider"
-                    className="cap-tuning-control__label"
-                  >
-                    Cap opacity: {capOpacity}%
-                  </label>
-                  <input
-                    id="cap-opacity-slider"
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={capOpacity}
-                    onChange={(event) =>
-                      setCapOpacity(Number(event.target.value))
-                    }
-                  />
-                  <p className="specimen-note mt-1">
-                    Live visual tuning control for the additive top/bottom caps
-                    only — a design-lab experiment, not a final design-system
-                    control. It adjusts the alpha of the #1E2021 cap bands so
-                    they blend with whatever is behind them; inner surface,
-                    plateaus, and geometry are untouched.
-                  </p>
-                </div>
-                <fieldset className="cap-grain-control">
-                  <legend className="cap-tuning-control__label">
-                    Cap grain treatment (experimental)
-                  </legend>
-                  <div className="cap-grain-control__options">
-                    {CAP_GRAIN_TREATMENTS.map((treatment) => (
-                      <label
-                        key={treatment.key}
-                        className="cap-grain-control__option"
-                      >
-                        <input
-                          type="radio"
-                          name="cap-grain-treatment"
-                          value={treatment.key}
-                          checked={capGrain === treatment.key}
-                          onChange={() => setCapGrain(treatment.key)}
-                        />
-                        <span>{treatment.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <p className="specimen-note mt-1">
-                    {
-                      CAP_GRAIN_TREATMENTS.find(
-                        (treatment) => treatment.key === capGrain,
-                      )?.copy
-                    }
-                  </p>
-                  {capGrain === 'dedicated' && (
-                    <div className="cap-tuning-control mt-2">
-                      <label
-                        htmlFor="cap-grain-intensity-slider"
-                        className="cap-tuning-control__label"
-                      >
-                        Grain intensity: {capGrainIntensity}%
-                      </label>
-                      <input
-                        id="cap-grain-intensity-slider"
-                        type="range"
-                        min={0}
-                        max={200}
-                        step={5}
-                        value={capGrainIntensity}
-                        onChange={(event) =>
-                          setCapGrainIntensity(Number(event.target.value))
-                        }
-                      />
-                    </div>
-                  )}
-                  <div
-                    className={`cap-grain-strip cap-grain-strip--${capGrain}`}
-                    style={
-                      {
-                        '--item-cap-opacity': `${capOpacity / 100}`,
-                        '--cap-grain-strength': `${capGrainIntensity / 100}`,
-                      } as CSSProperties
-                    }
-                    aria-hidden="true"
-                  >
+                <div className="cap-grain-strip" aria-hidden="true">
+                  <span className="cap-grain-strip__band" />
+                  <span className="cap-grain-strip__zoom">
                     <span className="cap-grain-strip__band" />
-                    <span className="cap-grain-strip__zoom">
-                      <span className="cap-grain-strip__band" />
-                    </span>
-                  </div>
-                  <p className="specimen-note mt-1">
-                    Strip preview: the 4px cap at real size above a 5× magnified
-                    copy, so grain character can be judged without squinting.
-                    This is experimental visual tuning, not a final
-                    design-system API.
-                  </p>
-                </fieldset>
-                <div
-                  className={`posterized-refine-grid cap-grain--${capGrain}`}
-                  style={
-                    {
-                      '--item-cap-opacity': `${capOpacity / 100}`,
-                      '--cap-grain-strength': `${capGrainIntensity / 100}`,
-                    } as CSSProperties
-                  }
-                >
+                  </span>
+                </div>
+                <p className="specimen-note mt-1 mb-3">
+                  Strip preview: the 4px cap at real size above a 5× magnified
+                  copy, so the inherited grain over the opaque #0D0D0D cap can
+                  be judged without squinting.
+                </p>
+                <div className="posterized-refine-grid">
                   {squareB3RefinementVariants.map((variant) => (
                     <SquareB3VariantSpecimen
                       key={variant.key}
