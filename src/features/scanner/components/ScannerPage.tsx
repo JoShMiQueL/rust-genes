@@ -612,7 +612,10 @@ function ScannerView({
           </div>
         ) : null}
         <div className="scanner-live" aria-live="polite" aria-atomic="true">
-          {ocrState.error ?? ocrState.progress.message}
+          {/* OCR errors are announced by the role="alert" banner above; the
+              polite region only repeats progress messages to avoid double
+              announcement of the same error text. */}
+          {ocrState.error === null ? ocrState.progress.message : null}
         </div>
       </section>
 
@@ -685,7 +688,10 @@ function ScannerView({
       </section>
 
       <div className="scanner-live" aria-live="polite" aria-atomic="true">
-        {state.notice}
+        {/* In the error phase the role="alert" banner already announces the
+            failure message (fail() mirrors it into notice); the polite region
+            stays silent to avoid double announcement. */}
+        {state.phase === 'error' ? null : state.notice}
       </div>
     </section>
   )
