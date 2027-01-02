@@ -20,6 +20,7 @@ export type PlannerAction =
   | { readonly type: 'hydrate'; readonly inputs: PlannerInputs }
   | { readonly type: 'setPoolDraft'; readonly value: string }
   | { readonly type: 'addGene' }
+  | { readonly type: 'addScannedGene'; readonly genome: string }
   | { readonly type: 'removeGene'; readonly index: number }
   | { readonly type: 'clearPool' }
   | { readonly type: 'setTarget'; readonly value: string }
@@ -161,6 +162,36 @@ export function plannerReducer(
         poolDraft: '',
         poolError: null,
       })
+    }
+
+    case 'addScannedGene': {
+      // Pool addition from a verified scanner reading. Follows the same
+      // invalidation contract as 'addGene': the pool changed, so result,
+      // option selection and step position are cleared. The genome payload
+      // is pre-validated by the domain mapping (scanReadingPoolEntry);
+      // duplicates are reported as an info notice and change nothing.
+      const validation = validatePoolGene(action.genome, state.inputs.pool)
+      if (!validation.genome) {
+        return {
+          ...state,
+          notice: {
+            tone: 'info',
+            message:
+              validation.error ??
+              'The scanned gene could not be added to the pool.',
+          },
+        }
+      }
+      const genome: string = validation.genome
+      const inputs: PlannerInputs = {
+        ...state.inputs,
+        pool: [...state.inputs.pool, genome],
+      }
+      const message =
+        state.result !== null
+          ? `${genome} was added to the pool from the latest scan. Because the pool changed, the previous results were cleared; select "Calculate plan" to recalculate with the updated inventory.`
+          : `${genome} was added to the pool from the latest scan.`
+      return clearResult(state, inputs, { tone: 'success', message })
     }
 
     case 'removeGene': {

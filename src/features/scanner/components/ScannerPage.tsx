@@ -18,6 +18,7 @@ import { ScannerOcrClient } from '../ocr/ocr-client'
 import { ScanSession } from '../scan-session'
 import { connectScanSessionToController } from '../scan-session-wiring'
 import { ScanAudioFeedback } from '../scan-audio'
+import { latestVerifiedScanReadingStore } from '../scan-reading-store'
 import '../scanner.css'
 
 function phaseLabel(state: ScannerControllerState): string {
@@ -83,8 +84,19 @@ export function ScannerPage() {
     const session = new ScanSession({
       ocr: ocrClient,
       onEvent: (event) => {
-        if (event.type === 'accepted') audio.playAccepted()
-        else audio.playDuplicate()
+        if (event.type === 'accepted') {
+          audio.playAccepted()
+          // Publish the stability-verified reading for the planner pool
+          // control. In-memory only: never persisted, cleared on reload.
+          if (event.reading.genes !== null) {
+            latestVerifiedScanReadingStore.publish({
+              genes: event.reading.genes,
+              quantity: event.reading.quantity ?? null,
+            })
+          }
+        } else {
+          audio.playDuplicate()
+        }
       },
     })
     setInstances({ controller, ocrClient, audio, session })
@@ -201,8 +213,8 @@ function ScannerView({
         <p className="lead">
           Capture a Rust inventory screen, verify an uploaded image, or run the
           deterministic simulation. Structural scanning and OCR run locally in
-          your browser; accepted scans are diagnostic only and never reach the
-          planner or persistent storage in this slice.
+          your browser; accepted scans feed the planner pool only through an
+          explicit planner control and are never persisted.
         </p>
       </header>
 
@@ -394,8 +406,9 @@ function ScannerView({
             <h2 id="scanner-session-title">Scan session</h2>
             <p>
               End-to-end reading: structure, gene-band OCR, quantity OCR and the
-              stability state machine. Accepted scans are display-only — no
-              planner integration, no persistence.
+              stability state machine. Accepted scans can be added to the
+              planner pool from the planner page; scan readings are never
+              persisted.
             </p>
           </div>
           <div className="scanner-session-actions">
