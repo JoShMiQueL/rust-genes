@@ -40,9 +40,8 @@ integración con el planner.
 ### Modelo de ramas y política de merge
 
 - `rewrite/2027-tanstack` es la rama de integración activa de la reescritura
-  y el destino de los PRs de tarea. La orquestación de Orca (runs, tareas y
-  workers) con worktrees gestiona el trabajo; cada tarea de implementación
-  sale de una rama `task/<id>-slug` y un PR pequeño contra la integración.
+  y el destino de los PRs de tarea; cada tarea de implementación sale de una
+  rama `task/<id>-slug` y un PR pequeño contra la integración.
 - `master` es histórica/de referencia. `main` queda reservada para la futura
   integración estable/pública.
 - Cuando la reescritura se acepte, el merge final desde la integración hacia
@@ -53,14 +52,12 @@ integración con el planner.
 
 ### Procedimiento
 
-- Los workers usan contextos frescos y Devin CLI directo con el modelo exacto
-  `swe-2-1-low`. Implementación y revisión son seriales en el checkout
-  canónico del repositorio; las ramas y los PRs dan el aislamiento.
-- El implementador abre el PR; el orquestador arranca después un revisor
-  fresco de solo lectura que solo recibe el PR. El revisor inspecciona con
-  `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr checkout`, ejecuta la
-  verificación local y reporta approve/request-changes o comentarios; el
-  orquestador mergea.
+- Implementación y revisión son seriales en el checkout canónico del
+  repositorio; las ramas y los PRs dan el aislamiento.
+- Cada PR recibe una revisión fresca de solo lectura que solo recibe el PR:
+  inspección con `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr
+checkout`, verificación local y reporte de approve/request-changes o
+  comentarios. El merge lo decide el owner tras CI verde.
 - Los merges son seriales: tras cada merge se rebasean las demás ramas, se
   repiten los checks y se borran las ramas de tarea mergeadas.
 - `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
