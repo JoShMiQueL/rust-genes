@@ -28,34 +28,26 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 - `.gitattributes` forces LF (`* text=auto eol=lf`).
 - Scanner corpus validation is owner-local: `bun run corpus:scanner` validates structure/metadata, `bun run corpus:scanner:ocr` adds full OCR goldens, and `SCANNER_CORPUS_REQUIRED=1 bun test src/features/scanner/corpus/corpus.test.ts` makes missing corpus a test failure. Capture intake and annotation schema v1 are documented in `training/README.md`; corpus images remain gitignored.
 
-## Orca and Board workflow
+## Workflow
 
-- The user's main chat acts as intake/triage/orchestration: it turns rough ideas into small actionable tasks.
-- Board is the shared source of truth. Channel `work` is the executable task queue: self-contained text prefixed `[rust-genes]` with labels `project=rust-genes`, `kind=...`, `priority=...`. Thread `#237` in channel `rust-genes` logs milestones, decisions and verification.
-- Every task is self-contained: goal, enough context, likely files/areas, constraints, acceptance criteria and verification. Chain dependencies with `--needs` or document them in the task text.
-- Workers run in fresh contexts; additional work gets a new task and worker.
-- The orchestrator assigns tasks deliberately and serially; workers self-claim only research or clearly independent tasks.
-- Implementation and review are serial in the canonical checkout; branches and PRs provide isolation.
-- Board queues and coordinates; the orchestrator starts fresh workers when a task is ready and verifies results before reporting to the user.
-- Workers use direct Devin CLI with model exactly `swe-2-1-low` for implementation and review, unless the owner explicitly instructs otherwise.
 - Permanent architecture, tooling or workflow decisions live here or in `README.md`.
+- Task coordination, workers and worktrees are handled by the agent harness and the owner; the repo defines the branch/PR/CI policy below.
 
 ## Branches, PRs and merge policy
 
-- Task branches are named `task/<board-id>-slug` and their PRs target the active integration branch.
+- Task branches are named `task/<id>-slug` and their PRs target the active integration branch.
 - Current mapping: `rewrite/2027-tanstack` is the active integration branch; `main` is reserved for future stable/public integration; `master` is historical/reference only.
 - Each implementation task is a small branch + PR against the active integration branch. The final integration-to-stable merge is a release checkpoint after incremental small-PR review.
-- PR merges use merge commits by default. Merges are serial and require green CI + fresh review + owner/orchestrator decision.
-- Implementer worker: fresh context, clean commits, push branch, open PR against the active integration branch.
-- After a PR opens, the orchestrator starts a fresh reviewer who only gets the PR number/link and reviews diff, tests and adherence to `AGENTS.md`/`README.md`.
-- Reviewers are read-only: they inspect with `gh pr view/diff/checks/checkout`, run local verification, and report approve/request-changes or comments via the worker channel. The orchestrator merges.
+- PR merges use merge commits by default. Merges are serial and require green CI + fresh review + owner decision.
+- Implementation and review are serial in the canonical checkout; branches and PRs provide isolation.
+- Each PR gets a fresh read-only review (diff, tests, adherence to `AGENTS.md`/`README.md`, local verification) reporting approve/request-changes or comments before merge.
 - After a merge, rebase remaining branches onto the active integration branch, repeat checks, and delete merged task branches.
 - CI (`.github/workflows/ci.yml`) runs `bun run format`, `bun run lint`, `bun run typecheck`, `bun test` and `bun run build` on every PR/push to the active integration branch.
 
 ## Branch protection
 
 - Enabled on the active integration branch in public `JoShMiQueL/rust-genes` with owner approval: required check `verify` with `strict: true`, required PR reviews with `required_approving_review_count: 0` and `dismiss_stale_reviews: true`, `enforce_admins: false`, force pushes and deletions disabled.
-- Changes to this configuration require owner decision. Merge gating remains procedural: green CI + fresh internal review + owner/orchestrator decision.
+- Changes to this configuration require owner decision. Merge gating remains procedural: green CI + fresh internal review + owner decision.
 
 ## CodeRabbit
 
