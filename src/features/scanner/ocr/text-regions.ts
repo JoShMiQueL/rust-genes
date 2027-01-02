@@ -52,7 +52,7 @@ export function extractTextRegions(
   const scaleX = sourceWidth / mapWidth
   const scaleY = sourceHeight / mapHeight
 
-  return merged
+  const regions: TextRegion[] = merged
     .map((component) => {
       const x = Math.max(0, Math.floor(component.minX * scaleX - margin))
       const y = Math.max(0, Math.floor(component.minY * scaleY - margin))
@@ -84,10 +84,38 @@ export function extractTextRegions(
         region.rect.height >= 3 &&
         region.pixelCount >= 3,
     )
-    .sort((left, right) => {
-      const vertical = left.rect.y - right.rect.y
-      return vertical === 0 ? left.rect.x - right.rect.x : vertical
-    })
+
+  const centerY = (region: TextRegion): number =>
+    region.rect.y + region.rect.height / 2
+  const verticallySorted = [...regions].sort(
+    (left, right) => centerY(left) - centerY(right),
+  )
+  const lines: TextRegion[][] = []
+  for (const region of verticallySorted) {
+    const line = lines.find((candidate) =>
+      candidate.some((existing) => {
+        const overlap =
+          Math.min(
+            existing.rect.y + existing.rect.height,
+            region.rect.y + region.rect.height,
+          ) - Math.max(existing.rect.y, region.rect.y)
+        const shorterHeight = Math.max(
+          1,
+          Math.min(existing.rect.height, region.rect.height),
+        )
+        return (
+          overlap / shorterHeight >= 0.25 ||
+          Math.abs(centerY(existing) - centerY(region)) <= shorterHeight * 0.75
+        )
+      }),
+    )
+    if (line === undefined) lines.push([region])
+    else line.push(region)
+  }
+  return lines
+    .flatMap((line) =>
+      [...line].sort((left, right) => left.rect.x - right.rect.x),
+    )
     .slice(0, maxRegions)
 }
 

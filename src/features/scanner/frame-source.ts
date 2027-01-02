@@ -184,23 +184,27 @@ function paintSyntheticScannerFrame(variant: number): PixelFrame {
   const x1 = x0 + cols * pitch
   const y1 = y0 + rows * pitch
 
+  // Game-polarity synthetic panel: light cell background with dark lattice
+  // ink, matching real Rust inventory captures (luminance ~67 fill, ~22-42
+  // lines). Bright-lines-on-dark-fill would be luminance-inverted and can no
+  // longer satisfy the detector's line-provenance validation.
   fillFrameRect(
     frame,
     { x: x0 - 3, y: y0 - 3, width: x1 - x0 + 7, height: y1 - y0 + 7 },
-    [31, 32, 34, 255],
+    [66, 64, 61, 255],
   )
   for (let col = 0; col <= cols; col += 1) {
     fillFrameRect(
       frame,
       { x: x0 + col * pitch, y: y0, width: 1, height: y1 - y0 + 1 },
-      [118, 123, 127, 255],
+      [22, 21, 20, 255],
     )
   }
   for (let row = 0; row <= rows; row += 1) {
     fillFrameRect(
       frame,
       { x: x0, y: y0 + row * pitch, width: x1 - x0 + 1, height: 1 },
-      [118, 123, 127, 255],
+      [22, 21, 20, 255],
     )
   }
 

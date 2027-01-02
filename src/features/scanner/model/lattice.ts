@@ -483,6 +483,295 @@ function measureLineContinuity(
   }
 }
 
+interface LineEvidence {
+  readonly coverage: number
+  readonly maxGapPx: number
+  readonly unmaskedFraction: number
+}
+
+// Per-line evidence distribution for ONE lattice line across the grid span.
+// Unlike measureLineContinuity (an aggregate over all fitted positions),
+// evidence here is measured line by line: a scanline sample is supported
+// when this line shows valley/step darkness at any sub-pixel offset,
+// unsupported when no offset does, and neutral (excluded from both counts)
+// when every probe offset touches selection blue. This closes the
+// partial/staggered periodic-edge false-positive class: alternating
+// one-cell item edges used to satisfy the aggregate because at any x at
+// least one of the fitted positions had an edge, even though no individual
+// line persisted across the grid.
+function measureLineEvidence(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  position: number,
+  acrossStart: number,
+  acrossEnd: number,
+): LineEvidence {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
+  const acrossLength = Math.max(1, acrossEnd - acrossStart)
+  const acrossStep = Math.max(1, Math.floor(acrossLength / 560))
+  const searchRadius = edgeDistance + 1
+  const threshold = 16
+  let supported = 0
+  let unsupported = 0
+  let total = 0
+  let maxGap = 0
+  let currentGap = 0
+  for (
+    let across = Math.floor(acrossStart);
+    across < acrossEnd;
+    across += acrossStep
+  ) {
+    total += 1
+    // Occlusion semantics: a probe offset whose pixels touch selection blue
+    // cannot measure anything, because the valley/step probes are exactly
+    // the pixels the translucent overlay distorts. A scanline sample counts
+    // as unsupported only when the line's immediate neighbourhood
+    // (innerRadius) was measurable and showed nothing; when every nearby
+    // offset is occluded the sample is neutral-masked, because the line
+    // could be present yet unmeasurable. Counting far-off-line clean
+    // offsets as negative evidence would condemn legitimate lines flanking
+    // the selected cell — the selection inset sits only a few pixels inside
+    // the cell, so those lines are always partly occluded inside the
+    // selected row/column — while never letting blue pixels fabricate
+    // support. Corpus evidence: the outer boundary line of a one-row stash
+    // with its last cell selected measures ~97% occluded and must be
+    // inconclusive rather than absent.
+    const innerRadius = 2
+    let innerMeasurable = false
+    let isSupported = false
+    for (let offset = -searchRadius; offset <= searchRadius; offset += 1) {
+      const at = Math.round(position) + offset
+      const blueTouched =
+        axis === 'x'
+          ? sampleBlue(frame, at, across) ||
+            sampleBlue(frame, at - edgeDistance, across) ||
+            sampleBlue(frame, at + edgeDistance, across) ||
+            sampleBlue(frame, at - valleyArm, across) ||
+            sampleBlue(frame, at + valleyArm, across)
+          : sampleBlue(frame, across, at) ||
+            sampleBlue(frame, across, at - edgeDistance) ||
+            sampleBlue(frame, across, at + edgeDistance) ||
+            sampleBlue(frame, across, at - valleyArm) ||
+            sampleBlue(frame, across, at + valleyArm)
+      if (blueTouched) continue
+      if (Math.abs(offset) <= innerRadius) innerMeasurable = true
+      const before =
+        axis === 'x'
+          ? brightness(frame, at - edgeDistance, across)
+          : brightness(frame, across, at - edgeDistance)
+      const after =
+        axis === 'x'
+          ? brightness(frame, at + edgeDistance, across)
+          : brightness(frame, across, at + edgeDistance)
+      const centerValley =
+        axis === 'x'
+          ? brightness(frame, at, across)
+          : brightness(frame, across, at)
+      const valleyBefore =
+        axis === 'x'
+          ? brightness(frame, at - valleyArm, across)
+          : brightness(frame, across, at - valleyArm)
+      const valleyAfter =
+        axis === 'x'
+          ? brightness(frame, at + valleyArm, across)
+          : brightness(frame, across, at + valleyArm)
+      const valleyDark =
+        Math.min(before, after) - centerValley >= 12 ||
+        Math.min(valleyBefore, valleyAfter) - centerValley >= 12
+      if (Math.abs(after - before) >= threshold || valleyDark) {
+        isSupported = true
+      }
+    }
+    if (!isSupported && !innerMeasurable) continue
+    if (isSupported) {
+      supported += 1
+      currentGap = 0
+    } else {
+      unsupported += 1
+      currentGap += acrossStep
+      maxGap = Math.max(maxGap, currentGap)
+    }
+  }
+  const countable = supported + unsupported
+  return {
+    coverage: countable === 0 ? 0 : supported / countable,
+    maxGapPx: maxGap,
+    unmaskedFraction: total === 0 ? 0 : countable / total,
+  }
+}
+
+// Corpus-measured lattice evidence thresholds (1920x1080 owner corpus,
+// measured with measureLineEvidence itself over all 29 verified large-box
+// captures, 6 OCR-review captures and 6 annotated grid captures — the
+// independent review of M4.5 reproduced these values):
+// - Real horizontal lines measure coverage >= 0.87 and maximum conclusive
+//   unsupported gaps <= 0.16 pitch. Real vertical lines measure coverage
+//   >= 0.78 with maximum conclusive gaps <= 0.13 pitch. (An earlier revision
+//   of this comment quoted 0.49/1.06 pitch gaps; those values conflated
+//   neutral occlusion gaps with conclusive unsupported gaps and did not
+//   reproduce. The vertical gap limit below is therefore symmetric with the
+//   horizontal one at 0.7 pitch — nearly 5x the measured worst 0.16 — and
+//   the asymmetry is gone.) The small-stash outer vertical boundary is still
+//   mostly occluded in captures whose last cell is selected (unmasked
+//   fraction ~0.03) and correctly stays inconclusive.
+// - Alternating one-cell fragments measure coverage <= 0.5 per line with
+//   gaps >= 1.0 pitch; single-cell fragments measure coverage <= 1/cols.
+// 0.65 coverage and 0.7-pitch gap sit between the two bands on both axes.
+// Lines occluded by the selection over most of the span (unmasked fraction
+// below 0.25, e.g. the outer boundary line of a one-row stash whose last
+// cell is selected) are inconclusive: blue occlusion is neutral and can
+// neither validate nor condemn them, but at least half of the lines on each
+// axis must be conclusive so a mostly-occluded lattice cannot slip through.
+const LATTICE_LINE_MIN_COVERAGE = 0.65
+const LATTICE_LINE_MAX_GAP_PITCH = 0.7
+const LATTICE_LINE_CONCLUSIVE_UNMASKED_FRACTION = 0.25
+
+function validateAxisLineEvidence(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  acrossStart: number,
+  acrossEnd: number,
+  pitch: number,
+  enforceGap: boolean,
+): boolean {
+  let conclusive = 0
+  for (const position of positions) {
+    const evidence = measureLineEvidence(
+      frame,
+      axis,
+      position,
+      acrossStart,
+      acrossEnd,
+    )
+    if (evidence.unmaskedFraction < LATTICE_LINE_CONCLUSIVE_UNMASKED_FRACTION) {
+      continue
+    }
+    conclusive += 1
+    if (evidence.coverage < LATTICE_LINE_MIN_COVERAGE) return false
+    if (enforceGap && evidence.maxGapPx > pitch * LATTICE_LINE_MAX_GAP_PITCH) {
+      return false
+    }
+  }
+  return conclusive * 2 >= positions.length
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor(sorted.length / 2)] ?? 0
+}
+
+function extendVerticalLatticeEdges(
+  frame: PixelFrame,
+  profile: Float32Array,
+  fit: LatticeFit,
+  start: number,
+  end: number,
+  maximumLines: number,
+  acrossStart: number,
+  acrossEnd: number,
+): LatticeFit {
+  const peaks = rawPeaks(profile).filter(
+    (peak) => peak.position >= start && peak.position <= end,
+  )
+  const positions = [...fit.positions]
+  let pitch = fit.pitch
+  const strengths = positions
+    .map((position) => {
+      let bestStrength = 0
+      for (const peak of peaks) {
+        if (Math.abs(peak.position - position) <= Math.max(3, pitch * 0.08)) {
+          bestStrength = Math.max(bestStrength, peak.strength)
+        }
+      }
+      return bestStrength
+    })
+    .filter((strength) => strength > 0)
+  const minimumStrength = Math.max(3, median(strengths) * 0.3)
+  let changed = false
+
+  for (const direction of [-1, 1] as const) {
+    while (positions.length < maximumLines) {
+      const edge =
+        direction === -1 ? positions[0] : positions[positions.length - 1]
+      if (edge === undefined) break
+      const expected = edge + direction * pitch
+      if (expected < start || expected > end) break
+      const tolerance = Math.max(3, pitch * 0.08)
+      let best: ProfilePeak | null = null
+      for (const peak of peaks) {
+        const error = Math.abs(peak.position - expected)
+        if (error > tolerance) continue
+        if (
+          positions.some(
+            (position) => Math.abs(position - peak.position) < pitch * 0.35,
+          )
+        ) {
+          continue
+        }
+        if (
+          best === null ||
+          peak.strength > best.strength ||
+          (peak.strength === best.strength &&
+            error < Math.abs(best.position - expected))
+        ) {
+          best = peak
+        }
+      }
+      if (best === null || best.strength < minimumStrength) break
+      const continuity = measureLineContinuity(
+        frame,
+        'x',
+        [best.position],
+        acrossStart,
+        acrossEnd,
+      )
+      if (continuity.longest < Math.max(8, pitch * 0.45)) break
+      if (direction === -1) positions.unshift(best.position)
+      else positions.push(best.position)
+      changed = true
+      const spacings: number[] = []
+      for (let index = 1; index < positions.length; index += 1) {
+        const current = positions[index]
+        const previous = positions[index - 1]
+        if (current !== undefined && previous !== undefined) {
+          spacings.push(current - previous)
+        }
+      }
+      if (spacings.length > 0) {
+        pitch =
+          spacings.reduce((total, value) => total + value, 0) / spacings.length
+      }
+    }
+  }
+
+  if (!changed) return fit
+  const finalSpacings: number[] = []
+  for (let index = 1; index < positions.length; index += 1) {
+    const current = positions[index]
+    const previous = positions[index - 1]
+    if (current !== undefined && previous !== undefined) {
+      finalSpacings.push(current - previous)
+    }
+  }
+  const meanError =
+    finalSpacings.length === 0
+      ? fit.meanError
+      : finalSpacings.reduce(
+          (total, value) => total + Math.abs(value - pitch),
+          0,
+        ) / finalSpacings.length
+  return {
+    positions,
+    pitch,
+    score: fit.score,
+    meanError,
+    rightmost: positions[positions.length - 1] ?? fit.rightmost,
+  }
+}
+
 // Per-scanline support for the detected vertical lines: high inside the
 // grid's row band, low in the header, separators and below the grid. Rows are
 // derived from the strongest contiguous support run rather than by chaining
@@ -518,8 +807,15 @@ function rowSupportProfile(
           0,
           Math.min(60, Math.min(valleyBefore, valleyAfter) - center),
         )
+        const ridge = Math.max(
+          0,
+          Math.min(60, center - Math.max(valleyBefore, valleyAfter)),
+        )
         if (!sampleBlue(frame, xx, y)) {
-          best = Math.max(best, Math.min(90, Math.abs(after - before)) + valley)
+          best = Math.max(
+            best,
+            Math.min(90, Math.abs(after - before)) + Math.max(valley, ridge),
+          )
         }
       }
       sum += Math.min(70, best)
@@ -529,11 +825,245 @@ function rowSupportProfile(
   return smooth(out, Math.max(2, Math.round(frame.height / 300)))
 }
 
-function inferChestKind(rows: number): DetectedGrid['kind'] {
+// Supported chest identity is exact row+column geometry, never rows alone:
+// the game catalog is exactly small-stash 1x6, small-wooden-box 3x6 and
+// large-wooden-box 8x6. Any other combination — including partial sublattices
+// such as a contiguous 3x2 subset of a damaged 3x6 lattice — is unknown and
+// must never start OCR.
+function inferChestKind(rows: number, cols: number): DetectedGrid['kind'] {
+  if (cols !== 6) return 'unknown'
   if (rows === 1) return 'small-stash'
   if (rows === 3) return 'small-wooden-box'
   if (rows === 8) return 'large-wooden-box'
   return 'unknown'
+}
+
+// Endpoint/extent consistency validation. In a real chest lattice the
+// vertical lines' ink terminates at the outer horizontal lattice lines, so
+// the vertical ink extent must not continue meaningfully past the
+// first/last fitted horizontal lines. The invariant is enforced on this
+// vertical-extent axis (x) only — the mirrored y-axis check is deliberately
+// not implemented (see measurement notes below).
+// In the periodic-content fabrication the fitted "horizontal lines" are the
+// inset top/bottom edges of item rectangles, so the genuine vertical lines
+// physically continue past them on both sides: the overshoot scales with the
+// item inset. The invariant is purely geometric — it never compares
+// luminance, so fill brightness and content texture are irrelevant, which is
+// exactly what the pixel-level discriminators cannot survive.
+//
+// Measurement: per line, the longest consecutive supported scanline run
+// overlapping the grid span is the line's ink extent; the overshoot is how
+// far that extent reaches beyond the first/last perpendicular lines,
+// normalized by pitch and maximized over lines. Corpus evidence measured
+// with this exact instrumentation over all 41 corpus positives (verified
+// large-box, OCR-review and annotated-grid captures): on the enforced x axis
+// (vertical ink extent vs the first/last horizontal lines) real lattices
+// measure 0.00-0.02 pitch overshoot in every capture, worst 0.0000 with 0 of
+// 41 above 0.03. Fabricated inset content edges measure 0.04-0.14 pitch,
+// scaling linearly with the inset, so the 0.03 pitch limit rejects every
+// measured fabrication inset 4-12 on the enforced axis while keeping a
+// margin above the corpus worst 0.02. The mirrored y-axis measurement
+// (horizontal ink extent vs the first/last vertical lines) does NOT reproduce
+// that story: real Rust captures measure worst ~0.098 pitch overshoot with
+// 30 of 41 above 0.03, because horizontal ink genuinely extends past the
+// outer verticals in Rust's frame. A symmetric 0.03 limit therefore cannot be
+// applied to the y axis — it would reject the majority of real captures — so
+// only the x axis is enforced; the vertical-fabrication mirror remains the
+// acknowledged documented residual instead. Very small insets (< 3 px) do not
+// fabricate lattice lines in the first place because the edge spacing falls
+// outside the pitch chaining tolerance. Blue-occluded scanlines are neutral:
+// occlusion truncates the measured extent, which can only shrink the
+// overshoot, never fabricate it.
+const LATTICE_LINE_MAX_EXTENT_OVERSHOOT_PITCH = 0.03
+
+// Outside-bound lattice continuation: a partial sublattice must never be
+// promoted to a complete supported chest. If the measured lattice is truly
+// complete, the grid lines END at the outer boundary lines; if vertical line
+// evidence continues in the same grid rhythm beyond the top/bottom row lines
+// (or horizontal evidence beyond the left/right column lines), the candidate
+// is a crop of a larger lattice — for example the top row of a 3x6 box whose
+// second internal horizontal went missing, or the rightmost columns of a 3x6
+// lattice missing one internal vertical. Validation may reject but never
+// synthesizes geometry: the complete lattice either re-fits through the
+// normal evidence pipeline on its own merits or the structure is unknown.
+//
+// Measurement: for every fitted line on the axis, test ink support at
+// scanlines 0.25 and 0.5 pitch beyond the candidate bounds. Corpus positives
+// measure at most 1 of 7 lines supported (isolated content edges crossing
+// the probe scanline); the missing-horizontal review reproduction measures
+// 7/7 at every offset because the verticals genuinely continue. The probe
+// offsets stay well inside the would-be next cell (pitch * 0.5) so furniture
+// and panel edges far outside the grid do not matter; noise8 corpus variants
+// still measure <= 1/7. Rejection requires a majority of conclusive lines
+// continuing at BOTH probe offsets, which isolated noise/content edges
+// cannot produce. Blue-occluded scanlines are neutral.
+function axisContinuesBeyondBounds(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  boundStart: number,
+  boundEnd: number,
+  pitch: number,
+): boolean {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
+  const offsets = [0.25, 0.5]
+  for (const direction of [-1, 1] as const) {
+    let continuing = true
+    for (const offsetRatio of offsets) {
+      const across =
+        direction === -1
+          ? boundStart - offsetRatio * pitch
+          : boundEnd + offsetRatio * pitch
+      if (across < valleyArm + 1) {
+        continuing = false
+        break
+      }
+      const limit = axis === 'x' ? frame.height : frame.width
+      if (across > limit - valleyArm - 1) {
+        continuing = false
+        break
+      }
+      let supported = 0
+      let measurable = 0
+      for (const position of positions) {
+        let lineSupported = false
+        let lineMeasurable = false
+        for (let offset = -2; offset <= 2; offset += 1) {
+          const at = Math.round(position) + offset
+          const x = axis === 'x' ? at : across
+          const y = axis === 'x' ? across : at
+          const blueTouched =
+            sampleBlue(frame, x, y) ||
+            (axis === 'x'
+              ? sampleBlue(frame, at - valleyArm, y) ||
+                sampleBlue(frame, at + valleyArm, y)
+              : sampleBlue(frame, x, at - valleyArm) ||
+                sampleBlue(frame, x, at + valleyArm))
+          if (blueTouched) continue
+          lineMeasurable = true
+          const before =
+            axis === 'x'
+              ? brightness(frame, at - edgeDistance, y)
+              : brightness(frame, x, at - edgeDistance)
+          const after =
+            axis === 'x'
+              ? brightness(frame, at + edgeDistance, y)
+              : brightness(frame, x, at + edgeDistance)
+          const center =
+            axis === 'x' ? brightness(frame, at, y) : brightness(frame, x, at)
+          const valleyBefore =
+            axis === 'x'
+              ? brightness(frame, at - valleyArm, y)
+              : brightness(frame, x, at - valleyArm)
+          const valleyAfter =
+            axis === 'x'
+              ? brightness(frame, at + valleyArm, y)
+              : brightness(frame, x, at + valleyArm)
+          const valleyDark =
+            Math.min(before, after) - center >= 12 ||
+            Math.min(valleyBefore, valleyAfter) - center >= 12
+          if (Math.abs(after - before) >= 16 || valleyDark) {
+            lineSupported = true
+          }
+        }
+        if (lineMeasurable) {
+          measurable += 1
+          if (lineSupported) supported += 1
+        }
+      }
+      // A majority of the measurable lines must continue at this scanline.
+      if (measurable === 0 || supported * 2 <= measurable) {
+        continuing = false
+        break
+      }
+    }
+    if (continuing) return true
+  }
+  return false
+}
+
+function measureExtentOvershoot(
+  frame: PixelFrame,
+  axis: 'x' | 'y',
+  positions: readonly number[],
+  boundStart: number,
+  boundEnd: number,
+  pitch: number,
+): number {
+  const scale = Math.max(frame.width, frame.height)
+  const edgeDistance = Math.max(1, Math.round(scale / 540))
+  const valleyArm = Math.max(3, Math.round(frame.height / 216))
+  const scanPadding = pitch
+  const limit = axis === 'x' ? frame.height : frame.width
+  const scan0 = Math.max(0, Math.floor(boundStart - scanPadding))
+  const scan1 = Math.min(limit, Math.ceil(boundEnd + scanPadding))
+  let worst = 0
+  for (const position of positions) {
+    const supportAt = (across: number): boolean => {
+      for (let offset = -2; offset <= 2; offset += 1) {
+        const at = Math.round(position) + offset
+        const x = axis === 'x' ? at : across
+        const y = axis === 'x' ? across : at
+        const blueTouched =
+          sampleBlue(frame, x, y) ||
+          (axis === 'x'
+            ? sampleBlue(frame, at - valleyArm, y) ||
+              sampleBlue(frame, at + valleyArm, y)
+            : sampleBlue(frame, x, at - valleyArm) ||
+              sampleBlue(frame, x, at + valleyArm))
+        if (blueTouched) continue
+        const before =
+          axis === 'x'
+            ? brightness(frame, at - edgeDistance, y)
+            : brightness(frame, x, at - edgeDistance)
+        const after =
+          axis === 'x'
+            ? brightness(frame, at + edgeDistance, y)
+            : brightness(frame, x, at + edgeDistance)
+        const center =
+          axis === 'x' ? brightness(frame, at, y) : brightness(frame, x, at)
+        const valleyBefore =
+          axis === 'x'
+            ? brightness(frame, at - valleyArm, y)
+            : brightness(frame, x, at - valleyArm)
+        const valleyAfter =
+          axis === 'x'
+            ? brightness(frame, at + valleyArm, y)
+            : brightness(frame, x, at + valleyArm)
+        const valleyDark =
+          Math.min(before, after) - center >= 12 ||
+          Math.min(valleyBefore, valleyAfter) - center >= 12
+        if (Math.abs(after - before) >= 16 || valleyDark) return true
+      }
+      return false
+    }
+    const runs: [number, number][] = []
+    let open: number | null = null
+    for (let across = scan0; across < scan1; across += 1) {
+      if (supportAt(across)) {
+        if (open === null) open = across
+      } else if (open !== null) {
+        runs.push([open, across - 1])
+        open = null
+      }
+    }
+    if (open !== null) runs.push([open, scan1 - 1])
+    let bestRun: [number, number] | null = null
+    let bestOverlap = 0
+    for (const run of runs) {
+      const overlap = Math.min(run[1], boundEnd) - Math.max(run[0], boundStart)
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap
+        bestRun = run
+      }
+    }
+    if (bestRun === null) continue
+    const overshoot = Math.max(boundStart - bestRun[0], bestRun[1] - boundEnd)
+    worst = Math.max(worst, overshoot / pitch)
+  }
+  return worst
 }
 
 function linesBounds(
@@ -629,22 +1159,38 @@ export function detectChestGrid(
   if (vertical === null) {
     return null
   }
+  const extendedVertical =
+    anchor === undefined
+      ? vertical
+      : extendVerticalLatticeEdges(
+          frame,
+          verticalProfile,
+          vertical,
+          x0,
+          x1,
+          maximumCols + 1,
+          verticalScanY0,
+          verticalScanY1,
+        )
   const verticalContinuity = measureLineContinuity(
     frame,
     'x',
-    vertical.positions,
+    extendedVertical.positions,
     verticalScanY0,
     verticalScanY1,
   )
-  if (verticalContinuity.longest < Math.max(10, vertical.pitch * 0.65)) {
+  if (
+    verticalContinuity.longest < Math.max(10, extendedVertical.pitch * 0.65)
+  ) {
     return null
   }
 
-  const firstX = vertical.positions[0]
-  const lastX = vertical.positions[vertical.positions.length - 1]
+  const firstX = extendedVertical.positions[0]
+  const lastX =
+    extendedVertical.positions[extendedVertical.positions.length - 1]
   if (firstX === undefined || lastX === undefined) return null
 
-  const support = rowSupportProfile(frame, vertical.positions, y0, y1)
+  const support = rowSupportProfile(frame, extendedVertical.positions, y0, y1)
   let maxSupport = 0
   for (let y = y0; y < y1; y += 1) {
     maxSupport = Math.max(maxSupport, support[y] ?? 0)
@@ -652,8 +1198,8 @@ export function detectChestGrid(
   if (maxSupport <= 0) {
     return null
   }
-  const pitch = vertical.pitch
-  const supportThreshold = maxSupport * 0.2
+  const pitch = extendedVertical.pitch
+  const supportThreshold = maxSupport * 0.5
   const runs: [number, number][] = []
   let open: [number, number] | null = null
   for (let y = y0; y <= y1; y += 1) {
@@ -704,6 +1250,18 @@ export function detectChestGrid(
     firstX + 2,
     lastX - 1,
   )
+  const horizontalPitches: number[] = []
+  for (
+    let candidate = Math.max(
+      minimumPitch,
+      Math.floor(extendedVertical.pitch * 0.85),
+    );
+    candidate <=
+    Math.min(maximumPitch, Math.ceil(extendedVertical.pitch * 1.15));
+    candidate += 1
+  ) {
+    horizontalPitches.push(candidate)
+  }
   const fittedHorizontal = fitLattice(
     horizontalProfile,
     bandY0,
@@ -712,6 +1270,7 @@ export function detectChestGrid(
     maximumPitch,
     minimumRows + 1,
     maximumRows + 1,
+    horizontalPitches,
   )
   // Horizontal lines must be measured evidence. Synthesizing evenly spaced
   // positions from the vertical support run would manufacture row identity
@@ -737,7 +1296,40 @@ export function detectChestGrid(
     return null
   }
 
-  const cols = vertical.positions.length - 1
+  // Per-line evidence validation: every fitted line must individually show
+  // measured pixel evidence distributed across the grid span. The aggregate
+  // continuity checks above cannot reject partial or staggered periodic
+  // edges (item/content rectangles) because different lines compensate for
+  // each other at any given scanline; per-line coverage and gap limits can.
+  // Blue-selection pixels stay neutral occluders throughout. Nothing here
+  // fabricates evidence: validation only rejects, never synthesizes.
+  const firstY = horizontal.positions[0]
+  const lastY = horizontal.positions[horizontal.positions.length - 1]
+  if (firstY === undefined || lastY === undefined) return null
+  if (
+    !validateAxisLineEvidence(
+      frame,
+      'y',
+      horizontal.positions,
+      firstX + 2,
+      lastX - 1,
+      extendedVertical.pitch,
+      true,
+    ) ||
+    !validateAxisLineEvidence(
+      frame,
+      'x',
+      extendedVertical.positions,
+      firstY + 2,
+      lastY - 1,
+      horizontal.pitch,
+      true,
+    )
+  ) {
+    return null
+  }
+
+  const cols = extendedVertical.positions.length - 1
   if (
     rows < minimumRows ||
     rows > maximumRows ||
@@ -747,11 +1339,64 @@ export function detectChestGrid(
     return null
   }
 
-  const pitchRatio = vertical.pitch / horizontal.pitch
+  const pitchRatio = extendedVertical.pitch / horizontal.pitch
   if (pitchRatio < 0.55 || pitchRatio > 1.8) {
     return null
   }
-  const bounds = linesBounds(vertical.positions, horizontal.positions)
+
+  // Endpoint/extent consistency validation on the vertical-extent axis only:
+  // the vertical ink extent must terminate at the outer horizontal lines.
+  // Fabricated content edges sit inset inside cells, so the genuine
+  // perpendicular lines physically continue past them — a luminance-free
+  // geometric invariant. The mirrored y-axis check is deliberately not
+  // enforced: real captures measure ~0.098 pitch y-axis overshoot (horizontal
+  // ink genuinely extends past the outer verticals), so a symmetric limit
+  // would reject real captures; see the LATTICE_LINE_MAX_EXTENT_OVERSHOOT_PITCH
+  // notes above.
+  if (
+    measureExtentOvershoot(
+      frame,
+      'x',
+      extendedVertical.positions,
+      firstY,
+      lastY,
+      horizontal.pitch,
+    ) > LATTICE_LINE_MAX_EXTENT_OVERSHOOT_PITCH
+  ) {
+    return null
+  }
+
+  // Completeness validation: lattice evidence continuing past the inferred
+  // outer bounds in the same grid rhythm means the candidate is a partial
+  // sublattice of a larger structure, never a complete chest. This rejects
+  // row-shrunk and column-shrunk promotions (a 3x6 lattice missing one
+  // internal horizontal must not become a small-stash top row, and one
+  // missing one internal vertical must not become a contiguous subset)
+  // regardless of whether the shrunken dimensions coincidentally match a
+  // supported format. Validation fails closed: it only rejects, it never
+  // expands or synthesizes lines.
+  if (
+    axisContinuesBeyondBounds(
+      frame,
+      'x',
+      extendedVertical.positions,
+      firstY,
+      lastY,
+      horizontal.pitch,
+    ) ||
+    axisContinuesBeyondBounds(
+      frame,
+      'y',
+      horizontal.positions,
+      firstX,
+      lastX,
+      extendedVertical.pitch,
+    )
+  ) {
+    return null
+  }
+
+  const bounds = linesBounds(extendedVertical.positions, horizontal.positions)
   if (bounds === null) return null
   const width = bounds.x1 - bounds.x0
   const height = bounds.y1 - bounds.y0
@@ -759,7 +1404,8 @@ export function detectChestGrid(
     return null
   }
 
-  const verticalError = Math.max(0, vertical.meanError - 1.5) / vertical.pitch
+  const verticalError =
+    Math.max(0, extendedVertical.meanError - 1.5) / extendedVertical.pitch
   const horizontalError =
     Math.max(0, horizontal.meanError - 1.5) / horizontal.pitch
   const confidence = Math.max(
@@ -770,7 +1416,7 @@ export function detectChestGrid(
         Math.min(
           1,
           Math.min(
-            verticalContinuity.longest / Math.max(1, vertical.pitch),
+            verticalContinuity.longest / Math.max(1, extendedVertical.pitch),
             horizontalContinuity.longest / Math.max(1, horizontal.pitch),
           ) / 0.8,
         ),
@@ -778,11 +1424,11 @@ export function detectChestGrid(
   )
 
   return {
-    kind: inferChestKind(rows),
+    kind: inferChestKind(rows, cols),
     rows,
     cols,
     format: `${rows}x${cols}`,
-    xLines: vertical.positions.map((position) => Math.round(position)),
+    xLines: extendedVertical.positions.map((position) => Math.round(position)),
     yLines: horizontal.positions.map((position) => Math.round(position)),
     bounds: {
       x0: Math.round(bounds.x0),
@@ -790,7 +1436,7 @@ export function detectChestGrid(
       y0: Math.round(bounds.y0),
       y1: Math.round(bounds.y1),
     },
-    pitchX: vertical.pitch,
+    pitchX: extendedVertical.pitch,
     pitchY: horizontal.pitch,
     confidence,
   }

@@ -35,4 +35,24 @@ describe('extractTextRegions', () => {
     expect(regions[0]?.rect.y).toBeLessThan(100)
     expect(regions[1]?.rect.y).toBeGreaterThan(200)
   })
+
+  test('orders fragments on one slightly jittered text line from left to right', () => {
+    const width = 64
+    const height = 16
+    const probabilities = new Float32Array(width * height)
+    for (let y = 4; y <= 6; y += 1) {
+      for (let x = 4; x <= 7; x += 1) probabilities[y * width + x] = 0.8
+    }
+    for (let y = 6; y <= 8; y += 1) {
+      for (let x = 30; x <= 33; x += 1) probabilities[y * width + x] = 0.8
+    }
+    for (let y = 5; y <= 7; y += 1) {
+      for (let x = 50; x <= 53; x += 1) probabilities[y * width + x] = 0.8
+    }
+    const regions = extractTextRegions(probabilities, width, height, 640, 160, {
+      dilationRadius: 0,
+      sourceMargin: 0,
+    })
+    expect(regions.map((region) => region.rect.x)).toEqual([40, 300, 500])
+  })
 })

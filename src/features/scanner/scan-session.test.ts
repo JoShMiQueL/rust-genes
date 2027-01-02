@@ -148,6 +148,37 @@ describe('ScanSession', () => {
     session.dispose()
   })
 
+  test('does not start OCR for unknown/unsupported chest grids', () => {
+    const fake = fakeOcrEngine(() => GENE_TEXT)
+    const session = new ScanSession({ ocr: fake.engine })
+    const frame = blankFrame()
+    const structure = structureWithCell(1, 1, true, 0.99)
+    const unknown: FrameStructure = {
+      ...structure,
+      grid: { ...structure.grid!, kind: 'unknown', rows: 2, format: '2x6' },
+    }
+
+    session.observeFrame(frame, unknown, 0)
+    session.observeFrame(frame, unknown, 0)
+    session.observeFrame(frame, unknown, 0)
+    expect(fake.calls.length).toBe(0)
+    expect(session.getState().reading).toBeNull()
+
+    for (const kind of [
+      'small-stash',
+      'small-wooden-box',
+      'large-wooden-box',
+    ] as const) {
+      const supported: FrameStructure = {
+        ...structure,
+        grid: { ...structure.grid!, kind },
+      }
+      session.observeFrame(frame, supported, 0)
+    }
+    expect(fake.calls.length).toBeGreaterThan(0)
+    session.dispose()
+  })
+
   test('honours an injected minimum grid confidence', () => {
     const fake = fakeOcrEngine(() => GENE_TEXT)
     const session = new ScanSession({

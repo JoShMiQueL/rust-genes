@@ -1,4 +1,5 @@
 import {
+  isSupportedChestKind,
   GENE_BAND_OCR_SCALE,
   initialScanStabilityState,
   locateGeneBandCrop,
@@ -201,6 +202,11 @@ export class ScanSession {
       frame !== null &&
       structure !== null &&
       structure.grid !== null &&
+      // Unknown/unsupported lattices never start OCR: their row count is
+      // outside the game container catalog, so crop geometry and reading
+      // semantics are undefined for them even when the lattice itself is
+      // confidently measured.
+      isSupportedChestKind(structure.grid.kind) &&
       structure.grid.confidence >= this.minGridConfidence &&
       cell !== null
     ) {
