@@ -16,6 +16,7 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 - `lint` runs `bun lint --no-script --type-aware`; autofix with `bun run lint:fix`. `--no-script` avoids recursing into package.json's `lint` script.
 - `typecheck` runs `bun check`. Tests use `bun:test` (`src/**/*.test.ts`); targets: `bun test src/domain`, `bun test src/features/planner`, `bun test src/domain/solver-benchmark.test.ts`.
 - `build` regenerates `src/routeTree.gen.ts` when routes in `src/routes/` change; if typecheck fails after adding a route, run `bun run build` (or briefly `bun run dev`) and re-check.
+- CI (`.github/workflows/ci.yml`) runs the same five gates on every PR/push to the active integration branch.
 
 ## Development
 
@@ -30,31 +31,8 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 
 ## Workflow
 
+- Branch, PR, merge and review workflow is defined by the owner and the agent harness, not here.
 - Permanent architecture, tooling or workflow decisions live here or in `README.md`.
-- Task coordination, workers and worktrees are handled by the agent harness and the owner; the repo defines the branch/PR/CI policy below.
-
-## Branches, PRs and merge policy
-
-- Task branches are named `task/<id>-slug` and their PRs target the active integration branch.
-- Current mapping: `rewrite/2027-tanstack` is the active integration branch; `main` is reserved for future stable/public integration; `master` is historical/reference only.
-- Each implementation task is a small branch + PR against the active integration branch. The final integration-to-stable merge is a release checkpoint after incremental small-PR review.
-- PR merges use merge commits by default. Merges are serial and require green CI + fresh review + owner decision.
-- Implementation and review are serial in the canonical checkout; branches and PRs provide isolation.
-- Each PR gets a fresh read-only review (diff, tests, adherence to `AGENTS.md`/`README.md`, local verification) reporting approve/request-changes or comments before merge.
-- After a merge, rebase remaining branches onto the active integration branch, repeat checks, and delete merged task branches.
-- CI (`.github/workflows/ci.yml`) runs `bun run format`, `bun run lint`, `bun run typecheck`, `bun test` and `bun run build` on every PR/push to the active integration branch.
-
-## Branch protection
-
-- Enabled on the active integration branch in public `JoShMiQueL/rust-genes` with owner approval: required check `verify` with `strict: true`, required PR reviews with `required_approving_review_count: 0` and `dismiss_stale_reviews: true`, `enforce_admins: false`, force pushes and deletions disabled.
-- Changes to this configuration require owner decision. Merge gating remains procedural: green CI + fresh internal review + owner decision.
-
-## CodeRabbit
-
-- `.coderabbit.yaml` configures CodeRabbit as an advisory external reviewer: English, incremental automatic reviews, profile `chill`, no auto-approval, `enable_free_tier: true`.
-- The owner manages the GitHub App, account, settings and billing; usage stays within free/open-source capacity.
-- Free OSS reviews can be rate-limited; if automatic reviews are skipped, request `@coderabbitai review` manually.
-- CodeRabbit comments are advisory; the fresh internal review remains the merge gate.
 
 ## Scope and history
 

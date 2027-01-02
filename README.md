@@ -37,46 +37,24 @@ integración con el planner.
 
 ## Flujo de PRs y CI
 
-### Modelo de ramas y política de merge
-
-- `rewrite/2027-tanstack` es la rama de integración activa de la reescritura
-  y el destino de los PRs de tarea; cada tarea de implementación sale de una
-  rama `task/<id>-slug` y un PR pequeño contra la integración.
-- `master` es histórica/de referencia. `main` queda reservada para la futura
+- `rewrite/2027-tanstack` es la rama de integración activa; las tareas salen
+  de ramas `task/<id>-slug` con PRs pequeños contra la integración. `master`
+  es histórica/de referencia y `main` queda reservada para la futura
   integración estable/pública.
-- Cuando la reescritura se acepte, el merge final desde la integración hacia
-  `main` es un punto de control de release, con la revisión detallada ya
-  hecha de forma incremental en PRs pequeños.
-- Los merges de PR usan merge commit por defecto, son seriales y requieren CI
-  verde + revisión fresca + decisión del owner/orquestador.
-
-### Procedimiento
-
-- Implementación y revisión son seriales en el checkout canónico del
-  repositorio; las ramas y los PRs dan el aislamiento.
-- Cada PR recibe una revisión fresca de solo lectura que solo recibe el PR:
-  inspección con `gh pr view`, `gh pr diff`, `gh pr checks` o `gh pr
-checkout`, verificación local y reporte de approve/request-changes o
-  comentarios. El merge lo decide el owner tras CI verde.
-- Los merges son seriales: tras cada merge se rebasean las demás ramas, se
-  repiten los checks y se borran las ramas de tarea mergeadas.
+- La política de ramas, merges, revisiones y protección la define el owner
+  junto al harness de agentes; el repo solo documenta hechos: la rama de
+  integración, los gates de CI y las configuraciones de GitHub.
 - `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
   `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build`.
 - `.github/pull_request_template.md` recuerda incluir la tarea de referencia,
   summary, test plan, riesgo/rollback y notas para el revisor (en inglés).
-- CodeRabbit es un revisor externo orientativo configurado en
-  `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
-  `chill`, sin auto-aprobación, `enable_free_tier: true`). El owner gestiona
-  la GitHub App, la cuenta, la configuración y la facturación; el uso se
-  mantiene en la capacidad gratuita/open-source. Las revisiones gratuitas de
-  OSS pueden estar limitadas por tasa o cupo; si se omiten las automáticas se
-  puede pedir `@coderabbitai review` manualmente. Sus comentarios son
-  orientativos: la revisión interna fresca sigue siendo la puerta de merge.
-- Branch protection activa en `rewrite/2027-tanstack` tras aprobación del
-  owner: required status check `verify` con `strict: true`, force pushes y
-  deletions deshabilitados. Los cambios de esa configuración requieren
-  decisión del owner. Los detalles están en `AGENTS.md`.
+- CodeRabbit (`.coderabbit.yaml`) es un revisor externo orientativo en
+  capacidad gratuita/open-source gestionada por el owner; sus comentarios no
+  sustituyen la decisión del owner.
+- Branch protection en `rewrite/2027-tanstack`: required status check `verify`
+  con `strict: true`; los cambios de esa configuración requieren decisión del
+  owner.
 
 ## Comandos
 
