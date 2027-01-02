@@ -31,8 +31,10 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 
 ## Workflow
 
-- Branch, PR, merge and review workflow is defined by the owner and the agent harness, not here.
-- Permanent architecture, tooling or workflow decisions live here or in `README.md`.
+- Work branches out of `rewrite/2027-tanstack` (the active integration branch) as `task/<id>-slug` with small PRs against it; `master` is historical and `main` is reserved for the future stable integration.
+- A PR merges only with green CI (`verify`), a fresh review of the diff that reads every CodeRabbit comment (advisory; if it skips, request it manually with `@coderabbitai review`), and the owner's decision.
+- Merge with a merge commit; delete the branch locally and remotely after merging.
+- Permanent architecture, tooling or workflow decisions must also live here or in `README.md`.
 
 ## Scope and history
 

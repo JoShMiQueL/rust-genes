@@ -1,420 +1,416 @@
 # Rust Genes
 
-Reescritura 2027 de Rust Genes: planner de cruce de genes y escáner. El
-repositorio incluye el scaffold **M1**, el toolchain Bun-first **M1.5**, la
-librería de dominio pura **M2** con sus revisiones de diseño **M2.1** y
-**M2.2**, y el planner completo **M3a**/**M3b** (inputs, opciones, viabilidad,
-resumen temporal, timeline de generaciones con detalle de paso, diagramas de
-parterre y acciones de guardar/recalcular), el núcleo puro del scanner **M4.1**,
-el shell de captura/controlador **M4.2**, el motor OCR **M4.3** en worker y la
-lectura end-to-end diagnóstica **M4.4** (estructura + OCR + parsers +
-estabilidad/dedup). Todavía no hay harness de corpus, validación golden ni
-integración con el planner.
+2027 rewrite of Rust Genes: gene-crossing planner and scanner. The repository
+includes the **M1** scaffold, the Bun-first toolchain **M1.5**, the pure domain
+library **M2** with its design revisions **M2.1** and **M2.2**, the complete
+planner **M3a**/**M3b** (inputs, options, viability, temporal summary,
+generation timeline with step detail, parterre diagrams and save/recalculate
+actions), and the scanner **M4.1–M4.7** (pure capture core, capture
+shell/controller, OCR engine in a worker, end-to-end diagnostic reading, corpus
+harness with golden validation, planner integration and polish).
 
 ## Stack
 
-- TypeScript estricto (`strict`, `noUncheckedIndexedAccess`, `noUnusedLocals`,
+- Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnusedLocals`,
   `noUnusedParameters`, `exactOptionalPropertyTypes`).
-- React 19 + Vite 8 + TanStack Start/Router en modo **SPA-first**
-  (`tanstackStart({ spa: { enabled: true } })`), sin SSR en runtime.
-- Estilos CSS propios + **Tailwind CSS 4** (integración oficial
-  `@tailwindcss/vite`, setup CSS-first) para el design system iterativo con
-  referencia Rust; el planner conserva su CSS propio y ambos coexisten. Hay un
-  laboratorio de componentes en la ruta `/components`. Sin shadcn todavía.
-- Toolchain Bun-first híbrido: `bun install`, `bun fmt`, `bun lint`,
-  `bun check` y `bun test` integrados. No hay ESLint ni Vitest.
-- Dominio puro y portable en `src/domain/`, sin DOM, almacenamiento, fechas ni
-  aleatoriedad global.
+- React 19 + Vite 8 + TanStack Start/Router in **SPA-first** mode
+  (`tanstackStart({ spa: { enabled: true } })`), no runtime SSR.
+- Hand-written CSS + **Tailwind CSS 4** (official `@tailwindcss/vite`
+  integration, CSS-first setup) for the iterative design system with a Rust
+  reference; the planner keeps its own CSS and both coexist. There is a
+  component lab at the `/components` route. No shadcn yet.
+- Bun-first hybrid toolchain: `bun install`, `bun fmt`, `bun lint`,
+  `bun check` and `bun test` integrated. No ESLint or Vitest.
+- Pure, portable domain in `src/domain/`, without DOM, storage, dates or
+  global randomness.
 
-## Requisitos
+## Requirements
 
-- **Bun 1.5.0** (fijado en `packageManager`): gestor de paquetes y toolchain
-  principal de install/fmt/lint/check/test.
-- **Node.js >= 24** (desarrollado con Node 26.12.1): requisito secundario para
-  Vite, TanStack, wrangler y Playwright cuando sus binarios o shebangs
-  requieren el runtime Node. No usar `bun --bun vite` como camino obligatorio;
-  el build sigue siendo portable/static y apto para Cloudflare.
+- **Bun 1.5.0** (pinned in `packageManager`): main package manager and
+  toolchain for install/fmt/lint/check/test.
+- **Node.js >= 24** (developed with Node 26.12.1): secondary requirement for
+  Vite, TanStack, wrangler and Playwright when their binaries or shebangs need
+  the Node runtime. Do not use `bun --bun vite` as the mandatory path; the
+  build stays portable/static and Cloudflare-ready.
 
-## Flujo de PRs y CI
+## PR and CI flow
 
-- `rewrite/2027-tanstack` es la rama de integración activa; las tareas salen
-  de ramas `task/<id>-slug` con PRs pequeños contra la integración. `master`
-  es histórica/de referencia y `main` queda reservada para la futura
-  integración estable/pública.
-- La política de ramas, merges, revisiones y protección la define el owner
-  junto al harness de agentes; el repo solo documenta hechos: la rama de
-  integración, los gates de CI y las configuraciones de GitHub.
-- `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
+- `rewrite/2027-tanstack` is the active integration branch; tasks branch out
+  as `task/<id>-slug` with small PRs against the integration. `master` is
+  historical/reference and `main` is reserved for the future stable/public
+  integration.
+- The branch, PR, merge and review rules live in `AGENTS.md` (Workflow
+  section); here only facts: the integration branch, the CI gates and the
+  GitHub configurations.
+- `.github/workflows/ci.yml` runs on `ubuntu-24.04` (Node 24 + Bun 1.5.0):
   `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
-  `bun run typecheck`, `bun test` y `bun run build`.
-- `.github/pull_request_template.md` recuerda incluir la tarea de referencia,
-  summary, test plan, riesgo/rollback y notas para el revisor (en inglés).
-- CodeRabbit (`.coderabbit.yaml`) es un revisor externo orientativo en
-  capacidad gratuita/open-source gestionada por el owner; sus comentarios no
-  sustituyen la decisión del owner.
-- Branch protection en `rewrite/2027-tanstack`: required status check `verify`
-  con `strict: true`; los cambios de esa configuración requieren decisión del
-  owner.
+  `bun run typecheck`, `bun test` and `bun run build`.
+- `.github/pull_request_template.md` reminds to include the referenced task,
+  summary, test plan, risk/rollback and reviewer notes (in English).
+- CodeRabbit (`.coderabbit.yaml`) is an external advisory reviewer on the
+  managed free/open-source capacity; its comments never replace the owner's
+  decision.
+- Branch protection on `rewrite/2027-tanstack`: required status check `verify`
+  with `strict: true`; changes to that configuration require the owner's
+  decision.
 
-## Comandos
+## Commands
 
 ```bash
-bun install          # instalar dependencias con bun.lock
-bun run dev          # servidor de desarrollo en http://localhost:8480
-bun run format       # comprobar formato (bun fmt --check)
-bun run format:write # aplicar formato (bun fmt)
-bun run lint         # lint con reglas type-aware (bun lint --no-script --type-aware)
-bun run lint:fix     # lint con autofix
-bun run typecheck    # typecheck con bun check
-bun test             # tests con bun:test (equivale a bun run test)
-bun run build        # build de producción SPA en dist/
-bun run preview      # sirve el build en http://localhost:8480
+bun install          # install dependencies with bun.lock
+bun run dev          # dev server at http://localhost:8480
+bun run format       # check formatting (bun fmt --check)
+bun run format:write # apply formatting (bun fmt)
+bun run lint         # lint with type-aware rules (bun lint --no-script --type-aware)
+bun run lint:fix     # lint with autofix
+bun run typecheck    # typecheck with bun check
+bun test             # tests with bun:test (equals bun run test)
+bun run build        # production SPA build in dist/
+bun run preview      # serve the build at http://localhost:8480
 ```
 
-El puerto de desarrollo y preview es **8480** con `strictPort: true` por la
-configuración de la máquina de desarrollo.
+The dev and preview port is **8480** with `strictPort: true` by the dev
+machine's configuration.
 
-## Rutas del scaffold
+## Scaffold routes
 
-| Ruta       | Contenido                                                                                       |
+| Route      | Content                                                                                         |
 | ---------- | ----------------------------------------------------------------------------------------------- |
-| `/`        | Inicio con cabecera "Rust Genes" y accesos a las secciones.                                     |
-| `/planner` | Planner completo M3b: inputs, cálculo, opciones y resultados.                                   |
-| `/scanner` | Scanner local: captura, upload, simulación, lectura end-to-end diagnóstica y debug estructural. |
-| `/health`  | Salud/dev: versión, hora de build, entorno y estado del scaffold.                               |
+| `/`        | Home with the "Rust Genes" header and links to the sections.                                    |
+| `/planner` | Full planner M3b: inputs, calculation, options and results.                                     |
+| `/scanner` | Local scanner: capture, upload, simulation, end-to-end diagnostic reading and structural debug. |
+| `/health`  | Health/dev: version, build time, environment and scaffold status.                               |
 
 ## Planner (M3a/M3b)
 
-`/planner` es una feature real en `src/features/planner/`:
+`/planner` is a real feature in `src/features/planner/`:
 
-- **Estado**: `useReducer` + selectores puros en `model/` (`types.ts`,
+- **State**: `useReducer` + pure selectors in `model/` (`types.ts`,
   `initial-state.ts`, `planner-reducer.ts`, `planner-selectors.ts`,
-  `planner-engine.ts`, `planner-persistence.ts`). Los componentes están en
-  `components/` y los estilos propios con prefijo `.planner-` en `planner.css`.
-- **Inputs**: pool de genes único y normalizado (se muestra en orden de
-  inserción; el solver canonicaliza internamente), target custom con presets
-  `GGGYYY` (God clone), `GGYYYY` (Más cosecha) y `GGGGYY` (Más rápido),
-  generaciones 1..12 (default 6, clamp con aviso), planta (13 `PLANT_SPECS`,
-  default `Hemp`), parterre (4 tipos, default `Large3x3`) y modo `exact` /
+  `planner-engine.ts`, `planner-persistence.ts`). Components live in
+  `components/` with their own `.planner-` prefixed CSS in `planner.css`.
+- **Inputs**: single normalized gene pool (shown in insertion order; the
+  solver canonicalizes it internally), custom target with presets `GGGYYY`
+  (God clone), `GGYYYY` (More harvest) and `GGGGYY` (Faster), generations
+  1..12 (default 6, clamped with a notice), plant (13 `PLANT_SPECS`, default
+  `Hemp`), parterre (4 kinds, default `Large3x3`) and mode `exact` /
   `any-order` (default `exact`).
-- **Cálculo**: «Calcular plan» llama a `calculatePlan`, que usa
+- **Calculation**: "Calculate plan" calls `calculatePlan`, which uses
   `buildOptions(pool, target, generations, planterNeighbours(planter),
-matchMode)` de forma síncrona. El resultado guarda `inputKey`, la versión
-  `PLANNER_SOLVER_VERSION = 1` y las opciones; se selecciona la opción 0.
-  Cada tarjeta muestra `Opción N`, `matched/6` (o `matched/6 letras` en
-  any-order), el genoma con letras verdes/rojas como texto real,
-  generaciones, marca de ruta extra y de «ya está en el pool». La opción
-  seleccionada muestra un resumen mínimo con resultado final y número de
-  pasos. Para la opción seleccionada se muestran además un **panel de
-  viabilidad** (coherente con el modo `exact`/`any-order`, que explica en
-  texto plano si el target es alcanzable, logrado o inalcanzable con el pool
-  actual) y un **resumen temporal** basado en `computeTemporalPlan` (tiempo
-  total hasta la generación final, maduración/fructificación/ripeo de la
-  cosecha, factores de genes verdes y el caso de cero pasos cuando el mejor
-  gen ya está en el pool). Además, la opción seleccionada muestra una
-  **timeline de generaciones** navegable: cada paso es un botón con genoma
-  resultado y puntuación, y el detalle del paso activo enseña el genoma
-  central (incluido el caso de centro junk sin genoma padre), los donantes en
-  orden semántico de plantado, el genoma resultante y la puntuación `matched`
-  en el modo activo. Se puede navegar con ratón o teclado (flechas
-  izquierda/derecha, Home/End con la timeline enfocada); los planes de cero
-  pasos (gen ya en el pool) muestran un mensaje claro sin timeline. El paso
-  actual se reinicia al cambiar de opción y nunca se persiste. Además, cada
-  parterre tiene un **diagrama de plantado accesible** construido a partir de
-  `PLANTER_LAYOUTS` del dominio (sin duplicar layouts en componentes): el
-  selector de parterre muestra la disposición de referencia y el detalle de
-  cada paso muestra el mismo diagrama con los genomas exactos a plantar
-  (centro primero, donantes en orden numerado, huecos vacíos y slots no
-  usados marcados). El diagrama no depende solo del color: cada celda tiene
-  caption de texto y numeración visible; la cuadrícula visual se oculta de
-  la tecnología asistiva y se sustituye por un resumen accesible en texto
-  plano que incluye los genomas exactos a plantar en cada slot cuando hay
-  paso, más una leyenda visual.
-  Los helpers puros de vista (`planter-diagram.ts` en `model/`) traducen el
-  layout del dominio a un view-model con geometría de filas/columnas y texto
-  accesible, y están cubiertos por tests para los cuatro tipos de parterre.
-  El detalle del paso incluye además un bloque **«Guardar en el pool»** con
-  dos acciones: «Guardar resultado en el pool» añade el genoma resultado del
-  paso visto como inventario y limpia los resultados actuales (porque el pool
-  cambió, se muestra un aviso explicativo), y «Guardar y recalcular» guarda y
-  relanza el cálculo a través de `calculatePlan` dejando al usuario en un
-  estado recién calculado (o con un error claro si el cálculo no puede
-  ejecutarse). Los genomas ya presentes en el pool no se añaden dos veces:
-  el botón informa de que el genoma ya está en el pool y no altera nada. Las
-  acciones se deshabilitan cuando no hay resultado fresco, cuando el plan es
-  de cero pasos (el gen ya está en el pool) o cuando el paso no es válido;
-  solo el pool como input durable se persiste tras guardar, nunca resultados
-  ni selección.
-- **Pulido M3b de resultados**: el panel de viabilidad muestra una insignia de
-  texto con el estado (`Target achieved` / `Target reachable` / `Target
-unreachable`) para que el significado no dependa del color; la puntuación
-  se etiqueta de forma explícita y consistente como `N/6 slots` en `exact`
-  y `N/6 letters` en `any-order`; la timeline explica que cada generación es
-  un botón enfocable además del atajo de flechas; la región viva del
-  detalle de paso anuncia solo un resumen compacto (generación, resultado y
-  puntuación) en vez de releer todo el bloque; y la tabla temporal se
-  desplaza horizontalmente en anchos estrechos en lugar de romper el layout.
-- **Invalidación y freshness**: cambiar pool, target, generaciones,
-  `matchMode` o `planter` limpia resultado/selección/paso y muestra «Cambios
-  sin calcular». Cambiar `plant` no invalida porque no afecta al solver.
-  `inputKey` incluye el pool canonical (independiente del orden de
-  inserción), target, generaciones, modo, parterre y versión del solver;
-  `isResultFresh` comprueba `inputKey` y `solverVersion`.
-- **Persistencia v2**: clave `rustgenes.app.v2`, envelope
+matchMode)` synchronously. The result stores `inputKey`, the version
+  `PLANNER_SOLVER_VERSION = 1` and the options; option 0 is selected. Each
+  card shows `Option N`, `matched/6` (or `matched/6 letters` in any-order),
+  the genome with green/red letters as real text, generations, an extra-route
+  marker and an "already in the pool" marker. The selected option shows a
+  minimal summary with the final result and the step count. For the selected
+  option there is also a **viability panel** (coherent with the
+  `exact`/`any-order` mode, explaining in plain text whether the target is
+  reachable, achieved or unreachable with the current pool) and a **temporal
+  summary** based on `computeTemporalPlan` (total time until the final
+  generation, crop maturation/fruiting/ripening, green-gene factors and the
+  zero-step case when the best gene is already in the pool). The selected
+  option also shows a navigable **generation timeline**: each step is a
+  button with the result genome and score, and the active step's detail shows
+  the center genome (including the junk-center case without a parent genome),
+  the donors in semantic planting order, the result genome and the `matched`
+  score in the active mode. Navigation works with mouse or keyboard (left/right
+  arrows, Home/End with the timeline focused); zero-step plans (gene already
+  in the pool) show a clear message without a timeline. The current step
+  resets when switching options and is never persisted. Additionally, every
+  parterre has an **accessible planting diagram** built from the domain's
+  `PLANTER_LAYOUTS` (no layouts duplicated in components): the parterre
+  selector shows the reference arrangement and the step detail shows the same
+  diagram with the exact genomes to plant (center first, donors in numbered
+  order, empty gaps and unused slots marked). The diagram does not rely on
+  color alone: every cell has a text caption and visible numbering; the visual
+  grid is hidden from assistive technology and replaced by a plain-text
+  accessible summary including the exact genomes to plant in each slot when
+  there is a step, plus a visual legend.
+  The pure view helpers (`planter-diagram.ts` in `model/`) translate the
+  domain layout into a view-model with row/column geometry and accessible
+  text, and are covered by tests for all four parterre kinds.
+  The step detail also includes a **"Save to pool"** block with two
+  actions: "Save result to pool" adds the viewed step's result genome
+  to the inventory and clears the current results (because the pool changed,
+  an explanatory notice is shown), and "Save & recalculate" saves and
+  relaunches the calculation through `calculatePlan`, leaving the user in a
+  freshly calculated state (or a clear error if the calculation fails).
+  Genomes already present in the pool are not added twice: the button reports
+  that the genome is already in the pool and changes nothing. The actions
+  disable when there is no fresh result, when the plan is zero-step (the gene
+  is already in the pool) or when the step is invalid; only the pool as durable
+  input is persisted after saving, never results or selection.
+- **M3b results polish**: the viability panel shows a text badge with the
+  state (`Target achieved` / `Target reachable` / `Target unreachable`) so the
+  meaning does not depend on color; the score is explicitly and consistently
+  labeled `N/6 slots` in `exact` and `N/6 letters` in `any-order`; the
+  timeline explains that each generation is a focusable button in addition to
+  the arrow shortcut; the live region of the step detail announces only a
+  compact summary (generation, result and score) instead of rereading the whole
+  block; and the temporal table scrolls horizontally on narrow widths instead
+  of breaking the layout.
+- **Invalidation and freshness**: changing pool, target, generations,
+  `matchMode` or `planter` clears result/selection/step and shows the
+  "Uncalculated changes" notice. Changing `plant` does not invalidate because it does not affect
+  the solver. `inputKey` includes the canonical pool (independent of insertion
+  order), target, generations, mode, parterre and the solver version;
+  `isResultFresh` checks `inputKey` and `solverVersion`.
+- **v2 persistence**: key `rustgenes.app.v2`, envelope
   `{ schemaVersion: 2, planner: { pool, target, generations, plant, planter,
-matchMode } }`. Solo se persisten inputs durables (nunca resultados,
-  notices, borradores ni selección), con guards estrictos: JSON corrupto,
-  parcial o enums inválidos caen a defaults sin lanzar. La hidratación ocurre
-  solo en cliente y el guardado usa debounce de ~200 ms tras hidratar, con
-  `try/catch` en `getItem`/`setItem`. No se leen claves antiguas ni hay
-  migración.
+matchMode } }`. Only durable inputs are persisted (never results, notices,
+  drafts or selection), with strict guards: corrupt, partial JSON or invalid
+  enums fall back to defaults without throwing. Hydration happens client-side
+  only and saving uses a ~200 ms debounce after hydration, with `try/catch` on
+  `getItem`/`setItem`. Old keys are never read and there is no migration.
 
-## Scanner (M4.1/M4.2/M4.3/M4.4 diagnóstico)
+## Scanner (M4.1–M4.7)
 
-`/scanner` es un shell funcional de captura y lectura end-to-end en
-`src/features/scanner/`: estructura + OCR + parsers + estabilidad/dedup, aún
-sin integración con el planner ni validación golden de corpus:
+`/scanner` is a functional capture and end-to-end reading shell in
+`src/features/scanner/`: structure + OCR + parsers + stability/dedup, with
+corpus golden validation (M4.5) and planner integration (M4.6):
 
-- **Fuentes**: `frame-source.ts` define la abstracción `ScannerFrameSource` y
-  tres fuentes: captura display-media iniciada solo por gesto explícito
-  (`getDisplayMedia`, objetivo ~8 fps y ciclo start/stop), imagen subida para
-  verificación manual y simulación determinística con frames sintéticos
-  generados en código (sin corpus). La simulación sigue siendo solo
-  estructural: los frames sintéticos no llevan texto renderizado, así que el
-  camino OCR end-to-end se ejercita como lecturas en blanco; la evidencia
-  real viene de uploads/capturas manuales.
-- **Controlador**: `scanner-controller.ts` mantiene el estado
-  idle/requesting-permission/capture-active/scanning/simulation/error, consume
-  un frame por tick (~125 ms), evita solapar scans de estructura con
-  backpressure one-in-flight, y gestiona cambio de fuente, reset, errores y fin
-  del stream. No llama parsers ni OCR en su tick.
-- **Modelo puro**: `model/` conserva la detección de lattice, selección azul,
-  ocupación, parsers y estabilidad/dedup de M4.1. El controlador solo invoca
-  `scanFrameStructure`; la UI no duplica esa lógica.
-- **UI**: controles accesibles, preview local, copy de privacidad (frames no se
-  suben ni persisten), overlay/depuración de lattice/selección/ocupación y
-  anuncios `aria-live`. Los resultados y frames son transitorios: no hay
-  persistencia ni aceptación al pool.
-- **OCR M4.3**: `ocr/` implementa un Web Worker de módulo con
-  `onnxruntime-web` 1.31.1 y artefactos PP-OCRv6 tiny oficiales Apache-2.0
-  servidos desde `public/models`. La inicialización descarga los artefactos
-  locales, verifica byte size y SHA-256 contra el manifiesto, carga el
-  diccionario, crea detector+recognizer probando WebGPU y cayendo a WASM, y
-  reporta progreso/backend/error. `ort.env.wasm.numThreads = 1`; los binarios
-  WASM de ORT se consumen mediante imports de assets npm/Vite y no se
-  commitean como artefactos sueltos. Un worker que falla de forma fatal se
-  descarta y se recrea al reintentar; la confianza CTC es una probabilidad
-  softmax real y el ancho de entrada del recognizer está acotado (320 px)
-  para evitar tensores sin límite en regiones fusionadas muy anchas.
-- **Lectura end-to-end M4.4**: `scan-session.ts` conecta las piezas en una
-  bomba de lectura. La estructura sigue escaneando cada tick sin bloquearse;
-  la OCR corre asíncrona con un solo ciclo en vuelo (banda de genes, luego
-  cantidad), sin colas. La geometría de crops vive centralizada en
-  `model/crops.ts`: la banda de genes es geometría proporcional al frame de
-  referencia 1920x1080 — **provisional**, validada solo con corpus 1080p y
-  pendiente de re-medición con corpus multi-resolución en M4.5 — y la crop de
-  cantidad se deriva de los bounds de la celda seleccionada, no de
-  coordenadas fijas. Los resultados OCR se validan al volver: se descartan
-  tras cambio de fuente, movimiento de celda, pérdida de grid o reset de
-  sesión. Las bandas en blanco (sin etiqueta "Genetics" ni genes parseables)
-  limpian la lectura para que la estabilidad se reinicie. La cantidad asume
-  1 solo cuando la celda está ocupada y no se lee número (comportamiento del
-  oracle). La UI muestra lectura actual, progreso de estabilidad, texto OCR
-  crudo de depuración, errores de scan/motor separados de los errores de
-  captura, scans aceptados de la sesión, control de mute y feedback de audio
-  WebAudio local (tono de aceptado, tono distinto para duplicados). El botón
-  "Reset scan session" limpia pending/accepted/lecturas: `acceptedKeys` son
-  de sesión, así que tras un reset la misma planta puede aceptarse de nuevo.
-  Los scans aceptados son solo display: no hay integración con planner, no
-  hay persistencia ni inserción automática al pool.
-- **Proveniencia de modelos**: `public/models/ppocrv6-tiny-manifest.json` y
-  `src/features/scanner/ocr/model-manifest.ts` registran nombres, tamaños,
-  SHA-256, repositorios upstream PaddlePaddle, revisiones exactas y notas de
-  procedencia. `APACHE-2.0.txt` y `NOTICE` acompañan la redistribución. Las
-  capturas/corpus en `training/` y los artefactos históricos en `www/` siguen
-  ignorados y fuera del repo público.
+- **Sources**: `frame-source.ts` defines the `ScannerFrameSource` abstraction
+  and three sources: display-media capture started only by an explicit gesture
+  (`getDisplayMedia`, ~8 fps target and start/stop cycle), uploaded image for
+  manual verification, and deterministic simulation with synthetic frames
+  generated in code (no corpus). The simulation is still structural only:
+  synthetic frames carry no rendered text, so the end-to-end OCR path is
+  exercised as blank readings; real evidence comes from uploads/manual
+  captures.
+- **Controller**: `scanner-controller.ts` keeps the
+  idle/requesting-permission/capture-active/scanning/simulation/error states,
+  consumes one frame per tick (~125 ms), avoids overlapping structure scans
+  with one-in-flight backpressure, and handles source change, reset, errors
+  and stream end. It does not call parsers or OCR on its tick.
+- **Pure model**: `model/` keeps the M4.1 lattice detection, blue selection,
+  occupancy, parsers and stability/dedup. The controller only invokes
+  `scanFrameStructure`; the UI does not duplicate that logic.
+- **UI**: accessible controls, local preview, privacy copy (frames are not
+  uploaded or persisted), lattice/selection/occupancy overlay/debug and
+  `aria-live` announcements. Results and frames are transient: no persistence,
+  and accepted scans are session-scoped display only.
+- **OCR M4.3**: `ocr/` implements a module Web Worker with
+  `onnxruntime-web` 1.31.1 and official Apache-2.0 PP-OCRv6 tiny artifacts
+  served from `public/models`. Initialization downloads the local artifacts,
+  verifies byte size and SHA-256 against the manifest, loads the dictionary,
+  creates detector+recognizer trying WebGPU and falling back to WASM, and
+  reports progress/backend/error. `ort.env.wasm.numThreads = 1`; the ORT WASM
+  binaries are consumed through npm/Vite asset imports and are not committed as
+  loose artifacts. A fatally failing worker is discarded and recreated on
+  retry; the CTC confidence is a real softmax probability and the recognizer
+  input width is capped (320 px) to avoid unbounded tensors in very wide fused
+  regions.
+- **End-to-end reading M4.4**: `scan-session.ts` connects the pieces into a
+  reading pump. Structure keeps scanning every tick without blocking; the OCR
+  runs async with a single in-flight cycle (gene band, then quantity), with no
+  queues. The crop geometry lives centralized in `model/crops.ts`: the gene
+  band is reference-proportional 1920x1080 geometry — **provisional**,
+  validated only with the 1080p corpus and pending re-measurement with the
+  multi-resolution corpus in M4.5 — and the quantity crop derives from the
+  selected cell's bounds, not fixed coordinates. OCR results are validated on
+  return: they are discarded after source change, cell movement, grid loss or
+  session reset. Blank bands (no "Genetics" label or parseable genes) clear
+  the reading so stability restarts. The quantity assumes 1 when the cell is
+  occupied and no number is read (oracle behavior). The UI shows the current
+  reading, stability progress, raw OCR debug text, scan/engine errors separate
+  from capture errors, the session's accepted scans, mute control and local
+  WebAudio feedback (accepted tone, distinct tone for duplicates). The "Reset
+  scan session" button clears pending/accepted/readings: `acceptedKeys` are
+  session-scoped, so after a reset the same plant can be accepted again.
+- **Planner integration M4.6**: accepted scans are session-scoped and
+  display-only; the latest reading can be added to the pool manually through
+  the planner's "Add latest scan reading" control (pure mapping
+  `scanReadingPoolEntry` in `src/domain/scan-pool.ts`, in-memory bridge store,
+  no persistence of readings, no automatic pool insertion).
+- **Model provenance**: `public/models/ppocrv6-tiny-manifest.json` and
+  `src/features/scanner/ocr/model-manifest.ts` record names, sizes, SHA-256,
+  upstream PaddlePaddle repositories, exact revisions and provenance notes.
+  `APACHE-2.0.txt` and `NOTICE` accompany the redistribution. The
+  captures/corpus in `training/` and the historical artifacts in `www/` remain
+  gitignored and out of the public repo.
 
-## Dominio (M2 / M2.1 / M2.2)
+## Domain (M2 / M2.1 / M2.2)
 
-La API pública está en `src/domain/index.ts`:
+The public API is in `src/domain/index.ts`:
 
 - `types.ts`: `SLOTS = 6`, `GENE_COUNT = 5`, `MAX_NEIGHBOURS = 8`,
-  `GeneChar`, `GeneIndex`, `Genome` (tupla de 6 slots), `MATCH_MODES` /
-  `MatchMode`, `DEFAULT_MATCH_MODE`, `MATCH_MODE_LABELS` y
+  `GeneChar`, `GeneIndex`, `Genome` (tuple of 6 slots), `MATCH_MODES` /
+  `MatchMode`, `DEFAULT_MATCH_MODE`, `MATCH_MODE_LABELS` and
   `MATCH_MODE_DESCRIPTIONS`.
 - `genetics.ts`: `parseGenome`/`tryParseGenome`/`formatGenome`,
   `crossbreedSlot`/`crossbreed`, `matches`, `countLetter`, `multisetOverlap`,
-  `matchScore`, `isGoalReached`, `genomeKey`, `weight10`, `isGreen` y
+  `matchScore`, `isGoalReached`, `genomeKey`, `weight10`, `isGreen` and
   `JUNK_GENOME`.
-- `rng.ts`: SplitMix64 exacto con BigInt (`Rng.next`, `below`, `shuffle`),
-  `wrapU64` y `addU64`.
+- `rng.ts`: exact SplitMix64 with BigInt (`Rng.next`, `below`, `shuffle`),
+  `wrapU64` and `addU64`.
 - `solver.ts`: `fitness`, `poolFitness`, `greedyNeighbours`, `greedyCross`,
   `randomCross`, `mutateCross`, `evalCross`, `nodePoolKey`,
-  `canonicalizePool`, `unorderedCoverage`, `runBeam`, `solve` y `solveOptions`.
-  Todas aceptan `MatchMode` donde corresponde y ninguna muta sus entradas.
+  `canonicalizePool`, `unorderedCoverage`, `runBeam`, `solve` and `solveOptions`.
+  All accept `MatchMode` where relevant and none mutates their inputs.
 - `planner.ts`: `parsePool`, `targetReachableExact`,
   `targetReachableUnordered`, `targetReachable`, `resolveOption`,
-  `buildOptions`, constantes de semillas/offsets y tipos
-  `PlanStep`/`PlanOption` (con `mode`).
-- `plants.ts`: 13 `PlantKind` y 4 `PlanterKind` con etiquetas, tiempos,
-  capacidades y layouts de celdas puros.
+  `buildOptions`, seed/offset constants and the `PlanStep`/`PlanOption` types
+  (with `mode`).
+- `plants.ts`: 13 `PlantKind` and 4 `PlanterKind` with labels, times,
+  capacities and pure cell layouts.
 - `temporal.ts`: `computeTemporalPlan`, `greenFactor`, `countG`,
-  `roundMinutes` y `fmtMinutes`.
+  `roundMinutes` and `fmtMinutes`.
 
-### Tipos y catálogos
+### Types and catalogs
 
-- No se usa `enum` de TypeScript en el repositorio. Los catálogos cerrados se
-  definen como arrays u objetos `as const` y el tipo se deriva de ellos:
+- No TypeScript `enum` is used in the repository. Closed catalogs are defined
+  as `as const` arrays or objects and their types derive from them:
   `MATCH_MODES` → `MatchMode`, `GENE_CHARS` → `GeneChar`, `PLANT_KINDS` →
   `PlantKind`, `PLANTER_KINDS` → `PlanterKind`, `MINUTE_ROUNDINGS` →
   `MinuteRounding`, `GENOME_PARSE_ERROR_KINDS` → `GenomeParseErrorKind`,
-  `PLANNER_NOTICE_TONES` → `PlannerNoticeTone` y `APP_ROUTE_PATHS` →
+  `PLANNER_NOTICE_TONES` → `PlannerNoticeTone` and `APP_ROUTE_PATHS` →
   `AppRoutePath`.
-- `MATCH_MODE_LABELS` y `MATCH_MODE_DESCRIPTIONS` están tipados con
-  `as const satisfies Record<MatchMode, string>` y son la fuente única para
-  la UI de modos; los guards usan las constantes (`MATCH_MODES`,
-  `PLANT_KINDS`, `PLANTER_KINDS`) en vez de repetir literales.
-- Las uniones discriminadas de acciones/eventos o variantes con payload
-  (`PlannerAction`, `CalculationOutcome`, `PlanterCell`) no son catálogos de
-  valores: se mantienen como uniones TypeScript normales y no se convierten en
+- `MATCH_MODE_LABELS` and `MATCH_MODE_DESCRIPTIONS` are typed with
+  `as const satisfies Record<MatchMode, string>` and are the single source for
+  the mode UI; guards use the constants (`MATCH_MODES`, `PLANT_KINDS`,
+  `PLANTER_KINDS`) instead of repeating literals.
+- Discriminated unions of actions/events or payload variants
+  (`PlannerAction`, `CalculationOutcome`, `PlanterCell`) are not value
+  catalogs: they stay as normal TypeScript unions and are not turned into
   pseudo-enums.
 
-### Modos de objetivo
+### Goal modes
 
-- **`exact`**: el objetivo es la posición exacta de los 6 slots; la calidad
-  principal es `matches(genome, target)`.
-- **`any-order`**: el objetivo es el multiconjunto de letras del target en
-  cualquier orden; la calidad principal es `multisetOverlap(genome, target)`.
-  El cruce sigue siendo posicional (cada slot vota por separado), pero el
-  solver construye una disposición deseada del multiconjunto alineada con el
-  centro y la disponibilidad de donantes, y puntúa cada resultado por overlap.
-- `Solution` y `PlanOption` exponen `mode`; `matched` es la puntuación del
-  objetivo en ese modo (posiciones exactas o solapamiento de multiconjunto).
-  `resolveOption` calcula `matched` de cada paso con el modo de la solución.
+- **`exact`**: the target is the exact position of the 6 slots; the primary
+  quality is `matches(genome, target)`.
+- **`any-order`**: the target is the multiset of the target's letters in any
+  order; the primary quality is `multisetOverlap(genome, target)`. Crossing
+  stays positional (each slot votes separately), but the solver builds a
+  desired arrangement of the multiset aligned with the center and donor
+  availability, and scores each result by overlap.
+- `Solution` and `PlanOption` expose `mode`; `matched` is the target score in
+  that mode (exact positions or multiset overlap). `resolveOption` computes
+  each step's `matched` with the solution's mode.
 
-### Orden del pool
+### Pool order
 
-`parsePool` conserva el orden de inserción solo para presentación. El solver
-canonicaliza internamente el pool por `genomeKey` ascendente y sin duplicados
-(`canonicalizePool`), y `resolveOption` canonicaliza igual antes de resolver
-índices. Permutar el pool de entrada produce la misma solución, opciones y
-pasos resueltos; el orden físico de los donantes dentro de un paso sí es
-semántico porque desempata votos.
+`parsePool` preserves insertion order for presentation only. The solver
+canonicalizes the pool internally by ascending `genomeKey` without duplicates
+(`canonicalizePool`), and `resolveOption` canonicalizes the same way before
+resolving indices. Permuting the input pool produces the same solution,
+options and resolved steps; the physical donor order within a step is
+semantic because it breaks tie votes.
 
-### Modelo temporal
+### Temporal model
 
-Los tiempos se calculan en minutos continuos con
-`factor = 1 + 0.25*G = (4 + G) / 4`: `toCross = 21 / factor`,
-`donorAt = t + 16 / factor`, `crossDuration = crossPlant / factor`,
-`matureDuration = maturePlant / finalFactor`,
-`fruitingDuration = fruitingPlant / finalFactor`. No se truncan intermedios
-en el modelo; el redondeo es solo de presentación en `fmtMinutes` /
-`roundMinutes` (`floor`, `round` por defecto o `ceil`). No hay evidencia de
-ticks discretos en el juego, así que el modelo continuo es el valor por
-defecto.
+Times are computed in continuous minutes with
+`factor = 1 + 0.25*G = (4 + G) / 4`: `toCross = 21 / factor`, `donorAt = t + 16 /
+factor`, `crossDuration = crossPlant / factor`, `matureDuration =
+maturePlant / finalFactor`, `fruitingDuration = fruitingPlant / finalFactor`.
+Intermediates are not truncated in the model; rounding is presentation only
+in `fmtMinutes` / `roundMinutes` (`floor`, `round` by default or `ceil`).
+There is no evidence of discrete ticks in the game, so the continuous model is
+the default.
 
-### Reglas, heurísticas y correcciones
+### Rules, heuristics and corrections
 
-- **Reglas reales del juego (se conservan):** genes G/Y/H/W/X y 6 slots;
-  verdes G/Y/H con peso 6 y rojos W/X con peso 10; el centro no vota; una
-  letra solo reemplaza si supera estrictamente el peso del centro; empates por
-  orden físico de plantado; capacidades/geometría de parterres, tablas de
-  plantas y fórmula temporal; validación estricta de genomas y `parsePool`.
-- **Heurísticas provisionales del solver (decisiones de diseño, no
-  contrato):** pesos de `fitness` (1000/40/60), construcción greedy de
-  vecinos (10/20 + bonus verde y relleno protegido para no empeorar el
-  resultado), centro junk modelado como `XXXXXX`, beam width 12 y 24
-  muestras, cartera de `solveOptions` (3 seeds + half/quarter), ruta extra de
-  `buildOptions` (+4 generaciones, seed+99991, límite 3) y deduplicado.
-- **Correcciones intencionales:**
-  - `poolFitness(pool, target, maxN, mode)` evalúa con la capacidad real del
-    parterre (`maxN`, default 8). Comparación M2.1: 232 casos de `solve` y 54
-    de `solveOptions` sin diferencias de calidad y ~7% menos tiempo total.
-  - El relleno greedy solo añade un donante si mejora el resultado real del
-    cruce; evita el sabotaje de rellenos rojos y hace coherente `any-order`.
-  - Auditoría M2.2 de variantes: `beam 8/16` perdió calidad (-14 matched en
-    336 casos, 0.44x tiempo); `beam 16/32` ganó +4 matched con 1.81x tiempo;
-    `beam 16/24` +2 matched con 1.30x; cambios de pesos de `fitness` no
-    alteraron resultados; quitar el bonus verde empeoró (-1 matched, +6
-    generaciones). Se mantienen 12/24 y 1000/40/60 como decisión de diseño
-    provisional. La cartera de `solveOptions` mejoró el mejor resultado frente
-    a una sola seed en 31/288 casos (0 peores, ~3.2x coste) y la ruta extra de
-    `buildOptions` mejoró 7/288 casos (0 peores, 9 opciones extra, ~2.8x
-    coste); se mantienen provisionalmente.
-  - Guardas para pool vacío en `buildOptions`/`solve`; `targetReachable`
-    elige cobertura exacta o matching bipartito según el modo.
+- **Real game rules (preserved):** genes G/Y/H/W/X and 6 slots; greens G/Y/H
+  with weight 6 and reds W/X with weight 10; the center does not vote; a
+  letter only replaces if it strictly beats the center's weight; ties broken by
+  physical planting order; parterre capacities/geometry, plant tables and
+  temporal formula; strict genome validation and `parsePool`.
+- **Provisional solver heuristics (design decisions, not contract):**
+  `fitness` weights (1000/40/60), greedy neighbour construction (10/20 + green
+  bonus and protected filler so the result does not worsen), junk center
+  modeled as `XXXXXX`, beam width 12 and 24 samples, `solveOptions` portfolio
+  (3 seeds + half/quarter), the extra `buildOptions` route (+4 generations,
+  seed+99991, limit 3) and deduplication.
+- **Intentional corrections:**
+  - `poolFitness(pool, target, maxN, mode)` evaluates with the parterre's real
+    capacity (`maxN`, default 8). M2.1 comparison: 232 `solve` cases and 54
+    `solveOptions` cases with no quality differences and ~7% less total time.
+  - Greedy filler only adds a donor if it improves the real crossing result;
+    it avoids red-filler sabotage and makes `any-order` coherent.
+  - M2.2 variant audit: `beam 8/16` lost quality (-14 matched in 336 cases,
+    0.44x time); `beam 16/32` gained +4 matched at 1.81x time; `beam 16/24`
+    +2 matched at 1.30x; `fitness` weight changes did not alter results;
+    removing the green bonus worsened (-1 matched, +6 generations). 12/24 and
+    1000/40/60 are kept as a provisional design decision. The `solveOptions`
+    portfolio improved the best result over a single seed in 31/288 cases
+    (0 worse, ~3.2x cost) and the extra `buildOptions` route improved 7/288
+    cases (0 worse, 9 extra options, ~2.8x cost); kept provisionally.
+  - Guards for empty pool in `buildOptions`/`solve`; `targetReachable` chooses
+    exact coverage or bipartite matching depending on the mode.
 
-## Estado y alcance
+## Status and scope
 
-- No existe compatibilidad con la implementación anterior ni con estado
-  persistido antiguo: no se leen claves antiguas, no se implementa migración
-  de `localStorage` y la persistencia del planner usa solo el formato v2
-  nuevo (`rustgenes.app.v2`).
-- La rama `reference/blood-2026` solo documenta reglas del juego y sirve como
-  oráculo histórico de consulta; no se copia código de ella.
-- El nuevo diseño manda: romper una salida previa es aceptable si mejora el
-  modelo.
-- Los tests de dominio son vectores de reglas del juego, regresión del solver
-  actual y la suite de benchmarks `src/domain/solver-benchmark.test.ts`; no se
-  mantienen snapshots de salidas arbitrarias antiguas.
+- No compatibility with the previous implementation or old persisted state: no
+  old keys are read, no `localStorage` migration is implemented and the
+  planner's persistence uses only the new v2 format (`rustgenes.app.v2`).
+- The `reference/blood-2026` branch only documents game rules and serves as a
+  historical consultation oracle; no code is copied from it.
+- The new design wins: breaking a previous output is acceptable if it improves
+  the model.
+- Domain tests are game-rule vectors, regression of the current solver and the
+  `src/domain/solver-benchmark.test.ts` benchmark suite; no snapshots of
+  arbitrary old outputs are kept.
 
-## Decisiones del scaffold
+## Scaffold decisions
 
-- **TanStack Start en modo SPA**: se usa la integración documentada
-  `@tanstack/react-start/plugin/vite` con `spa.enabled: true`. El build
-  prerenderiza solo el shell (`_shell.html`) y el resto se renderiza en cliente.
-- **Bun-first híbrido**: `bun.lock` es el único lockfile; `package-lock.json`
-  se eliminó. Bun cubre install, formato, lint, typecheck y tests; Vite y sus
-  plugins se ejecutan con el runtime Node por defecto.
-- **Tooling integrado de Bun**:
-  - `bun fmt` sustituye a Prettier (configurado en `bunfig.toml` con
-    `semi = false`, `singleQuote = true` y `src/routeTree.gen.ts` ignorado).
-  - `bun lint --no-script --type-aware` sustituye a ESLint + typescript-eslint;
-    `--no-script` evita la recursión con el script `lint` de `package.json`.
-  - `bun check` sustituye a `tsc --noEmit`.
-  - `bun test` con `bun:test` sustituye a Vitest; los tests están en
+- **TanStack Start in SPA mode**: the documented
+  `@tanstack/react-start/plugin/vite` integration with `spa.enabled: true`.
+  The build prerenders only the shell (`_shell.html`) and the rest renders
+  client-side.
+- **Bun-first hybrid**: `bun.lock` is the only lockfile; `package-lock.json`
+  was removed. Bun covers install, format, lint, typecheck and tests; Vite and
+  its plugins run on the Node runtime by default.
+- **Integrated Bun tooling**:
+  - `bun fmt` replaces Prettier (configured in `bunfig.toml` with `semi =
+false`, `singleQuote = true` and `src/routeTree.gen.ts` ignored).
+  - `bun lint --no-script --type-aware` replaces ESLint + typescript-eslint;
+    `--no-script` avoids recursion with package.json's `lint` script.
+  - `bun check` replaces `tsc --noEmit`.
+  - `bun test` with `bun:test` replaces Vitest; tests live in
     `src/**/*.test.ts`.
-- **`bunfig.toml`**: `[install] minimumReleaseAge = 604800` (7 días, sintaxis
-  documentada en Bun 1.5.0) para bloquear versiones demasiado recientes;
-  también ignora `src/routeTree.gen.ts` en formato y lint.
-- **Metadatos de build**: `vite.config.ts` inyecta `__APP_VERSION__`,
-  `__APP_BUILD_TIME__` y `__APP_ENVIRONMENT__` vía `define`; se consumen en
-  `src/lib/build-metadata.ts` y se muestran en `/health`.
-- **Versiones fijadas** (sin rangos) y comprobadas contra `npm view <pkg> time`
-  para evitar releases con menos de 7 días:
-  - `react` / `react-dom` 19.3.1 (publicado 2026-10-14)
+- **`bunfig.toml`**: `[install] minimumReleaseAge = 604800` (7 days, documented
+  Bun 1.5.0 syntax) to block too-recent releases; it also ignores
+  `src/routeTree.gen.ts` in format and lint.
+- **Build metadata**: `vite.config.ts` injects `__APP_VERSION__`,
+  `__APP_BUILD_TIME__` and `__APP_ENVIRONMENT__` via `define`; they are
+  consumed in `src/lib/build-metadata.ts` and shown in `/health`.
+- **Pinned versions** (no ranges), checked against `npm view <pkg> time` to
+  avoid releases younger than 7 days:
+  - `react` / `react-dom` 19.3.1 (published 2026-10-14)
   - `vite` 8.4.6 (2026-12-24)
   - `@tanstack/react-start` 1.170.3 (2026-12-23)
   - `@tanstack/react-router` 1.172.1 (2026-12-23)
   - `@vitejs/plugin-react` 6.4.0 (2026-12-22)
   - `typescript` 7.1.2 (2026-12-17), `@types/bun` 1.5.0 (2026-12-19)
   - `@types/node` 26.6.12, `@types/react` 19.3.4, `@types/react-dom` 19.3.0
-- **`routeTree.gen.ts`**: generado por el plugin de TanStack al ejecutar
-  `bun run build` o `bun run dev`; se versiona para que `bun run typecheck`
-  funcione tras un clone limpio.
-- **Saltos de línea**: `.gitattributes` normaliza a LF (`* text=auto eol=lf`)
-  para evitar ruido CRLF en Windows.
+- **`routeTree.gen.ts`**: generated by the TanStack plugin when running
+  `bun run build` or `bun run dev`; versioned so `bun run typecheck` works
+  after a clean clone.
+- **Line endings**: `.gitattributes` normalizes to LF (`* text=auto eol=lf`)
+  to avoid CRLF noise on Windows.
 
-## Verificación manual
+## Manual verification
 
-1. `bun install && bun run dev` y abrir `http://localhost:8480`.
-2. Comprobar cabecera "Rust Genes", navegación a Planner, Escáner y Estado.
-3. Abrir `http://localhost:8480/health` y verificar versión, hora de build,
-   entorno y mensaje "Scaffold vivo".
-4. Abrir `http://localhost:8480/planner`, añadir genes al pool, probar presets
-   y target custom, modo exact/any-order, generaciones, planta y los cuatro
-   tipos de parterre, pulsar «Calcular plan» y seleccionar opciones con
-   teclado/ratón.
-5. Recorrer la timeline de generaciones con los botones de paso y con
-   flechas/Home/End sobre la tira enfocada; comprobar el detalle de paso, el
-   diagrama de plantado y las acciones «Guardar resultado en el pool» y
-   «Guardar y recalcular».
-6. Cambiar un input relevante tras calcular y comprobar que se limpian los
-   resultados y aparece «Cambios sin calcular»; recargar y comprobar que se
-   restauran solo los inputs desde `rustgenes.app.v2`.
-7. Redimensionar a ancho móvil y comprobar que la navegación, el formulario,
-   las opciones, la timeline y la tabla temporal se apilan o se desplazan
-   correctamente sin romper el layout.
-8. `bun run format && bun run lint && bun run typecheck && bun test && bun run build`.
-9. `bun test src/domain` para dominio, `bun test src/features/planner` para el
-   planner y `bun test src/domain/solver-benchmark.test.ts` para el benchmark.
+1. `bun install && bun run dev` and open `http://localhost:8480`.
+2. Check the "Rust Genes" header and navigation to Planner, Scanner and
+   Status.
+3. Open `http://localhost:8480/health` and verify version, build time,
+   environment and the "App alive" message.
+4. Open `http://localhost:8480/planner`, add genes to the pool, try presets
+   and custom target, exact/any-order mode, generations, plant and the four
+   parterre kinds, press "Calculate plan" and select options with
+   keyboard/mouse.
+5. Walk the generation timeline with the step buttons and with
+   arrows/Home/End on the focused strip; check the step detail, the planting
+   diagram and the "Save result to pool" and "Save & recalculate"
+   actions.
+6. Change a relevant input after calculating and check that the results clear
+   and the "Uncalculated changes" notice appears; reload and check that only
+   the inputs are restored from `rustgenes.app.v2`.
+7. Resize to mobile width and check that navigation, the form, the options,
+   the timeline and the temporal table stack or scroll correctly without
+   breaking the layout.
+8. `bun run format && bun run lint && bun run typecheck && bun test && bun
+run build`.
+9. `bun test src/domain` for the domain, `bun test src/features/planner` for
+   the planner and `bun test src/domain/solver-benchmark.test.ts` for the
+   benchmark.
