@@ -1,6 +1,6 @@
-## Board task
+## Task
 
-- Ref: <!-- Board task, for example #373 -->
+- Ref: <!-- Orca task or issue reference, for example #373 -->
 
 ## Summary
 

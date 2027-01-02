@@ -28,21 +28,21 @@ Run before closing any change: `bun run format`, `bun run lint`, `bun run typech
 - `.gitattributes` forces LF (`* text=auto eol=lf`).
 - Scanner corpus validation is owner-local: `bun run corpus:scanner` validates structure/metadata, `bun run corpus:scanner:ocr` adds full OCR goldens, and `SCANNER_CORPUS_REQUIRED=1 bun test src/features/scanner/corpus/corpus.test.ts` makes missing corpus a test failure. Capture intake and annotation schema v1 are documented in `training/README.md`; corpus images remain gitignored.
 
-## Orca and Board workflow
+## Orca workflow
 
 - The user's main chat acts as intake/triage/orchestration: it turns rough ideas into small actionable tasks.
-- Board is the shared source of truth. Channel `work` is the executable task queue: self-contained text prefixed `[rust-genes]` with labels `project=rust-genes`, `kind=...`, `priority=...`. Thread `#237` in channel `rust-genes` logs milestones, decisions and verification.
-- Every task is self-contained: goal, enough context, likely files/areas, constraints, acceptance criteria and verification. Chain dependencies with `--needs` or document them in the task text.
+- Orca's orchestration (runs, tasks and supervised workers) plus Orca worktrees are the coordination mechanism; follow the Orca docs for configuration and worktree usage.
+- Every task is self-contained: goal, enough context, likely files/areas, constraints, acceptance criteria and verification.
 - Workers run in fresh contexts; additional work gets a new task and worker.
 - The orchestrator assigns tasks deliberately and serially; workers self-claim only research or clearly independent tasks.
 - Implementation and review are serial in the canonical checkout; branches and PRs provide isolation.
-- Board queues and coordinates; the orchestrator starts fresh workers when a task is ready and verifies results before reporting to the user.
+- The orchestrator starts fresh workers when a task is ready and verifies results before reporting to the user.
 - Workers use direct Devin CLI with model exactly `swe-2-1-low` for implementation and review, unless the owner explicitly instructs otherwise.
 - Permanent architecture, tooling or workflow decisions live here or in `README.md`.
 
 ## Branches, PRs and merge policy
 
-- Task branches are named `task/<board-id>-slug` and their PRs target the active integration branch.
+- Task branches are named `task/<id>-slug` and their PRs target the active integration branch.
 - Current mapping: `rewrite/2027-tanstack` is the active integration branch; `main` is reserved for future stable/public integration; `master` is historical/reference only.
 - Each implementation task is a small branch + PR against the active integration branch. The final integration-to-stable merge is a release checkpoint after incremental small-PR review.
 - PR merges use merge commits by default. Merges are serial and require green CI + fresh review + owner/orchestrator decision.

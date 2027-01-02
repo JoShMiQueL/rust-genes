@@ -40,9 +40,9 @@ integración con el planner.
 ### Modelo de ramas y política de merge
 
 - `rewrite/2027-tanstack` es la rama de integración activa de la reescritura
-  y el destino de los PRs de tarea. Board `work` es la cola de tareas; cada
-  tarea de implementación sale de una rama `task/<board-id>-slug` y un PR
-  pequeño contra la integración.
+  y el destino de los PRs de tarea. La orquestación de Orca (runs, tareas y
+  workers) con worktrees gestiona el trabajo; cada tarea de implementación
+  sale de una rama `task/<id>-slug` y un PR pequeño contra la integración.
 - `master` es histórica/de referencia. `main` queda reservada para la futura
   integración estable/pública.
 - Cuando la reescritura se acepte, el merge final desde la integración hacia
@@ -66,8 +66,8 @@ integración con el planner.
 - `.github/workflows/ci.yml` ejecuta en `ubuntu-24.04` (Node 24 + Bun 1.5.0):
   `bun install --frozen-lockfile`, `bun run format`, `bun run lint`,
   `bun run typecheck`, `bun test` y `bun run build`.
-- `.github/pull_request_template.md` recuerda incluir Board task, summary, test
-  plan, riesgo/rollback y notas para el revisor (en inglés).
+- `.github/pull_request_template.md` recuerda incluir la tarea de referencia,
+  summary, test plan, riesgo/rollback y notas para el revisor (en inglés).
 - CodeRabbit es un revisor externo orientativo configurado en
   `.coderabbit.yaml` (revisión automática e incremental en inglés, perfil
   `chill`, sin auto-aprobación, `enable_free_tier: true`). El owner gestiona
