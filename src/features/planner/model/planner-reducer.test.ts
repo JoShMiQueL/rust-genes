@@ -103,6 +103,40 @@ describe('pool actions', () => {
     expect(state.poolError).toContain('Enter a gene')
   })
 
+  it('adds a scanned gene, invalidating results and reporting duplicates', () => {
+    let state = withPool(['GGGYYY'])
+    state = {
+      ...state,
+      result: mockResult(),
+      selectedOptionIndex: 1,
+      currentStepIndex: 2,
+    }
+    state = plannerReducer(state, { type: 'addScannedGene', genome: 'YYGGYY' })
+    expect(state.inputs.pool).toEqual(['GGGYYY', 'YYGGYY'])
+    expect(state.result).toBeNull()
+    expect(state.selectedOptionIndex).toBe(0)
+    expect(state.currentStepIndex).toBe(0)
+    expect(state.notice?.tone).toBe('success')
+    expect(state.notice?.message).toContain('YYGGYY was added to the pool')
+    expect(state.notice?.message).toContain('previous results were cleared')
+
+    const duplicate = plannerReducer(state, {
+      type: 'addScannedGene',
+      genome: 'GGGYYY',
+    })
+    expect(duplicate.inputs.pool).toEqual(['GGGYYY', 'YYGGYY'])
+    expect(duplicate.notice?.tone).toBe('info')
+    expect(duplicate.notice?.message).toContain('already in the pool')
+
+    const noResult = plannerReducer(createInitialPlannerState(), {
+      type: 'addScannedGene',
+      genome: 'GYYXWX',
+    })
+    expect(noResult.inputs.pool).toEqual(['GYYXWX'])
+    expect(noResult.notice?.message).toContain('from the latest scan')
+    expect(noResult.result).toBeNull()
+  })
+
   it('clears pool errors while editing the draft without invalidating results', () => {
     const state = stateWithResult()
     const withError = { ...state, poolError: 'previous error' }

@@ -1,4 +1,6 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useSyncExternalStore } from 'react'
+import { scanReadingPoolEntry } from '../../../domain'
+import { latestVerifiedScanReadingStore } from '../../scanner/scan-reading-store'
 import { createInitialPlannerState } from '../model/initial-state'
 import { calculatePlan } from '../model/planner-engine'
 import {
@@ -40,6 +42,11 @@ export function PlannerPage() {
     undefined,
     createInitialPlannerState,
   )
+  const scanReading = useSyncExternalStore(
+    (listener) => latestVerifiedScanReadingStore.subscribe(listener),
+    () => latestVerifiedScanReadingStore.get(),
+    () => latestVerifiedScanReadingStore.get(),
+  )
 
   useEffect(() => {
     dispatch({ type: 'hydrate', inputs: loadPlannerInputs() })
@@ -75,6 +82,13 @@ export function PlannerPage() {
     dispatch({ type: 'calculationCompleted', outcome })
   }
 
+  function handleAddScanReading() {
+    if (scanReading === null) return
+    const entry = scanReadingPoolEntry(scanReading)
+    if (entry === null) return
+    dispatch({ type: 'addScannedGene', genome: entry.genome })
+  }
+
   return (
     <section className="planner-page">
       <header className="planner-intro">
@@ -93,8 +107,10 @@ export function PlannerPage() {
             pool={state.inputs.pool}
             draft={state.poolDraft}
             error={state.poolError}
+            scanReading={scanReading}
             onDraftChange={(value) => dispatch({ type: 'setPoolDraft', value })}
             onAdd={() => dispatch({ type: 'addGene' })}
+            onAddScanReading={handleAddScanReading}
             onRemove={(index) => dispatch({ type: 'removeGene', index })}
             onClear={() => dispatch({ type: 'clearPool' })}
           />

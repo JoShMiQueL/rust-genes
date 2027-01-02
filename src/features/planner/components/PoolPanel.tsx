@@ -4,8 +4,13 @@ interface PoolPanelProps {
   readonly pool: readonly string[]
   readonly draft: string
   readonly error: string | null
+  readonly scanReading: {
+    readonly genes: string
+    readonly quantity: number | null
+  } | null
   readonly onDraftChange: (value: string) => void
   readonly onAdd: () => void
+  readonly onAddScanReading: () => void
   readonly onRemove: (index: number) => void
   readonly onClear: () => void
 }
@@ -14,8 +19,10 @@ export function PoolPanel({
   pool,
   draft,
   error,
+  scanReading,
   onDraftChange,
   onAdd,
+  onAddScanReading,
   onRemove,
   onClear,
 }: PoolPanelProps) {
@@ -91,12 +98,28 @@ export function PoolPanel({
         <button
           type="button"
           className="button button--subtle"
+          onClick={onAddScanReading}
+          disabled={scanReading === null}
+          aria-describedby="planner-scan-reading-hint"
+        >
+          Add latest scan reading
+        </button>
+        <button
+          type="button"
+          className="button button--subtle"
           onClick={onClear}
           disabled={pool.length === 0 && draft.length === 0}
         >
           Clear pool
         </button>
       </div>
+      <p id="planner-scan-reading-hint" className="planner-hint">
+        {scanReading === null
+          ? 'The scan button unlocks when the scanner confirms a stable, verified reading.'
+          : `Latest verified scan: ${scanReading.genes}${
+              scanReading.quantity === null ? '' : ` · x${scanReading.quantity}`
+            }. Adding it changes the pool and clears previous results.`}
+      </p>
     </section>
   )
 }
