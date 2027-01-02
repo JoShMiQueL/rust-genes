@@ -838,10 +838,12 @@ function inferChestKind(rows: number, cols: number): DetectedGrid['kind'] {
   return 'unknown'
 }
 
-// Endpoint/extent consistency validation. In a real chest lattice the axes
-// are joined geometry: each vertical line's ink terminates at the outer
-// horizontal lattice lines, so the vertical ink extent must not continue
-// meaningfully past the first/last fitted horizontal lines — and vice versa.
+// Endpoint/extent consistency validation. In a real chest lattice the
+// vertical lines' ink terminates at the outer horizontal lattice lines, so
+// the vertical ink extent must not continue meaningfully past the
+// first/last fitted horizontal lines. The invariant is enforced on this
+// vertical-extent axis (x) only — the mirrored y-axis check is deliberately
+// not implemented (see measurement notes below).
 // In the periodic-content fabrication the fitted "horizontal lines" are the
 // inset top/bottom edges of item rectangles, so the genuine vertical lines
 // physically continue past them on both sides: the overshoot scales with the
@@ -853,17 +855,25 @@ function inferChestKind(rows: number, cols: number): DetectedGrid['kind'] {
 // overlapping the grid span is the line's ink extent; the overshoot is how
 // far that extent reaches beyond the first/last perpendicular lines,
 // normalized by pitch and maximized over lines. Corpus evidence measured
-// with this exact instrumentation over all 35 verified captures plus noise6,
-// 720p and 1440p resize variants: real lattices measure 0.00-0.02 pitch
-// overshoot on both axes in every capture (the lines really do terminate at
-// each other). Fabricated inset content edges measure 0.04-0.14 pitch,
-// scaling linearly with the inset. The 0.03 pitch limit rejects every
-// measured fabrication inset 4-12 in both missing-axis directions while
-// keeping a margin above the corpus worst 0.02; very small insets (< 3 px)
-// do not fabricate lattice lines in the first place because the edge spacing
-// falls outside the pitch chaining tolerance. Blue-occluded scanlines are
-// neutral: occlusion truncates the measured extent, which can only shrink
-// the overshoot, never fabricate it.
+// with this exact instrumentation over all 41 corpus positives (verified
+// large-box, OCR-review and annotated-grid captures): on the enforced x axis
+// (vertical ink extent vs the first/last horizontal lines) real lattices
+// measure 0.00-0.02 pitch overshoot in every capture, worst 0.0000 with 0 of
+// 41 above 0.03. Fabricated inset content edges measure 0.04-0.14 pitch,
+// scaling linearly with the inset, so the 0.03 pitch limit rejects every
+// measured fabrication inset 4-12 on the enforced axis while keeping a
+// margin above the corpus worst 0.02. The mirrored y-axis measurement
+// (horizontal ink extent vs the first/last vertical lines) does NOT reproduce
+// that story: real Rust captures measure worst ~0.098 pitch overshoot with
+// 30 of 41 above 0.03, because horizontal ink genuinely extends past the
+// outer verticals in Rust's frame. A symmetric 0.03 limit therefore cannot be
+// applied to the y axis — it would reject the majority of real captures — so
+// only the x axis is enforced; the vertical-fabrication mirror remains the
+// acknowledged documented residual instead. Very small insets (< 3 px) do not
+// fabricate lattice lines in the first place because the edge spacing falls
+// outside the pitch chaining tolerance. Blue-occluded scanlines are neutral:
+// occlusion truncates the measured extent, which can only shrink the
+// overshoot, never fabricate it.
 const LATTICE_LINE_MAX_EXTENT_OVERSHOOT_PITCH = 0.03
 
 // Outside-bound lattice continuation: a partial sublattice must never be
@@ -1334,10 +1344,15 @@ export function detectChestGrid(
     return null
   }
 
-  // Endpoint/extent consistency validation: the vertical ink extent must
-  // terminate at the outer horizontal lines and vice versa. Fabricated
-  // content edges sit inset inside cells, so the genuine perpendicular lines
-  // physically continue past them — a luminance-free geometric invariant.
+  // Endpoint/extent consistency validation on the vertical-extent axis only:
+  // the vertical ink extent must terminate at the outer horizontal lines.
+  // Fabricated content edges sit inset inside cells, so the genuine
+  // perpendicular lines physically continue past them — a luminance-free
+  // geometric invariant. The mirrored y-axis check is deliberately not
+  // enforced: real captures measure ~0.098 pitch y-axis overshoot (horizontal
+  // ink genuinely extends past the outer verticals), so a symmetric limit
+  // would reject real captures; see the LATTICE_LINE_MAX_EXTENT_OVERSHOOT_PITCH
+  // notes above.
   if (
     measureExtentOvershoot(
       frame,
